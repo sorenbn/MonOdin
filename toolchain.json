@@ -1,0 +1,12 @@
+{
+  "odinVersion": "dev-2026-11-nightly:9a69916",
+  "sdlVersion": 3004018,
+  "sdlDllSha256": "2B4B128D8D510CC2D442693CF848C050D700D43DC667AFE9E5FD82B0570D667E",
+  "sdlLibSha256": "C60802D826FE9A724F824ECDEAC1F422BDF53A53705EF32EB12DD73E5D566E2C",
+  "windowsSdkVersion": "10.0.26100.0",
+  "dxcVersion": "1.8.2502.11",
+  "dxcSha256": "854D5F29DBBE25B584942855E65D673DB3164F7F68E20FB784BE9CD747D14814",
+  "target": "windows_amd64",
+  "graphicsDriver": "direct3d12",
+  "shaderProfile": "ps_6_0"
+}

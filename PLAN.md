@@ -34,7 +34,7 @@ The source must also demonstrate the host/game separation needed for future DLL 
 | Entities | Contiguous storage, generational IDs, common fields plus one level of tagged-union payload |
 | Collision | Queries and contact information; game-owned response |
 | Assets | Stable typed handles, explicit ownership, compatible reloads |
-| Config | Typed Odin schemas, JSON value overrides, validation, runtime reload |
+| Config | Plain text records with UI hints, typed Odin values, validation, runtime reload |
 | UI | Text and simple drawing primitives |
 | Development iteration | Config reload, shader recompilation/reload, texture/atlas reload |
 | Code reload | Host/game separation now; DLL loading and reloading later |
@@ -47,43 +47,29 @@ The framework owns its public data model and behaviour. SDL types, shader bindin
 
 ## 3. Package and ownership structure
 
-Create packages as their milestones need them. The intended layout is:
+MonOdin and the brick-breaker showcase use two Odin packages. Keep each package in one directory and organize related code by file.
 
 ~~~text
-framework/
-  api/                    Public data, handles, services, lifecycle contract
-  runtime/                Frame loop, resources, presentation, input, audio
-  platform/sdl3/          SDL implementation and native resource operations
-  geometry/               Collision shapes and queries
-  world/                  Entity IDs and typed storage helpers
-  animation/              Clip data and playback procedures
-  config/                 Schema registration, decoding, validation
-games/
-  brick_breaker/          Game state, rules, entity payloads, lifecycle procedures
-apps/
-  brick_breaker/          Executable entry point and host/game wiring
-examples/
-  rendering/              Renderer and shader behaviour demonstrations
-assets/
-  brick_breaker/          Images, atlas data, shaders, animation data, sounds, font
-config/
-  brick_breaker/          Gameplay and presentation tuning
-tools/
-  shaders/                Compiler invocation and shader interface tooling
-scripts/                  Build, run, test, shader-build, and package commands
-tests/                    Focused framework correctness tests
+framework/             Reusable engine code and public API
+  runtime.odin         Frame loop and game lifecycle
+  sdl3.odin            Platform and backend operations
+  draw.odin            Sprites, materials, cameras, and render targets
+  collision.odin       Shapes and queries
+  world.odin           Entity storage and IDs
+  ...                  Other framework systems as needed
+game/                  Brick-breaker executable
+  main.odin            Entry point and lifecycle registration
+  game.odin            Game state and lifecycle procedures
+  ...                  Entity definitions, rules, and levels
+assets/                Images, shaders, fonts, sound, and animation data
+config/                Gameplay and presentation tuning
+scripts/               Build, run, test, shader-build, and package commands
+examples/rendering/    Standalone renderer acceptance example
 ~~~
 
-Keep dependencies directional:
+The game imports `framework` and passes its lifecycle procedures to the framework from `main`. The framework owns the main loop and keeps its SDL types and backend helpers private. Game code calls ordinary procedures such as `framework.draw_sprite(draw, sprite)` using the context it receives.
 
-- The executable wires the runtime to the game lifecycle procedures.
-- Game code imports the public API and reusable data/query packages.
-- Game code does not import the runtime implementation or SDL.
-- The runtime implements services through the SDL adapter.
-- The adapter does not import the runtime or a concrete game.
-- Collision, entity storage, and animation can be exercised without a window.
-
-Use a small service context to cross the host/game boundary. Ordinary calls such as `draw_sprite(draw, sprite)` can dispatch through host-owned services. This boundary does not require per-entity procedure tables or object hierarchies.
+Keep collision, entity storage, and animation procedures usable without a window so they can be tested directly. The renderer example remains a separate acceptance program.
 
 ### Host and game responsibilities
 
@@ -93,7 +79,7 @@ The game owns the meaning and layout of that state, entity definitions, update o
 
 Expose `init`, `update`, `draw`, and `shutdown`. Use an explicit state pointer and service context. Keep the concrete `Game_State` type inside the game package. The host can receive a descriptor containing state size/alignment, an interface version, a state schema version, and lifecycle procedures.
 
-Initially link host and game into one executable. Preserve the same ownership boundary so a later DLL adapter can expose a versioned binary interface. Do not claim a stable DLL ABI until that adapter and its context/allocator rules have been implemented.
+Build the game and framework into one executable. Keep game state and lifecycle procedures at the package boundary so a later DLL adapter can expose a versioned binary interface with explicit context and allocator rules.
 
 ### Memory lifetimes
 
@@ -101,12 +87,14 @@ Initially link host and game into one executable. Preserve the same ownership bo
 | --- | --- | --- |
 | Application | Runtime services, persistent game storage, resource registries | Application shutdown |
 | Level/session | Entity collections, level data, assets owned by that scope | Level unload or game-session reset |
-| Frame | Drawing scratch, transient query results, temporary formatting | After the frame's consumers have finished |
+| Frame | Drawing scratch, transient query results, and temporary formatting in `context.temp_allocator` | End of the outer frame, after its consumers have finished |
 | Reload job | File contents, decoded candidates, compiler output | Candidate installation or rejection |
 
 Use explicit asset scopes and release lists for GPU/audio resources; freeing an arena does not destroy external resources. Shared application assets remain owned by the application even when a level references them.
 
-Frame allocations must not escape into persistent entities, asynchronous jobs, queued audio, or later frames. Asset loading and replacement may allocate; ordinary update/draw should avoid per-entity heap allocation. Add allocation tracking before making performance claims.
+Use Odin's built-in `context.temp_allocator` for main-thread frame scratch. The framework calls `free_all(context.temp_allocator)` once at the end of the outer frame, after all fixed updates, drawing, and other frame work have finished. Run the reset when drawing is skipped or the frame exits early as well. [Odin allocator documentation](https://odin-lang.org/docs/overview/#allocators)
+
+Copy data that must outlive the frame into storage owned by its consumer, such as a level, a reload job, or an audio queue. Keep frame scratch references within the frame. Asset loading and replacement may allocate. Ordinary update and draw work should avoid per-entity heap allocation. Add allocation tracking before making performance claims.
 
 ## 4. Behaviour contracts
 
@@ -182,48 +170,25 @@ Use collision masks and ignore-self filtering for world queries. A linear candid
 
 The game owns bounce, slide, damage, trigger, and destruction responses. Fixed stepping does not prevent tunnelling: brick breaker must sweep the ball through its intended movement.
 
-### Config schemas and future inspection
+### Config files and debug UI hints
 
-Use typed Odin config structs as the schema. JSON files supply overrides of defaults; they are not a second handwritten schema. Register named config records using type information, with a small amount of metadata for ranges, units, labels, and reload policy. Limit the initial codec to required scalar, enum, vector, colour, and simple struct fields.
+Use a line-based text format. Each file starts with a named record followed by a colon. Each field is written as `name: value`, with an optional UI hint on the line above it.
 
-Defaults belong in one Odin default-value constructor per config type. Field metadata supplies presentation hints and validation constraints. Keep semantic validation in explicit procedures for relationships such as minimum speed not exceeding maximum speed. Avoid a separate list of property names in the decoder, inspector, and serializer.
-
-For example, the game declares the supported fields once:
-
-~~~odin
-Ball_Config :: struct {
-    speed:                  f32,
-    minimum_vertical_speed: f32,
-    tint:                   [4]f32,
-}
-
-ball_config_defaults :: proc() -> Ball_Config {
-    return {
-        speed = 360,
-        minimum_vertical_speed = 90,
-        tint = {1, 1, 1, 1},
-    }
-}
+~~~text
+Ball_Config:
+minimum_vertical_speed: 10
+[Slider(0, 45)]
+speed: 45
+tint: [1, 1, 1, 1]
 ~~~
 
-A JSON file can override only the values being tuned:
+Start with one record per file, one field per line, and flat values. Support numbers, booleans, quoted strings, enum names, and bracketed lists for values such as vectors and colours. Ignore blank lines. Use `Slider(min, max)` as the first UI hint. It tells the future inspector which control to show and what range to display. Fields without hints can use controls inferred from their Odin types.
 
-~~~json
-{
-  "speed": 420,
-  "tint": [0.8, 0.9, 1.0, 1.0]
-}
-~~~
+The game registers each record with an Odin struct that defines its field names and types. Start with the struct's defaults, apply the file values, and validate the result before publishing it. The game defines gameplay constraints in Odin. A slider range controls editing in the inspector and does not replace those constraints.
 
-Decode over a fresh default value, validate, then publish. Missing fields retain their defaults. Schema-derived descriptors tell a future inspector that `speed` is numeric and `tint` is a colour; colour semantics and slider ranges come from field metadata. This avoids maintaining a separate field list in a UI.
+Keep hints with the loaded config so the future inspector can read them alongside field names and types. The game decides when values take effect, such as immediately, at the next spawn, or on restart. Entities can share a named config record. Position, velocity, and other changing entity state belong to the game.
 
-Separate configuration from simulation state. Ball speed and paddle width are tuning values; current position, velocity, remaining lives, and current brick health are runtime state. The game declares whether an edited setting applies immediately, on the next spawn, or on restart.
-
-Each entity can reference a named config record. Editing that shared record affects all entities using it according to the application policy. A future entity inspector must distinguish shared-config edits from temporary instance overrides; saving an entity's position must not silently rewrite its archetype config.
-
-The config service exposes field descriptions and validated read/write operations. A future debug UI can use these to build inputs and sliders. It will still need custom controls for some types, but it should not duplicate ordinary field schemas.
-
-Load and validate a candidate before publishing it. Report unknown keys and invalid values. Preserve the previous record on failure. Keep source values, effective values, and future instance overrides distinguishable. Disk writes are explicit; the first release only reloads files, while inspector editing and saving remain deferred.
+Report invalid values, unknown or duplicate fields, and malformed hints with the file name and line number. Keep the previous config and its hints if a reload fails. Editing and saving from the inspector are follow-up work.
 
 ### Asset reload
 
@@ -238,6 +203,19 @@ Initial reload coverage is textures, atlas/animation metadata, config, and shade
 ## 5. Execution milestones
 
 Each milestone ends with a runnable demonstration or a focused correctness check. Build the brick-breaker example incrementally so framework decisions are exercised by game code.
+
+Check off each milestone when its acceptance criteria pass.
+
+- [x] M0 — Establish the toolchain and renderer contract
+- [ ] M1 — Build the host lifecycle, time, memory, and input
+- [ ] M2 — Implement sprite drawing and presentation
+- [ ] M3 — Add materials and runtime shader recompilation
+- [ ] M4 — Add asset ownership, animation, and live asset reload
+- [ ] M5 — Implement typed config and live tuning
+- [ ] M6 — Implement entity storage and collision queries
+- [ ] M7 — Add sound, text, and development diagnostics
+- [ ] M8 — Complete the brick-breaker game
+- [ ] M9 — Validate, package, and write the getting-started guide
 
 ### M0 — Establish the toolchain and renderer contract
 
@@ -263,9 +241,10 @@ Each milestone ends with a runnable demonstration or a focused correctness check
 
 **Work**
 
-- Introduce the package boundaries and game descriptor with `init/update/draw/shutdown`.
+- Add the `framework` and `game` packages. Have the game entry point register `init/update/draw/shutdown` with the framework.
 - Implement the fixed-step accumulator, interpolation input, catch-up cap, pause, and focus handling.
-- Add allocator lifetimes, resource cleanup order, logging, and allocation tracking.
+- Use Odin's temp allocator for frame scratch and reset it once at the end of each outer frame.
+- Add application and level memory lifetimes, resource cleanup order, logging, and allocation tracking.
 - Add action bindings for keyboard, mouse, and a basic controller path with dead zones/hot-plug handling.
 - Supply headless timing/input tests using synthetic elapsed time and input events.
 - Connect a minimal brick-breaker game state that moves a paddle placeholder.
@@ -276,14 +255,14 @@ Each milestone ends with a runnable demonstration or a focused correctness check
 - Press/release transitions work with zero and multiple updates per rendered frame.
 - Focus loss and long stalls do not produce stuck input or unbounded catch-up.
 - A level reset and application shutdown release resources through their owners.
-- Game code uses no SDL or runtime implementation imports.
+- Game code uses the public `framework` API for engine services. SDL calls stay in the framework.
 
 ### M2 — Implement sprite drawing and presentation
 
 **Work**
 
 - Add typed texture handles, sprite regions, transforms, tint, rectangle/line drawing, and cameras.
-- Implement the SDL drawing adapter and reuse its batcher.
+- Implement sprite drawing in the framework with SDL's 2D renderer and its batcher.
 - Add render targets and explicit world/UI passes.
 - Implement filtering defaults/overrides, logical/native resolution, integer scaling, letterboxing, and pixel snapping.
 - Add window-to-world coordinate conversion and resize handling.
@@ -338,9 +317,9 @@ Each milestone ends with a runnable demonstration or a focused correctness check
 
 **Work**
 
-- Register config structs through Odin type information and add the limited JSON codec.
+- Register config records with Odin structs and parse the line-based text format.
 - Implement defaults, field constraints, semantic validators, source tracking, and reload policies.
-- Expose schema descriptions and validated field access for a future debug inspector.
+- Expose field types, inline UI hints, and validated field access for a future debug inspector.
 - Add tuning records for paddle movement, ball behaviour, brick layout, presentation, and effect parameters.
 - Apply validated changes at a defined boundary before simulation updates.
 
@@ -351,7 +330,7 @@ Each milestone ends with a runnable demonstration or a focused correctness check
 - Values requiring reconstruction, such as brick layout, apply on reset instead of partially rebuilding a live level.
 - Invalid files and out-of-range values retain the previous config and report the affected field.
 - Two entities using one config record observe the intended shared change.
-- Adding a supported field to a registered config type does not require editing a separate serializer or inspector schema.
+- The loaded ball config exposes `speed` with its slider range. A field with no UI hint still loads using its Odin type.
 
 ### M6 — Implement entity storage and collision queries
 
@@ -450,8 +429,8 @@ Keep development file/compiler work off the critical frame path where possible. 
 | DLL code reload | Host-owned services/storage, lifecycle descriptor, explicit state schema | DLL build/export adapter, copied-library loading, ABI checks, safe swap, callback and schema-metadata rebinding |
 | State migration | Versioned persistent state descriptor | Explicit migrations; initially incompatible layouts require restart |
 | In-game config/entity inspector | Config metadata, validated field access, entity/config IDs | Dear ImGui or another UI integration, selection, controls, shared-vs-instance editing |
-| Saving edited config | Source tracking and schema/codec | Explicit save, atomic file replacement, external-change conflicts, override policy |
-| Linux and macOS | SDL adapter and platform-neutral game packages | Toolchains, native shader artifacts, packaging, platform testing |
+| Saving edited config | Source tracking and parsed values and hints | Explicit save, atomic file replacement, external-change conflicts, override policy |
+| Linux and macOS | Platform-specific framework files and a platform-neutral game package | Toolchains, native shader artifacts, packaging, platform testing |
 | Web | Single-frame entry, asset/storage boundaries, statically linkable game | Browser runner, WASM build, renderer/shader validation, loading, persistence, audio activation |
 | More collision shapes | Shape/query API and supported-query matrix | Capsules, rotated boxes, convex polygons |
 | Spatial acceleration | Candidate provider separated from narrow-phase queries | Grid/tree selected through measurements |
