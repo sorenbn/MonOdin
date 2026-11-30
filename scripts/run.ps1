@@ -1,9 +1,14 @@
-param([ValidateSet('Debug','Release')][string]$Configuration = 'Debug', [switch]$NoBuild)
+param(
+    [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
+    [switch]$NoBuild,
+    [ValidateSet('Game', 'Renderer')][string]$Target = 'Game'
+)
 
 . "$PSScriptRoot/common.ps1"
 
 if (-not $NoBuild) {
-    & "$PSScriptRoot/build.ps1" -Configuration $Configuration
+    & "$PSScriptRoot/build.ps1" -Configuration $Configuration -Target $Target -Play
 }
 
-Invoke-Checked (Join-Path (Get-BuildDirectory $Configuration) 'rendering.exe') @()
+$executable = if ($Target -eq 'Renderer') { 'rendering.exe' } else { 'game.exe' }
+Invoke-Checked (Join-Path (Get-BuildDirectory $Configuration) $executable) @()

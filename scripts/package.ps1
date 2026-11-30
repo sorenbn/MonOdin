@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/common.ps1"
 
-& "$PSScriptRoot/build.ps1" -Configuration Release
+& "$PSScriptRoot/build.ps1" -Configuration Release -Target Renderer
 $tools = Get-OdinToolchain
 $build = Get-BuildDirectory Release
 

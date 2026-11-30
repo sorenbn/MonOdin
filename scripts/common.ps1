@@ -13,18 +13,24 @@ function Invoke-Checked {
     }
 }
 
-function Get-OdinToolchain {
+function Get-OdinCompiler {
     $command = Get-Command odin -CommandType Application -TotalCount 1 -ErrorAction SilentlyContinue
     if (-not $command) {
         throw "Odin is missing. Install $($Toolchain.odinVersion) and add odin.exe to PATH."
     }
 
-    $version = (& $command.Source version | Out-String).Trim()
+    return $command.Source
+}
+
+function Get-OdinToolchain {
+    param([string]$Compiler = (Get-OdinCompiler))
+
+    $version = (& $Compiler version | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or -not $version.EndsWith($Toolchain.odinVersion)) {
         throw "Odin version mismatch. Expected $($Toolchain.odinVersion); found $version"
     }
 
-    $root = (& $command.Source root | Out-String).Trim()
+    $root = (& $Compiler root | Out-String).Trim()
     if ($LASTEXITCODE -ne 0) {
         throw 'Cannot locate Odin vendor libraries.'
     }
@@ -45,7 +51,63 @@ function Get-OdinToolchain {
         throw 'SDL import library hash mismatch. Use the SDL import library bundled with the pinned Odin toolchain.'
     }
 
-    return @{ Odin = $command.Source; Root = $root; Sdl = $sdl }
+    return @{ Odin = $Compiler; Root = $root; Sdl = $sdl }
+}
+
+# Read the metadata needed to detect changes to a validated setup.
+function Get-PlayToolchainStamp {
+    param(
+        [System.IO.FileInfo]$Compiler,
+        [string]$OdinRoot,
+        [string]$StagedSdl
+    )
+
+    $paths = @(
+        (Join-Path $OdinRoot 'vendor/sdl3/SDL3.dll')
+        (Join-Path $OdinRoot 'vendor/sdl3/SDL3.lib')
+        $StagedSdl
+    )
+    $files = @(Get-Item -LiteralPath $paths -ErrorAction SilentlyContinue)
+    if ($files.Count -ne $paths.Count) {
+        return
+    }
+
+    $parts = @(
+        $Toolchain.odinVersion
+        $Toolchain.sdlDllSha256
+        $Toolchain.sdlLibSha256
+        $Toolchain.target
+        $env:ODIN_ROOT
+        foreach ($file in @($Compiler) + $files) {
+            "$($file.FullName):$($file.Length):$($file.LastWriteTimeUtc.Ticks)"
+        }
+    )
+
+    return $parts -join '|'
+}
+
+# Return the compiler path and ensure the game output has a validated SDL runtime.
+function Initialize-PlayToolchain {
+    param([string]$Output)
+
+    $compiler = Get-Item -LiteralPath (Get-OdinCompiler)
+    $stampPath = Join-Path $Output '.play-toolchain'
+    $stagedSdl = Join-Path $Output 'SDL3.dll'
+    $cached = @(Get-Content -LiteralPath $stampPath -ErrorAction SilentlyContinue)
+
+    if ($cached.Count -eq 2 -and (Test-Path -LiteralPath $cached[0] -PathType Container)) {
+        $stamp = Get-PlayToolchainStamp $compiler $cached[0] $stagedSdl
+        if ($stamp -eq $cached[1]) {
+            return $compiler.FullName
+        }
+    }
+
+    $tools = Get-OdinToolchain -Compiler $compiler.FullName
+    Copy-Item -LiteralPath $tools.Sdl -Destination $stagedSdl -Force
+
+    $stamp = Get-PlayToolchainStamp $compiler $tools.Root $stagedSdl
+    Set-Content -LiteralPath $stampPath -Value @($tools.Root, $stamp) -Encoding UTF8
+    return $compiler.FullName
 }
 
 function Get-ShaderCompiler {
