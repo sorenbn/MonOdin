@@ -221,7 +221,7 @@ Check off each milestone when its acceptance criteria pass.
 - [x] M0 — Establish the toolchain and renderer contract
 - [x] M1 — Build the host lifecycle, time, memory, and input
 - [x] M2 — Implement sprite drawing and presentation
-- [ ] M3 — Add materials and runtime shader recompilation
+- [x] M3 — Add materials and runtime shader recompilation
 - [ ] M4 — Add asset ownership, animation, and live asset reload
 - [ ] M5 — Implement typed config and live tuning
 - [ ] M6 — Implement entity storage and collision queries

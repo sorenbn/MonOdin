@@ -74,6 +74,15 @@ Both modes preserve the logical aspect ratio through explicit Odin viewport math
 
 ## Run the standalone examples
 
+Materials and live shader reload example (custom fragment shaders, `t1`/`s1` noise textures, independent fog instances, hidden async DXC hot reload):
+
+~~~powershell
+.\scripts\run.ps1 -Target Materials
+.\build\debug\materials.exe --verify
+~~~
+
+While running interactively, edit [`assets/shaders/fog.hlsl`](assets/shaders/fog.hlsl) or [`assets/shaders/sprite_common.hlsl`](assets/shaders/sprite_common.hlsl) and save to see changes apply live without restarting (press `R` to force a reload). Run `.\scripts\shader-build.ps1` to precompile and interface-check all HLSL shaders offline.
+
 Presentation example (sprites, pivots, cameras, offscreen render targets, `.Canvas` + native UI):
 
 ~~~powershell
@@ -88,6 +97,6 @@ Renderer example (requires DXC):
 .\scripts\test.ps1
 ~~~
 
-Press `Escape` to close either interactive example. `test.ps1` checks the M0 renderer in a hidden window, and `presentation.exe --verify` runs the hidden-window M2 presentation checks.
+Press `Escape` to close any interactive example. `test.ps1` checks the M0 renderer, `presentation.exe --verify` runs the M2 checks, and `materials.exe --verify` runs the M3 checks in a hidden window.
 
 Run `package.ps1` to package the renderer example under `dist/monodin-renderer-windows-x64`. Keep the executable, `SDL3.dll`, shaders, and notices together when distributing it.

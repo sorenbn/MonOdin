@@ -1,7 +1,7 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [switch]$NoBuild,
-    [ValidateSet('Game', 'Renderer', 'Presentation')][string]$Target = 'Game'
+    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials')][string]$Target = 'Game'
 )
 
 . "$PSScriptRoot/common.ps1"
@@ -13,6 +13,7 @@ if (-not $NoBuild) {
 $executable = switch ($Target) {
     'Renderer'     { 'rendering.exe' }
     'Presentation' { 'presentation.exe' }
+    'Materials'    { 'materials.exe' }
     default        { 'game.exe' }
 }
 Invoke-Checked (Join-Path (Get-BuildDirectory $Configuration) $executable) @()

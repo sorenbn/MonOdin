@@ -120,6 +120,11 @@ function Get-ShaderCompiler {
         throw "DXC is missing. Install Windows SDK $($Toolchain.windowsSdkVersion), or set MONODIN_DXC to the pinned dxc.exe."
     }
 
+    $dxilDll = Join-Path (Split-Path -Path $candidate -Parent) 'dxil.dll'
+    if (-not (Test-Path -LiteralPath $dxilDll -PathType Leaf)) {
+        throw "DXC companion dxil.dll is missing beside $candidate. Direct3D 12 requires signed DXIL binaries; keep dxil.dll beside dxc.exe."
+    }
+
     if ((Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash -ne $Toolchain.dxcSha256) {
         throw "DXC hash mismatch. Expected version $($Toolchain.dxcVersion) from Windows SDK $($Toolchain.windowsSdkVersion)."
     }

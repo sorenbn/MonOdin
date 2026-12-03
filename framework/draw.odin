@@ -35,6 +35,7 @@ Sprite_Draw :: struct {
 	flip:      Flip,              // Optional horizontal and/or vertical UV flip.
 	filter:    Texture_Filter,    // .Default uses the texture's configured filter.
 	blend:     Maybe(Blend_Mode), // nil uses the texture's configured blend mode.
+	material:  Material_Handle,   // Zero value uses SDL's default batched sprite shader.
 }
 
 Pass_Kind :: enum {
@@ -68,13 +69,14 @@ Render_Pass :: struct {
 // Use explicit begin_world_pass / end_world_pass, begin_screen_pass / end_screen_pass,
 // and begin_target_pass / end_target_pass calls to structure rendering.
 Draw :: struct {
-	host:               ^Host,
-	viewport:           Presentation_Viewport,
-	pass_stack:         [MAX_PASS_DEPTH]Render_Pass,
-	pass_depth:         int,
-	world_letterbox:    Color,
-	backbuffer_touched: bool,
-	submissions:        u64,
+	host:                ^Host,
+	viewport:            Presentation_Viewport,
+	pass_stack:          [MAX_PASS_DEPTH]Render_Pass,
+	pass_depth:          int,
+	world_letterbox:     Color,
+	active_render_state: ^sdl.GPURenderState,
+	backbuffer_touched:  bool,
+	submissions:         u64,
 }
 
 // Construct a Sprite_Region from texture, source rectangle (in texture pixels),
@@ -116,9 +118,90 @@ draw_context_abort :: proc(draw: ^Draw) {
 
 	renderer := draw.host.platform.renderer
 	if renderer != nil {
+		if draw.active_render_state != nil {
+			_ = sdl.SetGPURenderState(renderer, nil)
+			draw.active_render_state = nil
+		}
 		_ = sdl.SetRenderClipRect(renderer, nil)
 		_ = sdl.SetRenderTarget(renderer, nil)
 	}
+}
+
+// Clear any active custom GPU render state on draw so subsequent untextured draws,
+// default sprites, or canvas composites use SDL's standard 2D pipeline.
+draw_clear_material :: proc(draw: ^Draw) -> bool {
+	if draw.active_render_state == nil {
+		return true
+	}
+
+	if !sdl_check(sdl.SetGPURenderState(draw.host.platform.renderer, nil), "Reset material state") {
+		return false
+	}
+
+	draw.active_render_state = nil
+	return true
+}
+
+// Bind the GPU render state for sprite_material (or reset to nil for ordinary sprites),
+// validating primary/extra texture compatibility and uploading uniforms only when dirty.
+draw_apply_material :: proc(
+	draw: ^Draw,
+	material_handle: Material_Handle,
+	primary_texture: Texture_Handle,
+) -> bool {
+	if !material_handle_valid(material_handle) {
+		return draw_clear_material(draw)
+	}
+
+	mat := material_store_resolve(&draw.host.materials, material_handle)
+	if mat == nil || mat.sdl_render_state == nil {
+		fmt.eprintln("draw_sprite called with an invalid or destroyed Material_Handle.")
+		return false
+	}
+
+	if texture_handle_valid(mat.primary_texture) && mat.primary_texture != primary_texture {
+		fmt.eprintln("Sprite_Region texture does not match material's fixed primary_texture.")
+		return false
+	}
+
+	for i in 0 ..< mat.extra_count {
+		extra_slot := texture_store_resolve(&draw.host.textures, mat.extra_textures[i].texture)
+		if extra_slot == nil {
+			fmt.eprintln("Material references an invalid or destroyed additional texture.")
+			return false
+		}
+		if extra_slot.bound_depth > 0 {
+			fmt.eprintln("Cannot sample a material's additional render target while its pass is active.")
+			return false
+		}
+	}
+
+	if mat.uniform_dirty && mat.uniform_size > 0 {
+		if !sdl_check(
+			sdl.SetGPURenderStateFragmentUniforms(
+				mat.sdl_render_state,
+				0,
+				&mat.uniform_bytes[0],
+				mat.uniform_size,
+			),
+			"Upload material fragment uniforms",
+		) {
+			return false
+		}
+		mat.uniform_dirty = false
+	}
+
+	if draw.active_render_state != mat.sdl_render_state {
+		if !sdl_check(
+			sdl.SetGPURenderState(draw.host.platform.renderer, mat.sdl_render_state),
+			"Bind material state",
+		) {
+			return false
+		}
+		draw.active_render_state = mat.sdl_render_state
+	}
+
+	return true
 }
 
 // Finalize a frame Draw context after game.draw succeeds.
@@ -127,6 +210,10 @@ draw_context_end :: proc(draw: ^Draw) -> bool {
 	if draw.pass_depth != 0 {
 		fmt.eprintf("game.draw returned with %d unclosed render pass(es).\n", draw.pass_depth)
 		draw_context_abort(draw)
+		return false
+	}
+
+	if !draw_clear_material(draw) {
 		return false
 	}
 
@@ -315,6 +402,10 @@ end_world_pass :: proc(draw: ^Draw) -> bool {
 	was_canvas := pass.sdl_target != nil
 	draw.pass_depth -= 1
 
+	if !draw_clear_material(draw) {
+		return false
+	}
+
 	backbuffer_rect := sdl.Rect{0, 0, draw.viewport.output_size[0], draw.viewport.output_size[1]}
 	if !sdl_check(sdl.SetRenderTarget(renderer, nil), "Restore window backbuffer") ||
 	   !sdl_check(sdl.SetRenderViewport(renderer, &backbuffer_rect), "Set backbuffer viewport") ||
@@ -408,6 +499,10 @@ end_screen_pass :: proc(draw: ^Draw) -> bool {
 	}
 
 	draw.pass_depth -= 1
+	if !draw_clear_material(draw) {
+		return false
+	}
+
 	return sdl_check(sdl.SetRenderClipRect(draw.host.platform.renderer, nil), "Clear screen clip rect")
 }
 
@@ -435,6 +530,10 @@ begin_target_pass :: proc(
 	}
 	if slot.bound_depth > 0 {
 		fmt.eprintln("Render target is already active on the pass stack; feedback requires separate textures.")
+		return false
+	}
+
+	if !draw_clear_material(draw) {
 		return false
 	}
 
@@ -487,6 +586,10 @@ end_target_pass :: proc(draw: ^Draw) -> bool {
 	}
 
 	draw.pass_depth -= 1
+	if !draw_clear_material(draw) {
+		return false
+	}
+
 	renderer := draw.host.platform.renderer
 
 	if draw.pass_depth > 0 {
@@ -508,6 +611,10 @@ clear_pass :: proc(draw: ^Draw, color: Color) -> bool {
 	pass := draw_current_pass(draw)
 	if pass == nil {
 		fmt.eprintln("clear_pass requires an active render pass.")
+		return false
+	}
+
+	if !draw_clear_material(draw) {
 		return false
 	}
 
@@ -628,6 +735,10 @@ draw_sprite :: proc(draw: ^Draw, sprite: Sprite_Draw) -> bool {
 
 	effective_blend, state_ok := prepare_texture_state(store, slot, sprite.filter, sprite.blend)
 	if !state_ok {
+		return false
+	}
+
+	if !draw_apply_material(draw, sprite.material, sprite.region.texture) {
 		return false
 	}
 
@@ -789,6 +900,9 @@ draw_rect :: proc(draw: ^Draw, rect: Rect, color: Color) -> bool {
 		fmt.eprintln("draw_rect requires an active render pass.")
 		return false
 	}
+	if !draw_clear_material(draw) {
+		return false
+	}
 
 	renderer := draw.host.platform.renderer
 	blend := sdl.BLENDMODE_BLEND if color[3] < 255 else sdl.BLENDMODE_NONE
@@ -876,6 +990,9 @@ draw_line :: proc(draw: ^Draw, start, end: [2]f32, color: Color) -> bool {
 		fmt.eprintln("draw_line requires an active render pass.")
 		return false
 	}
+	if !draw_clear_material(draw) {
+		return false
+	}
 
 	logical_start := pass_to_logical(pass, start)
 	logical_end := pass_to_logical(pass, end)
@@ -905,6 +1022,9 @@ draw_debug_text :: proc(draw: ^Draw, position: [2]f32, text: string, color: Colo
 	pass := draw_current_pass(draw)
 	if pass == nil {
 		fmt.eprintln("draw_debug_text requires an active render pass.")
+		return false
+	}
+	if !draw_clear_material(draw) {
 		return false
 	}
 

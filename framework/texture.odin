@@ -409,7 +409,7 @@ resize_render_target :: proc(host: ^Host, handle: Texture_Handle, width, height:
 	slot.active_scale_mode = scale_mode
 	slot.active_blend_mode = blend_mode
 	slot.revision += 1
-	return true
+	return material_store_refresh_texture(&host.materials, store, handle)
 }
 
 // Destroy a user-owned texture or render target and invalidate its handle.
@@ -428,6 +428,10 @@ destroy_texture :: proc(host: ^Host, handle: Texture_Handle) -> bool {
 	}
 	if slot.bound_depth > 0 {
 		fmt.eprintln("Cannot destroy a render target while its pass is active.")
+		return false
+	}
+	if material_store_references_texture(&host.materials, handle) {
+		fmt.eprintln("Cannot destroy a texture while a live material still references it.")
 		return false
 	}
 

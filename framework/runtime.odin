@@ -38,6 +38,7 @@ Run_Config :: struct {
 	integer_scale:                 bool, // Use whole-number presentation scaling when it fits.
 	default_filter:                Filter_Mode, // Application default texture filter (defaults to Linear).
 	canvas_filter:                 Texture_Filter, // Canvas blit filter override (.Default uses Nearest when integer_scale else default_filter).
+	shader_debounce_ms:            int, // Debounce window for live shader reload in ms (0 selects 75 ms).
 	hidden:                        bool, // Open the window hidden (useful for automated verification).
 	tick_hz:                       int, // Zero selects 60.
 	action_count:                  int,
@@ -61,6 +62,7 @@ Host :: struct {
 	allocators:     Game_Allocators,
 	platform:       Platform,
 	textures:       Texture_Store,
+	materials:      Material_Store,
 	clock:          Tick_Clock,
 	input:          Input_State,
 	last_frame_ns:  u64,
@@ -253,6 +255,15 @@ run_game :: proc(game: Game($State), config: Run_Config, allocator: mem.Allocato
 		return false
 	}
 
+	material_store_init(
+		&host.materials,
+		host.platform.device,
+		host.platform.renderer,
+		config.shader_debounce_ms,
+		allocator,
+	)
+	defer material_store_destroy(&host.materials)
+
 	world_arena: mem_virtual.Arena
 	if err := mem_virtual.arena_init_growing(&world_arena); err != nil {
 		fmt.eprintf("Could not initialize world memory: %v\n", err)
@@ -320,6 +331,9 @@ run_frame :: proc(
 	now := platform_time()
 	elapsed := now - host.last_frame_ns
 	host.last_frame_ns = now
+
+	// Install validated shader reloads strictly at top-of-frame before queuing draw commands.
+	material_store_poll_reloads(&host.materials, &host.textures, now)
 
 	frame, ok := advance_game(
 		host,
