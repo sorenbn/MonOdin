@@ -19,6 +19,9 @@ main :: proc() {
 		{framework.Action_Id(Action.Reset), .Pad_South},
 		{framework.Action_Id(Action.Pause), .Key_P},
 		{framework.Action_Id(Action.Pause), .Pad_Start},
+		{framework.Action_Id(Action.Toggle_Render_Mode), .Key_M},
+		{framework.Action_Id(Action.Toggle_Integer_Scale), .Key_I},
+		{framework.Action_Id(Action.Toggle_Fullscreen), .Key_F11},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 
@@ -30,14 +33,15 @@ main :: proc() {
 	}
 	config := framework.Run_Config {
 		title          = "MonOdin Brick Breaker",
-		width          = 1920,
-		height         = 1080,
-		tick_hz        = 144,
+		width          = 1280,
+		height         = 720,
+		tick_hz        = 60,
 		logical_width  = GAME_WIDTH,
 		logical_height = GAME_HEIGHT,
 		window_mode    = .Windowed,
 		render_mode    = .Direct,
 		integer_scale  = false,
+		default_filter = .Nearest,
 		action_count   = len(Action),
 		bindings       = bindings[:],
 	}

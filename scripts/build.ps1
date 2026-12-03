@@ -1,6 +1,6 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
-    [ValidateSet('Game', 'Renderer')][string]$Target = 'Game',
+    [ValidateSet('Game', 'Renderer', 'Presentation')][string]$Target = 'Game',
     [switch]$Play
 )
 
@@ -9,7 +9,7 @@ param(
 $output = Get-BuildDirectory $Configuration
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 
-$quickPlay = $Play -and $Target -eq 'Game'
+$quickPlay = $Play -and $Target -ne 'Renderer'
 if ($quickPlay) {
     $compiler = Initialize-PlayToolchain $output
 } else {
@@ -17,13 +17,20 @@ if ($quickPlay) {
     $compiler = $tools.Odin
 }
 
-if ($Target -eq 'Renderer') {
-    & "$PSScriptRoot/shader-build.ps1" -Configuration $Configuration
-    $source = 'examples/rendering'
-    $executable = 'rendering.exe'
-} else {
-    $source = 'game'
-    $executable = 'game.exe'
+switch ($Target) {
+    'Renderer' {
+        & "$PSScriptRoot/shader-build.ps1" -Configuration $Configuration
+        $source = 'examples/rendering'
+        $executable = 'rendering.exe'
+    }
+    'Presentation' {
+        $source = 'examples/presentation'
+        $executable = 'presentation.exe'
+    }
+    default {
+        $source = 'game'
+        $executable = 'game.exe'
+    }
 }
 
 $arguments = @(
@@ -31,10 +38,9 @@ $arguments = @(
     (Join-Path $ProjectRoot $source)
     "-out:$(Join-Path $output $executable)"
     "-target:$($Toolchain.target)"
+    '-vet'
+    '-strict-style'
 )
-if (-not $quickPlay) {
-    $arguments += '-vet', '-strict-style'
-}
 
 if ($Configuration -eq 'Debug') {
     $arguments += '-debug'

@@ -3,24 +3,37 @@ package framework
 import "core:fmt"
 import sdl "vendor:sdl3"
 
+MODAL_POLL_STALL_NS :: u64(50_000_000)  // 50 ms inside PollEvent indicates an OS modal loop.
+WINDOW_DRAG_STALL_NS :: u64(16_000_000) // 16 ms alongside a window move/resize indicates drag stall.
+
 Platform :: struct {
-	initialized:     bool,
-	window:          ^sdl.Window,
-	device:          ^sdl.GPUDevice,
-	renderer:        ^sdl.Renderer,
-	canvas:          ^sdl.Texture,
-	gamepad:         ^sdl.Gamepad,
-	gamepad_id:      sdl.JoystickID,
-	logical_size:    [2]i32,
-	integer_scale:   bool,
-	focused:         bool,
-	window_pixels:   [2]i32,
-	backbuffer_size: [2]i32,
+	initialized:           bool,
+	window:                ^sdl.Window,
+	device:                ^sdl.GPUDevice,
+	renderer:              ^sdl.Renderer,
+	canvas:                ^sdl.Texture,
+	canvas_scale_mode:     sdl.ScaleMode,
+	gamepad:               ^sdl.Gamepad,
+	gamepad_id:            sdl.JoystickID,
+	window_mode:           Window_Mode,
+	render_mode:           Render_Mode,
+	logical_size:          [2]i32,
+	windowed_size:         [2]i32,
+	window_size:           [2]i32,
+	window_pixels:         [2]i32,
+	backbuffer_size:       [2]i32,
+	viewport:              Presentation_Viewport,
+	integer_scale:         bool,
+	default_filter:        Filter_Mode,
+	canvas_filter:         Texture_Filter,
+	focused:               bool,
+	hidden:                bool,
 }
 
 Platform_Events :: struct {
 	quit:          bool,
 	focus_changed: bool,
+	modal_stall:   bool,
 }
 
 // Report SDL's last error when ok is false. Return the original result.
@@ -51,7 +64,9 @@ platform_open :: proc(platform: ^Platform, config: Run_Config) -> bool {
 	platform.initialized = true
 
 	flags: sdl.WindowFlags = {.RESIZABLE, .HIGH_PIXEL_DENSITY}
-	if config.window_mode == .Borderless_Fullscreen {
+	if config.hidden {
+		flags += {.HIDDEN}
+	} else if config.window_mode == .Borderless_Fullscreen {
 		flags += {.FULLSCREEN}
 	}
 
@@ -61,7 +76,8 @@ platform_open :: proc(platform: ^Platform, config: Run_Config) -> bool {
 		return sdl_check(false, "Create window")
 	}
 
-	if config.window_mode == .Fullscreen &&
+	if !config.hidden &&
+	   config.window_mode == .Fullscreen &&
 	   !platform_enter_fullscreen(platform.window, config.width, config.height) {
 		return false
 	}
@@ -80,54 +96,28 @@ platform_open :: proc(platform: ^Platform, config: Run_Config) -> bool {
 		return false
 	}
 
-	if !sdl_check(
-		sdl.GetWindowSizeInPixels(
-			platform.window,
-			&platform.window_pixels[0],
-			&platform.window_pixels[1],
-		),
-		"Get window pixel size",
-	) {
-		return false
-	}
-
-	platform.backbuffer_size = platform.window_pixels
+	platform.window_mode = config.window_mode
+	platform.render_mode = config.render_mode
+	platform.windowed_size = {config.width, config.height}
 	platform.logical_size = {config.width, config.height}
 	if config.logical_width > 0 {
 		platform.logical_size = {config.logical_width, config.logical_height}
 	}
 	platform.integer_scale = config.integer_scale
+	platform.default_filter = config.default_filter
+	platform.canvas_filter = config.canvas_filter
+	platform.hidden = config.hidden
 
-	if !platform_set_presentation(platform) {
+	if !platform_refresh_window_metrics(platform) {
+		return false
+	}
+	platform.backbuffer_size = platform.window_pixels
+
+	if config.render_mode == .Canvas && !platform_create_canvas(platform) {
 		return false
 	}
 
-	if config.render_mode == .Canvas {
-		platform.canvas = sdl.CreateTexture(
-			platform.renderer,
-			.RGBA32,
-			.TARGET,
-			platform.logical_size[0],
-			platform.logical_size[1],
-		)
-		if platform.canvas == nil {
-			return sdl_check(false, "Create logical canvas texture")
-		}
-
-		filter: sdl.ScaleMode = .NEAREST if config.integer_scale else .LINEAR
-		if !sdl_check(
-			   sdl.SetTextureScaleMode(platform.canvas, filter),
-			   "Set canvas scaling filter",
-		   ) ||
-		   !sdl_check(
-				   sdl.SetTextureBlendMode(platform.canvas, {}),
-				   "Set opaque canvas compositing",
-			   ) {
-			return false
-		}
-	}
-
-	platform.focused = .INPUT_FOCUS in sdl.GetWindowFlags(platform.window)
+	platform.focused = config.hidden || (.INPUT_FOCUS in sdl.GetWindowFlags(platform.window))
 	platform_find_gamepad(platform)
 
 	fmt.printf(
@@ -138,6 +128,178 @@ platform_open :: proc(platform: ^Platform, config: Run_Config) -> bool {
 		config.tick_hz,
 	)
 	return true
+}
+
+// Refresh window point size, drawable pixel size, and the Odin presentation viewport.
+platform_refresh_window_metrics :: proc(platform: ^Platform) -> bool {
+	if !sdl_check(
+		   sdl.GetWindowSize(platform.window, &platform.window_size[0], &platform.window_size[1]),
+		   "Get window size",
+	   ) ||
+	   !sdl_check(
+			   sdl.GetWindowSizeInPixels(
+				   platform.window,
+				   &platform.window_pixels[0],
+				   &platform.window_pixels[1],
+			   ),
+			   "Get window pixel size",
+		   ) {
+		return false
+	}
+
+	platform.viewport = compute_presentation_viewport(
+		platform.logical_size,
+		platform.window_pixels,
+		platform.integer_scale,
+	)
+	return true
+}
+
+// Return the presentation viewport sized to SDL's active GPU backbuffer for this frame.
+// During a resize transition frame, this keeps all GPU viewports within the live
+// backbuffer bounds while still running game.draw without skipping or flashing.
+platform_draw_viewport :: proc(platform: ^Platform) -> Presentation_Viewport {
+	target_pixels := platform.backbuffer_size
+	if target_pixels[0] <= 0 || target_pixels[1] <= 0 {
+		target_pixels = platform.window_pixels
+	}
+
+	return compute_presentation_viewport(
+		platform.logical_size,
+		target_pixels,
+		platform.integer_scale,
+	)
+}
+
+// Resolve the SDL scale mode for platform's logical canvas blit.
+platform_canvas_scale_mode :: proc(platform: ^Platform) -> sdl.ScaleMode {
+	if platform.canvas_filter != .Default {
+		return resolve_sdl_scale_mode(platform.canvas_filter, platform.default_filter)
+	}
+
+	if platform.integer_scale {
+		return .NEAREST
+	}
+
+	return resolve_sdl_scale_mode(.Default, platform.default_filter)
+}
+
+// Apply the resolved scale mode to platform.canvas when it exists and changed.
+platform_apply_canvas_filter :: proc(platform: ^Platform) -> bool {
+	if platform.canvas == nil {
+		return true
+	}
+
+	desired := platform_canvas_scale_mode(platform)
+	if platform.canvas_scale_mode == desired {
+		return true
+	}
+
+	if !sdl_check(sdl.SetTextureScaleMode(platform.canvas, desired), "Set canvas scaling filter") {
+		return false
+	}
+
+	platform.canvas_scale_mode = desired
+	return true
+}
+
+// Create platform's logical-resolution canvas render target.
+platform_create_canvas :: proc(platform: ^Platform) -> bool {
+	if platform.canvas != nil {
+		return true
+	}
+
+	canvas := sdl.CreateTexture(
+		platform.renderer,
+		.RGBA32,
+		.TARGET,
+		platform.logical_size[0],
+		platform.logical_size[1],
+	)
+	if canvas == nil {
+		return sdl_check(false, "Create logical canvas texture")
+	}
+
+	filter := platform_canvas_scale_mode(platform)
+	if !sdl_check(sdl.SetTextureScaleMode(canvas, filter), "Set canvas scaling filter") ||
+	   !sdl_check(sdl.SetTextureBlendMode(canvas, sdl.BLENDMODE_NONE), "Set opaque canvas compositing") {
+		sdl.DestroyTexture(canvas)
+		return false
+	}
+
+	platform.canvas = canvas
+	platform.canvas_scale_mode = filter
+	return true
+}
+
+// Switch platform's render mode between .Direct and .Canvas, creating or releasing
+// the logical canvas texture as needed.
+platform_set_render_mode :: proc(platform: ^Platform, mode: Render_Mode) -> bool {
+	if platform.render_mode == mode {
+		return true
+	}
+
+	if mode == .Canvas {
+		if !platform_create_canvas(platform) {
+			return false
+		}
+	} else if platform.canvas != nil {
+		sdl.DestroyTexture(platform.canvas)
+		platform.canvas = nil
+	}
+
+	platform.render_mode = mode
+	return true
+}
+
+// Update integer scaling preference and recompute platform's presentation viewport.
+platform_set_integer_scale :: proc(platform: ^Platform, enabled: bool) {
+	platform.integer_scale = enabled
+	platform.viewport = compute_presentation_viewport(
+		platform.logical_size,
+		platform.window_pixels,
+		platform.integer_scale,
+	)
+	_ = platform_apply_canvas_filter(platform)
+}
+
+// Update the logical canvas blit filter override and apply it if the canvas is active.
+platform_set_canvas_filter :: proc(platform: ^Platform, filter: Texture_Filter) -> bool {
+	platform.canvas_filter = filter
+	return platform_apply_canvas_filter(platform)
+}
+
+// Switch platform's window mode (.Windowed, .Fullscreen, or .Borderless_Fullscreen).
+platform_set_window_mode :: proc(platform: ^Platform, mode: Window_Mode) -> bool {
+	if platform.window_mode == mode {
+		return true
+	}
+
+	switch mode {
+	case .Windowed:
+		if !sdl_check(sdl.SetWindowFullscreen(platform.window, false), "Exit fullscreen") ||
+		   !sdl_check(sdl.SyncWindow(platform.window), "Sync windowed mode") {
+			return false
+		}
+	case .Borderless_Fullscreen:
+		set_mode_ptr := (proc "c" (^sdl.Window, ^sdl.DisplayMode) -> bool)(sdl.SetWindowFullscreenMode)
+		if !sdl_check(set_mode_ptr(platform.window, nil), "Set borderless fullscreen") ||
+		   !sdl_check(sdl.SetWindowFullscreen(platform.window, true), "Enter borderless fullscreen") ||
+		   !sdl_check(sdl.SyncWindow(platform.window), "Sync borderless fullscreen") {
+			return false
+		}
+	case .Fullscreen:
+		if !platform_enter_fullscreen(
+			platform.window,
+			platform.windowed_size[0],
+			platform.windowed_size[1],
+		) {
+			return false
+		}
+	}
+
+	platform.window_mode = mode
+	return platform_refresh_window_metrics(platform)
 }
 
 // Enter exclusive fullscreen on window's display using the closest supported
@@ -160,27 +322,6 @@ platform_enter_fullscreen :: proc(window: ^sdl.Window, width, height: i32) -> bo
 		sdl_check(sdl.SetWindowFullscreenMode(window, mode), "Set exclusive fullscreen mode") &&
 		sdl_check(sdl.SetWindowFullscreen(window, true), "Enter exclusive fullscreen") &&
 		sdl_check(sdl.SyncWindow(window), "Wait for fullscreen window") \
-	)
-}
-
-// Apply platform's aspect-preserving scale to the window target. Returns false
-// on an SDL error. A window smaller than the logical size uses fractional fit.
-platform_set_presentation :: proc(platform: ^Platform) -> bool {
-	mode: sdl.RendererLogicalPresentation = .LETTERBOX
-	if platform.integer_scale &&
-	   platform.window_pixels[0] >= platform.logical_size[0] &&
-	   platform.window_pixels[1] >= platform.logical_size[1] {
-		mode = .INTEGER_SCALE
-	}
-
-	return sdl_check(
-		sdl.SetRenderLogicalPresentation(
-			platform.renderer,
-			platform.logical_size[0],
-			platform.logical_size[1],
-			mode,
-		),
-		"Set canvas presentation",
 	)
 }
 
@@ -213,11 +354,6 @@ platform_time :: proc() -> u64 {
 	return sdl.GetTicksNS()
 }
 
-// Return a drawing context that borrows platform's renderer for one frame.
-platform_draw_context :: proc(platform: ^Platform) -> Draw {
-	return Draw(platform.renderer)
-}
-
 // Return whether platform's window is available for drawing.
 platform_drawable :: proc(platform: ^Platform) -> bool {
 	return .MINIMIZED not_in sdl.GetWindowFlags(platform.window)
@@ -228,8 +364,9 @@ platform_idle :: proc() {
 	sdl.Delay(16)
 }
 
-// Prepare platform for a draw. ready is false when the window cannot be drawn
-// or a resize needs a presentation first. ok is false on a presentation error.
+// Prepare platform for a frame draw. ready is false only when the window is
+// minimized or has zero drawable pixels; live resizes keep drawing every frame
+// without presenting un-cleared swapchain buffers.
 platform_prepare_draw :: proc(platform: ^Platform) -> (ready, ok: bool) {
 	if !platform_drawable(platform) ||
 	   platform.window_pixels[0] <= 0 ||
@@ -238,57 +375,39 @@ platform_prepare_draw :: proc(platform: ^Platform) -> (ready, ok: bool) {
 		return false, true
 	}
 
-	if platform.window_pixels != platform.backbuffer_size {
-		// SDL 3.4.18 resizes the GPU backbuffer during present. Present the previous
-		// frame before queuing draws that use the new viewport.
-		if !platform_present(platform) {
-			return false, false
-		}
-
+	if platform.backbuffer_size[0] <= 0 || platform.backbuffer_size[1] <= 0 {
 		platform.backbuffer_size = platform.window_pixels
-		return false, true
-	}
-
-	if platform.canvas != nil &&
-	   !sdl_check(
-			   sdl.SetRenderTarget(platform.renderer, platform.canvas),
-			   "Begin logical canvas",
-		   ) {
-		return false, false
 	}
 
 	return true, true
 }
 
-// Present platform's renderer. Returns false on an SDL error.
-platform_present :: proc(platform: ^Platform) -> bool {
-	return sdl_check(sdl.RenderPresent(platform.renderer), "Present window")
-}
-
-// Composite platform's logical canvas when it is active, then present the window.
-// Returns false when updating the window target, drawing, or presenting fails.
+// Present platform's renderer and record the newly sized GPU backbuffer dimensions.
+// Returns false on an SDL presentation error.
 platform_finish_draw :: proc(platform: ^Platform) -> bool {
-	if platform.canvas != nil {
-		if !sdl_check(sdl.SetRenderTarget(platform.renderer, nil), "End logical canvas") ||
-		   !clear_screen(platform_draw_context(platform), {0, 0, 0, 255}) ||
-		   !sdl_check(
-				   sdl.RenderTexture(platform.renderer, platform.canvas, nil, nil),
-				   "Draw logical canvas",
-			   ) {
-			return false
-		}
+	if !sdl_check(sdl.RenderPresent(platform.renderer), "Present window") {
+		return false
 	}
 
-	return platform_present(platform)
+	// SDL 3.4.18 recreates the GPU renderer's internal backbuffer during RenderPresent
+	// to match the current window pixel dimensions for subsequent frames.
+	if platform.window_pixels[0] > 0 && platform.window_pixels[1] > 0 {
+		platform.backbuffer_size = platform.window_pixels
+	}
+
+	return true
 }
 
-// Poll platform events in order and apply them to input. Returns close and
-// focus changes, plus whether the window presentation could be updated.
+// Poll platform events in order and apply them to input. Detects Win32 modal
+// move/resize/menu stalls inside PollEvent and keeps viewport and pointer state
+// synchronized with the current window size and DPI.
 platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Events, bool) {
 	result: Platform_Events
 	window_id := sdl.GetWindowID(platform.window)
-	previous_pixels := platform.window_pixels
+	metrics_dirty := false
+	window_moved_or_resized := false
 
+	poll_start := platform_time()
 	event: sdl.Event
 	for sdl.PollEvent(&event) {
 		#partial switch event.type {
@@ -296,13 +415,25 @@ platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Eve
 			result.quit = true
 		case .WINDOW_CLOSE_REQUESTED:
 			result.quit = result.quit || event.window.windowID == window_id
-		case .WINDOW_PIXEL_SIZE_CHANGED:
+
+		case .WINDOW_MOVED:
 			if event.window.windowID == window_id {
-				platform.window_pixels = {event.window.data1, event.window.data2}
+				window_moved_or_resized = true
+			}
+		case .WINDOW_RESIZED,
+		     .WINDOW_PIXEL_SIZE_CHANGED,
+		     .WINDOW_DISPLAY_SCALE_CHANGED,
+		     .WINDOW_MAXIMIZED,
+		     .WINDOW_RESTORED,
+		     .WINDOW_ENTER_FULLSCREEN,
+		     .WINDOW_LEAVE_FULLSCREEN:
+			if event.window.windowID == window_id {
+				metrics_dirty = true
+				window_moved_or_resized = true
 			}
 
 		case .WINDOW_FOCUS_LOST, .WINDOW_FOCUS_GAINED, .WINDOW_MINIMIZED:
-			if event.window.windowID == window_id {
+			if event.window.windowID == window_id && !platform.hidden {
 				platform_set_focus(platform, input, event.type == .WINDOW_FOCUS_GAINED)
 				result.focus_changed = true
 			}
@@ -346,11 +477,14 @@ platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Eve
 			}
 		}
 	}
+	poll_elapsed := platform_time() - poll_start
 
-	if platform.window_pixels != previous_pixels &&
-	   platform.window_pixels[0] > 0 &&
-	   platform.window_pixels[1] > 0 &&
-	   !platform_set_presentation(platform) {
+	if poll_elapsed >= MODAL_POLL_STALL_NS ||
+	   (window_moved_or_resized && poll_elapsed >= WINDOW_DRAG_STALL_NS) {
+		result.modal_stall = true
+	}
+
+	if metrics_dirty && !platform_refresh_window_metrics(platform) {
 		return result, false
 	}
 
@@ -367,8 +501,8 @@ platform_set_focus :: proc(platform: ^Platform, input: ^Input_State, focused: bo
 	}
 }
 
-// Map the current mouse position to platform's logical coordinates in input.
-// SDL accounts for the drawable size and the window's display scaling.
+// Map the current mouse position to platform's logical viewport coordinates using
+// explicit Odin viewport math (independent of SDL's transient render-pass state).
 platform_update_pointer :: proc(platform: ^Platform, input: ^Input_State) {
 	input.pointer = {}
 	if !platform.focused ||
@@ -380,16 +514,9 @@ platform_update_pointer :: proc(platform: ^Platform, input: ^Input_State) {
 
 	x, y: f32
 	_ = sdl.GetMouseState(&x, &y)
-	position: [2]f32
 
-	if sdl.RenderCoordinatesFromWindow(platform.renderer, x, y, &position[0], &position[1]) {
-		inside :=
-			position[0] >= 0 &&
-			position[0] < f32(platform.logical_size[0]) &&
-			position[1] >= 0 &&
-			position[1] < f32(platform.logical_size[1])
-		input.pointer = {position, inside}
-	}
+	position, inside := window_to_logical({x, y}, platform.window_size, platform.viewport)
+	input.pointer = {position, inside}
 }
 
 // Open instance on platform if it has no active gamepad.

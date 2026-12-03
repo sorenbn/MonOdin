@@ -5,11 +5,12 @@ import "core:mem"
 import mem_virtual "core:mem/virtual"
 
 // Lifecycle callbacks for a game that defines State.
+// Each callback receives a borrowed ^Host handle for engine services.
 Game :: struct($State: typeid) {
-	init:     proc(state: ^State, allocators: ^Game_Allocators) -> bool,
-	update:   proc(state: ^State, allocators: ^Game_Allocators, tick: Tick) -> bool,
-	draw:     proc(state: ^State, draw: Draw, frame: Frame) -> bool,
-	shutdown: proc(state: ^State, allocators: ^Game_Allocators),
+	init:     proc(state: ^State, host: ^Host) -> bool,
+	update:   proc(state: ^State, host: ^Host, tick: Tick) -> bool,
+	draw:     proc(state: ^State, host: ^Host, draw: ^Draw, frame: Frame) -> bool,
+	shutdown: proc(state: ^State, host: ^Host),
 }
 
 Window_Mode :: enum {
@@ -19,12 +20,12 @@ Window_Mode :: enum {
 }
 
 Render_Mode :: enum {
-	// Draw at the window's drawable resolution for smooth motion and sharp text.
+	// Draw directly into the window's drawable backbuffer for smooth motion and sharp UI.
 	// Nearest-neighbor sprite filtering can keep pixel art crisp in this mode.
 	Direct,
 
-	// Draw into a texture at the logical resolution, then scale it to the window.
-	// Use when the whole scene should share a low-resolution pixel grid.
+	// Draw the world pass into a texture at the logical resolution, then scale it to the window.
+	// Screen/UI passes still render directly to the native window backbuffer.
 	Canvas,
 }
 
@@ -35,10 +36,12 @@ Run_Config :: struct {
 	window_mode:                   Window_Mode, // Defaults to Windowed.
 	render_mode:                   Render_Mode, // Defaults to Direct.
 	integer_scale:                 bool, // Use whole-number presentation scaling when it fits.
+	default_filter:                Filter_Mode, // Application default texture filter (defaults to Linear).
+	canvas_filter:                 Texture_Filter, // Canvas blit filter override (.Default uses Nearest when integer_scale else default_filter).
+	hidden:                        bool, // Open the window hidden (useful for automated verification).
 	tick_hz:                       int, // Zero selects 60.
 	action_count:                  int,
 	bindings:                      []Action_Binding,
-	pause_action:                  Maybe(Action_Id),
 }
 
 Tick :: struct {
@@ -48,29 +51,93 @@ Tick :: struct {
 
 Frame :: struct {
 	alpha:           f32,
-	paused:          bool,
+	suspended:       bool, // True when host simulation is suspended (e.g. window unfocused or minimized).
 	dropped_seconds: f64,
 }
 
-Runtime :: struct {
+// Host owns the platform window, renderer, input, clocks, allocators, and GPU resources.
+// Borrowed by game callbacks; do not store pointers to Host past shutdown.
+Host :: struct {
+	allocators:     Game_Allocators,
 	platform:       Platform,
+	textures:       Texture_Store,
 	clock:          Tick_Clock,
 	input:          Input_State,
 	last_frame_ns:  u64,
-	paused:         bool,
 	show_current:   bool,
 	quit_requested: bool,
+	draw_active:    bool,
 }
 
-@(thread_local)
-active_runtime: ^Runtime
-
-// Request a clean exit from the active run on the calling thread.
+// Request a clean exit from host's active run loop.
 // The current game callback continues until it returns.
-request_quit :: proc() {
-	if active_runtime != nil {
-		active_runtime.quit_requested = true
+request_quit :: proc(host: ^Host) {
+	if host != nil {
+		host.quit_requested = true
 	}
+}
+
+// Return the persistent and world allocators owned by host.
+host_allocators :: proc(host: ^Host) -> ^Game_Allocators {
+	return &host.allocators
+}
+
+// Return the current presentation viewport in drawable window pixels.
+host_viewport :: proc(host: ^Host) -> Presentation_Viewport {
+	return host.platform.viewport
+}
+
+// Return the active logical coordinate dimensions {width, height}.
+host_logical_size :: proc(host: ^Host) -> [2]i32 {
+	return host.platform.logical_size
+}
+
+// Return the current window drawable size in physical pixels.
+host_window_pixels :: proc(host: ^Host) -> [2]i32 {
+	return host.platform.window_pixels
+}
+
+// Return the currently configured render mode (.Direct or .Canvas).
+host_render_mode :: proc(host: ^Host) -> Render_Mode {
+	return host.platform.render_mode
+}
+
+// Return whether integer scaling is currently enabled on host.
+host_integer_scale :: proc(host: ^Host) -> bool {
+	return host.platform.integer_scale
+}
+
+// Return the currently configured window mode.
+host_window_mode :: proc(host: ^Host) -> Window_Mode {
+	return host.platform.window_mode
+}
+
+// Switch host's render mode (.Direct or .Canvas) outside an active draw callback.
+// Returns false if called during draw or if the canvas texture cannot be created.
+set_render_mode :: proc(host: ^Host, mode: Render_Mode) -> bool {
+	if host.draw_active {
+		fmt.eprintln("Cannot change render mode while draw is active.")
+		return false
+	}
+
+	return platform_set_render_mode(&host.platform, mode)
+}
+
+// Enable or disable integer-scale presentation on host and refresh the viewport.
+set_integer_scale :: proc(host: ^Host, enabled: bool) {
+	platform_set_integer_scale(&host.platform, enabled)
+}
+
+// Set the canvas blit filter override on host (.Default, .Nearest, or .Linear).
+// Returns false if updating the active canvas texture fails.
+set_canvas_filter :: proc(host: ^Host, filter: Texture_Filter) -> bool {
+	return platform_set_canvas_filter(&host.platform, filter)
+}
+
+// Switch host's window mode (.Windowed, .Fullscreen, or .Borderless_Fullscreen).
+// Returns false if SDL rejects the display mode transition.
+set_window_mode :: proc(host: ^Host, mode: Window_Mode) -> bool {
+	return platform_set_window_mode(&host.platform, mode)
 }
 
 Frame_Result :: enum {
@@ -80,10 +147,9 @@ Frame_Result :: enum {
 }
 
 // Run game on the main thread with config until the window closes or the game requests quit.
-// The framework allocates a zeroed State and passes it to each callback.
+// The framework allocates a zeroed State and passes it to each callback alongside ^Host.
 // Once init is called, shutdown runs even if init fails. Returns success on a clean exit.
-// The loop resets context.temp_allocator each frame. Keep config data used by
-// the loop in storage that outlives those resets.
+// In debug builds, returns false if any persistent allocation is leaked or freed invalidly.
 run :: proc(game: Game($State), config: Run_Config) -> bool {
 	config := config
 	if config.tick_hz == 0 {
@@ -100,6 +166,7 @@ run :: proc(game: Game($State), config: Run_Config) -> bool {
 		defer mem.tracking_allocator_destroy(&tracking)
 
 		ok := run_game(game, config, mem.tracking_allocator(&tracking))
+
 		if len(tracking.allocation_map) > 0 {
 			for _, entry in tracking.allocation_map {
 				fmt.eprintf(
@@ -108,7 +175,18 @@ run :: proc(game: Game($State), config: Run_Config) -> bool {
 					entry.location,
 				)
 			}
-			return false
+			ok = false
+		}
+
+		if len(tracking.bad_free_array) > 0 {
+			for entry in tracking.bad_free_array {
+				fmt.eprintf(
+					"Invalid free of %p at %v\n",
+					entry.memory,
+					entry.location,
+				)
+			}
+			ok = false
 		}
 
 		return ok
@@ -147,31 +225,31 @@ validate_run :: proc(game: Game($State), config: Run_Config) -> bool {
 		}
 	}
 
-	if action, ok := config.pause_action.?; ok {
-		if int(action) < 0 || int(action) >= config.action_count {
-			fmt.eprintln("The pause action is out of range.")
-			return false
-		}
-	}
-
 	return true
 }
 
 // Run the validated game with allocator as the default for persistent storage.
-// The runtime owns the active world's arena. Returns false if startup or a frame fails.
+// Host owns the platform, texture store, input state, and active world arena.
+// Returns false if startup or any frame fails.
 run_game :: proc(game: Game($State), config: Run_Config, allocator: mem.Allocator) -> bool {
 	context.allocator = allocator
 	defer free_all(context.temp_allocator)
 
-	runtime: Runtime
-	if !input_init(&runtime.input, config.action_count, config.bindings, allocator) {
+	host: Host
+	if !input_init(&host.input, config.action_count, config.bindings, allocator) {
 		fmt.eprintln("Could not allocate input state.")
 		return false
 	}
-	defer input_destroy(&runtime.input, allocator)
+	defer input_destroy(&host.input, allocator)
 
-	defer platform_close(&runtime.platform)
-	if !platform_open(&runtime.platform, config) {
+	defer platform_close(&host.platform)
+	if !platform_open(&host.platform, config) {
+		return false
+	}
+
+	defer texture_store_destroy(&host.textures)
+	if !texture_store_init(&host.textures, host.platform.renderer, config.default_filter, allocator) {
+		fmt.eprintln("Could not initialize texture store.")
 		return false
 	}
 
@@ -182,7 +260,7 @@ run_game :: proc(game: Game($State), config: Run_Config, allocator: mem.Allocato
 	}
 	defer mem_virtual.arena_destroy(&world_arena)
 
-	allocators := Game_Allocators {
+	host.allocators = Game_Allocators {
 		persistent_allocator = allocator,
 		world_allocator      = mem_virtual.arena_allocator(&world_arena),
 	}
@@ -194,27 +272,23 @@ run_game :: proc(game: Game($State), config: Run_Config, allocator: mem.Allocato
 	}
 	defer free(state, allocator)
 
-	previous_runtime := active_runtime
-	active_runtime = &runtime
-	defer active_runtime = previous_runtime
-
-	defer game.shutdown(state, &allocators)
-	if !game.init(state, &allocators) {
+	defer game.shutdown(state, &host)
+	if !game.init(state, &host) {
 		fmt.eprintln("Game initialization failed.")
 		return false
 	}
 
-	runtime.last_frame_ns = platform_time()
-	runtime.show_current = true
+	host.last_frame_ns = platform_time()
+	host.show_current = true
 
 	for {
-		switch run_frame(&runtime, game, config, state, &allocators) {
+		switch run_frame(&host, game, config, state) {
 		case .Continue:
 		case .Quit:
-			if runtime.clock.dropped_seconds > 0 {
+			if host.clock.dropped_seconds > 0 {
 				fmt.printf(
 					"Dropped %.3f seconds of simulation time.\n",
-					runtime.clock.dropped_seconds,
+					host.clock.dropped_seconds,
 				)
 			}
 			return true
@@ -224,48 +298,46 @@ run_game :: proc(game: Game($State), config: Run_Config, allocator: mem.Allocato
 	}
 }
 
-// Poll runtime input, advance the game's fixed updates, and present one frame.
-// State and allocators are owned by run_game. Frame scratch in
-// context.temp_allocator is reset on return, including when drawing is skipped.
-// The result tells the caller whether to continue.
+// Poll host input, advance the game's fixed updates, and present one frame.
+// Frame scratch in context.temp_allocator is reset on return, including when
+// drawing is skipped. Returns whether the main loop should continue, quit, or fail.
 run_frame :: proc(
-	runtime: ^Runtime,
+	host: ^Host,
 	game: Game($State),
 	config: Run_Config,
 	state: ^State,
-	allocators: ^Game_Allocators,
 ) -> Frame_Result {
 	defer free_all(context.temp_allocator)
 
-	events, polled := platform_poll(&runtime.platform, &runtime.input)
+	events, polled := platform_poll(&host.platform, &host.input)
 	if !polled {
 		return .Failed
 	}
-	if events.quit || runtime.quit_requested {
+	if events.quit || host.quit_requested {
 		return .Quit
 	}
 
 	now := platform_time()
-	elapsed := now - runtime.last_frame_ns
-	runtime.last_frame_ns = now
+	elapsed := now - host.last_frame_ns
+	host.last_frame_ns = now
 
 	frame, ok := advance_game(
-		runtime,
+		host,
 		game,
 		config,
 		state,
-		allocators,
 		elapsed,
 		events.focus_changed,
+		events.modal_stall,
 	)
 	if !ok {
 		return .Failed
 	}
-	if runtime.quit_requested {
+	if host.quit_requested {
 		return .Quit
 	}
 
-	ready, prepared := platform_prepare_draw(&runtime.platform)
+	ready, prepared := platform_prepare_draw(&host.platform)
 	if !prepared {
 		return .Failed
 	}
@@ -273,62 +345,72 @@ run_frame :: proc(
 		return .Continue
 	}
 
-	if !game.draw(state, platform_draw_context(&runtime.platform), frame) {
+	draw_ctx := draw_context_begin(host, platform_draw_viewport(&host.platform))
+	host.draw_active = true
+	draw_ok := game.draw(state, host, &draw_ctx, frame)
+	host.draw_active = false
+
+	if !draw_ok {
+		draw_context_abort(&draw_ctx)
 		return .Failed
 	}
-	if runtime.quit_requested {
+
+	if !draw_context_end(&draw_ctx) {
+		return .Failed
+	}
+	if host.quit_requested {
 		return .Quit
 	}
 
-	return .Continue if platform_finish_draw(&runtime.platform) else .Failed
+	return .Continue if platform_finish_draw(&host.platform) else .Failed
 }
 
-
-// Advance game using the measured elapsed time and any focus change. Updates
-// use borrowed state and allocators. Returns draw information and update success.
+// Advance game using the measured elapsed time and host interruption flags.
+// Resets accumulated wall time on host suspension, focus transitions, or modal
+// OS stalls without firing catch-up bursts or recording false dropped time.
+// Returns draw interpolation data and whether updates succeeded.
 advance_game :: proc(
-	runtime: ^Runtime,
+	host: ^Host,
 	game: Game($State),
 	config: Run_Config,
 	state: ^State,
-	allocators: ^Game_Allocators,
 	elapsed: u64,
 	focus_changed: bool,
+	modal_stall: bool,
 ) -> (
 	Frame,
 	bool,
 ) {
-	pause_changed := false
-	if action, ok := config.pause_action.?; ok && runtime.platform.focused {
-		pause_changed = input_take_toggle(&runtime.input, action)
-		if pause_changed {
-			runtime.paused = !runtime.paused
-		}
-	}
-
-	suspended := runtime.paused || !runtime.platform.focused
-	reset_clock := suspended || pause_changed || focus_changed
-	if suspended || pause_changed {
-		input_discard_events(&runtime.input)
+	suspended := !host.platform.focused
+	reset_clock := suspended || focus_changed || modal_stall
+	if suspended || modal_stall {
+		input_discard_events(&host.input)
 	}
 	if reset_clock {
-		runtime.show_current = true
+		host.show_current = true
 	}
 
-	batch := schedule_ticks(&runtime.clock, elapsed, u64(config.tick_hz), reset_clock)
+	batch := schedule_ticks(&host.clock, elapsed, u64(config.tick_hz), reset_clock)
 	dt := 1.0 / f32(config.tick_hz)
 
-	for _ in 0 ..< batch.count {
-		if !game.update(state, allocators, {dt, input_snapshot(&runtime.input)}) {
+	for tick_index in 0 ..< batch.count {
+		tick_pointer := input_pointer_for_tick(&host.input, tick_index, batch.count)
+		if !game.update(state, host, {dt, input_snapshot_for_tick(&host.input, tick_pointer)}) {
 			return {}, false
 		}
-		input_discard_events(&runtime.input)
-		runtime.show_current = false
-		if runtime.quit_requested {
+
+		host.input.consumed_pointer = tick_pointer
+		input_discard_events(&host.input)
+		host.show_current = false
+		if host.quit_requested {
 			break
 		}
 	}
 
-	alpha := f32(1) if runtime.show_current else f32(batch.alpha)
-	return {alpha, suspended, runtime.clock.dropped_seconds}, true
+	if batch.count == 0 && !host.input.pointer.inside {
+		host.input.consumed_pointer = {}
+	}
+
+	alpha := f32(1) if host.show_current else f32(batch.alpha)
+	return {alpha, suspended, host.clock.dropped_seconds}, true
 }

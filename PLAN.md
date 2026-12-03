@@ -220,7 +220,7 @@ Check off each milestone when its acceptance criteria pass.
 
 - [x] M0 — Establish the toolchain and renderer contract
 - [x] M1 — Build the host lifecycle, time, memory, and input
-- [ ] M2 — Implement sprite drawing and presentation
+- [x] M2 — Implement sprite drawing and presentation
 - [ ] M3 — Add materials and runtime shader recompilation
 - [ ] M4 — Add asset ownership, animation, and live asset reload
 - [ ] M5 — Implement typed config and live tuning
@@ -445,7 +445,7 @@ Keep development file/compiler work off the critical frame path where possible. 
 These cross-cutting repository, script, and polish items sit outside a single feature milestone. Pick them up opportunistically when touching the affected scripts/files, and resolve all non-optional items before closing M9:
 
 - [ ] **Reconcile the unit-testing policy across docs and scripts** — `PLAN.md` (§6, M1, M6) calls for automated headless checks, `AGENTS.md` restricts writing/running unit tests to explicit developer requests, and `scripts/test.ps1 -Unit` still targets deleted `framework` test files. Decide the canonical workflow and align `AGENTS.md`, `PLAN.md`, and `scripts/test.ps1`.
-- [ ] **Keep `-vet` and `-strict-style` enabled in `run.ps1` (`build.ps1 -Play`)** — `.play-toolchain` already caches the expensive SDL hash check; skipping `-vet -strict-style` during `-Play` builds saves negligible compile time while letting style/vet errors accumulate silently until `build.ps1` is run manually.
+- [x] **Keep `-vet` and `-strict-style` enabled in `run.ps1` (`build.ps1 -Play`)** — `.play-toolchain` already caches the expensive SDL hash check; skipping `-vet -strict-style` during `-Play` builds saves negligible compile time while letting style/vet errors accumulate silently until `build.ps1` is run manually.
 - [ ] **Clean stray build and verification artefacts** — remove the untracked/ignored `examples/rendering/rendering.exe` binary from the source tree so binaries live strictly under `build/` and `dist/`, and prune ad-hoc verification copies under `build/`.
 - [ ] **Optional Win32 polish: live redraw during modal window drag/resize** — M2 resets stalled wall time after Win32's modal `WM_ENTERSIZEMOVE` loop so dragging the title bar or border cannot cause simulation bursts or dropped-time warnings; if continuous live redraw *while* holding the Win32 border is desired later, hook `SDL_AddEventWatch` / `WM_TIMER` after core milestones are done.
 
