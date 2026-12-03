@@ -43,11 +43,19 @@ Texture_Usage :: enum {
 	Render_Target,
 }
 
+// Ownership lifetime scope for GPU and file-backed assets.
+// Application assets survive world resets; World assets are freed by release_world_assets.
+Asset_Scope :: enum {
+	Application,
+	World,
+}
+
 Texture_Info :: struct {
 	width, height: i32,
 	filter:        Texture_Filter,
 	blend:         Blend_Mode,
 	usage:         Texture_Usage,
+	scope:         Asset_Scope,
 	revision:      u32,
 }
 
@@ -59,6 +67,7 @@ Texture_Slot :: struct {
 	active_scale_mode: sdl.ScaleMode,
 	active_blend_mode: sdl.BlendMode,
 	usage:             Texture_Usage,
+	scope:             Asset_Scope,
 	generation:        u32,
 	revision:          u32,
 	bound_depth:       int,
@@ -122,7 +131,7 @@ texture_store_init :: proc(
 	store.free_list.allocator = allocator
 
 	white_pixel := [1]Color{WHITE}
-	white, ok := texture_store_create_rgba(store, 1, 1, white_pixel[:], .Nearest, .Alpha)
+	white, ok := texture_store_create_rgba(store, 1, 1, white_pixel[:], .Nearest, .Alpha, .Application)
 	if !ok {
 		texture_store_destroy(store)
 		return false
@@ -184,6 +193,7 @@ texture_store_insert :: proc(
 	scale_mode: sdl.ScaleMode,
 	blend_mode: sdl.BlendMode,
 	usage: Texture_Usage,
+	scope: Asset_Scope,
 ) -> (
 	Texture_Handle,
 	bool,
@@ -205,6 +215,7 @@ texture_store_insert :: proc(
 			active_scale_mode = scale_mode,
 			active_blend_mode = blend_mode,
 			usage             = usage,
+			scope             = scope,
 			generation        = gen,
 			revision          = 1,
 			alive             = true,
@@ -222,6 +233,7 @@ texture_store_insert :: proc(
 		active_scale_mode = scale_mode,
 		active_blend_mode = blend_mode,
 		usage             = usage,
+		scope             = scope,
 		generation        = 1,
 		revision          = 1,
 		alive             = true,
@@ -241,6 +253,7 @@ texture_store_create_rgba :: proc(
 	pixels: []Color,
 	filter: Texture_Filter,
 	blend: Blend_Mode,
+	scope: Asset_Scope,
 ) -> (
 	Texture_Handle,
 	bool,
@@ -288,6 +301,7 @@ texture_store_create_rgba :: proc(
 		scale_mode,
 		blend_mode,
 		.Static,
+		scope,
 	)
 	if !ok {
 		sdl.DestroyTexture(texture)
@@ -299,28 +313,32 @@ texture_store_create_rgba :: proc(
 
 // Create a static RGBA32 GPU texture on host from pixels (row-major, 4 bytes per pixel).
 // filter defaults to the host's default_filter; blend defaults to standard alpha blending.
-// The caller owns the returned handle and should release it with destroy_texture.
+// The caller owns the returned handle and should release it with destroy_texture (or
+// release_world_assets when scope == .World).
 create_texture_rgba :: proc(
 	host: ^Host,
 	width, height: i32,
 	pixels: []Color,
 	filter: Texture_Filter = .Default,
 	blend: Blend_Mode = .Alpha,
+	scope: Asset_Scope = .Application,
 ) -> (
 	Texture_Handle,
 	bool,
 ) {
-	return texture_store_create_rgba(&host.textures, width, height, pixels, filter, blend)
+	return texture_store_create_rgba(&host.textures, width, height, pixels, filter, blend, scope)
 }
 
 // Create an offscreen render-target texture on host with dimensions width x height.
 // blend defaults to .Premultiplied_Alpha so transparent offscreen targets composite
-// over the scene without double-alpha darkening halos. Release with destroy_texture.
+// over the scene without double-alpha darkening halos. Release with destroy_texture
+// (or release_world_assets when scope == .World).
 create_render_target :: proc(
 	host: ^Host,
 	width, height: i32,
 	filter: Texture_Filter = .Default,
 	blend: Blend_Mode = .Premultiplied_Alpha,
+	scope: Asset_Scope = .Application,
 ) -> (
 	Texture_Handle,
 	bool,
@@ -356,6 +374,7 @@ create_render_target :: proc(
 		scale_mode,
 		blend_mode,
 		.Render_Target,
+		scope,
 	)
 	if !ok {
 		sdl.DestroyTexture(texture)
@@ -434,6 +453,12 @@ destroy_texture :: proc(host: ^Host, handle: Texture_Handle) -> bool {
 		fmt.eprintln("Cannot destroy a texture while a live material still references it.")
 		return false
 	}
+	if asset_store_owns_atlas_texture(&host.assets, handle) {
+		fmt.eprintln("Cannot destroy an atlas texture directly; call destroy_atlas instead.")
+		return false
+	}
+
+	asset_store_unwatch_texture(&host.assets, handle)
 
 	if slot.sdl_texture != nil {
 		sdl.DestroyTexture(slot.sdl_texture)
@@ -450,7 +475,68 @@ destroy_texture :: proc(host: ^Host, handle: Texture_Handle) -> bool {
 	return true
 }
 
-// Return metadata (dimensions, filter, blend, usage, revision) for a live texture handle.
+// Atomically replace a live texture slot's SDL_Texture in place (preserving its
+// Texture_Handle and incrementing revision) and refresh any dependent materials.
+// Caller transfers ownership of replacement_tex on success; on failure, replacement_tex
+// is NOT destroyed so the caller can clean it up cleanly.
+texture_store_replace_live :: proc(
+	host: ^Host,
+	handle: Texture_Handle,
+	replacement_tex: ^sdl.Texture,
+	width, height: i32,
+	filter: Texture_Filter,
+	blend: Blend_Mode,
+) -> bool {
+	store := &host.textures
+	slot := texture_store_resolve(store, handle)
+	if slot == nil || slot.bound_depth > 0 {
+		return false
+	}
+
+	scale_mode := resolve_sdl_scale_mode(filter, store.default_filter)
+	blend_mode := resolve_sdl_blend_mode(blend)
+	if !sdl_check(sdl.SetTextureScaleMode(replacement_tex, scale_mode), "Set replacement texture filter") ||
+	   !sdl_check(sdl.SetTextureBlendMode(replacement_tex, blend_mode), "Set replacement texture blend") {
+		return false
+	}
+
+	old_tex := slot.sdl_texture
+	old_w := slot.width
+	old_h := slot.height
+	old_filter := slot.filter
+	old_blend := slot.blend
+	old_scale := slot.active_scale_mode
+	old_blend_sdl := slot.active_blend_mode
+
+	slot.sdl_texture = replacement_tex
+	slot.width = width
+	slot.height = height
+	slot.filter = filter
+	slot.blend = blend
+	slot.active_scale_mode = scale_mode
+	slot.active_blend_mode = blend_mode
+	slot.revision += 1
+
+	if !material_store_refresh_texture(&host.materials, store, handle) {
+		// Roll back slot if dependent materials failed to rebuild.
+		slot.sdl_texture = old_tex
+		slot.width = old_w
+		slot.height = old_h
+		slot.filter = old_filter
+		slot.blend = old_blend
+		slot.active_scale_mode = old_scale
+		slot.active_blend_mode = old_blend_sdl
+		slot.revision -= 1
+		return false
+	}
+
+	if old_tex != nil {
+		sdl.DestroyTexture(old_tex)
+	}
+	return true
+}
+
+// Return metadata (dimensions, filter, blend, usage, scope, revision) for a live texture handle.
 // The second return value is false if handle is invalid or destroyed.
 texture_info :: proc(host: ^Host, handle: Texture_Handle) -> (Texture_Info, bool) {
 	slot := texture_store_resolve(&host.textures, handle)
@@ -464,6 +550,7 @@ texture_info :: proc(host: ^Host, handle: Texture_Handle) -> (Texture_Info, bool
 		filter   = slot.filter,
 		blend    = slot.blend,
 		usage    = slot.usage,
+		scope    = slot.scope,
 		revision = slot.revision,
 	}, true
 }

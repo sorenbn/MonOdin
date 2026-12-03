@@ -39,6 +39,7 @@ Run_Config :: struct {
 	default_filter:                Filter_Mode, // Application default texture filter (defaults to Linear).
 	canvas_filter:                 Texture_Filter, // Canvas blit filter override (.Default uses Nearest when integer_scale else default_filter).
 	shader_debounce_ms:            int, // Debounce window for live shader reload in ms (0 selects 75 ms).
+	asset_debounce_ms:             int, // Debounce window for live texture/atlas reload in ms (0 selects 75 ms).
 	hidden:                        bool, // Open the window hidden (useful for automated verification).
 	tick_hz:                       int, // Zero selects 60.
 	action_count:                  int,
@@ -64,6 +65,7 @@ Host :: struct {
 	tracking:       ^mem.Tracking_Allocator,
 	platform:       Platform,
 	textures:       Texture_Store,
+	assets:         Asset_Store,
 	materials:      Material_Store,
 	clock:          Tick_Clock,
 	input:          Input_State,
@@ -272,6 +274,9 @@ run_game :: proc(
 		return false
 	}
 
+	asset_store_init(&host.assets, config.asset_debounce_ms, allocator)
+	defer asset_store_destroy(&host.assets, &host)
+
 	material_store_init(
 		&host.materials,
 		host.platform.device,
@@ -351,9 +356,10 @@ run_frame :: proc(
 	elapsed := now - host.last_frame_ns
 	host.last_frame_ns = now
 
-	// Install validated shader reloads strictly at top-of-frame before queuing draw commands.
+	// Install validated shader and asset reloads strictly at top-of-frame before queuing draw commands.
 	reload_start := platform_time()
 	material_store_poll_reloads(&host.materials, &host.textures, now)
+	asset_store_poll_reloads(host, now)
 	reload_ns := platform_time() - reload_start
 
 	update_start := platform_time()

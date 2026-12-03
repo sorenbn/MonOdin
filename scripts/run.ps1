@@ -1,7 +1,7 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [switch]$NoBuild,
-    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials')][string]$Target = 'Game'
+    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials', 'Assets')][string]$Target = 'Game'
 )
 
 . "$PSScriptRoot/common.ps1"
@@ -14,11 +14,13 @@ $executable = switch ($Target) {
     'Renderer' { 'rendering.exe' }
     'Presentation' { 'presentation.exe' }
     'Materials' { 'materials.exe' }
+    'Assets' { 'assets.exe' }
     default { 'game.exe' }
 }
 Push-Location -LiteralPath $ProjectRoot
 try {
     Invoke-Checked (Join-Path (Get-BuildDirectory $Configuration) $executable) @()
-} finally {
+}
+finally {
     Pop-Location
 }

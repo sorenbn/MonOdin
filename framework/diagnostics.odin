@@ -43,9 +43,12 @@ Memory_Stats :: struct {
 Resource_Stats :: struct {
 	textures:             int,
 	render_targets:       int,
+	atlases:              int,
 	shaders:              int,
 	materials:            int,
 	shader_reload_errors: int,
+	asset_reload_errors:  int,
+	asset_reloads:        u64,
 }
 
 // Rolling frame timing summary in milliseconds and FPS.
@@ -168,6 +171,14 @@ collect_resource_stats :: proc(host: ^Host) -> Resource_Stats {
 			stats.materials += 1
 		}
 	}
+
+	for a in host.assets.atlases {
+		if a.alive {
+			stats.atlases += 1
+		}
+	}
+	stats.asset_reload_errors = host_asset_reload_errors(host)
+	stats.asset_reloads = host.assets.reload_count
 
 	return stats
 }
@@ -306,11 +317,29 @@ format_bytes_temp :: proc(bytes: u64) -> string {
 	return fmt.tprintf("%d B", bytes)
 }
 
-// Return the first line of the first active shader reload error on host, or "".
-first_shader_reload_error :: proc(host: ^Host) -> string {
+// Return the first line of the first active shader or asset reload error on host, or "".
+first_reload_error :: proc(host: ^Host) -> string {
 	for sh in host.materials.shaders {
 		if sh.alive && len(sh.last_error) > 0 {
 			err := sh.last_error
+			if nl := strings.index_byte(err, '\n'); nl >= 0 {
+				return err[:nl]
+			}
+			return err
+		}
+	}
+	for a in host.assets.atlases {
+		if a.alive && len(a.last_error) > 0 {
+			err := a.last_error
+			if nl := strings.index_byte(err, '\n'); nl >= 0 {
+				return err[:nl]
+			}
+			return err
+		}
+	}
+	for wt in host.assets.watched_textures {
+		if len(wt.last_error) > 0 {
+			err := wt.last_error
 			if nl := strings.index_byte(err, '\n'); nl >= 0 {
 				return err[:nl]
 			}
@@ -415,32 +444,35 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 
 	if m.persistent_tracked {
 		lines[line_count] = fmt.tprintf(
-			"Heap(dbg): %d allocs (%s) | Res: %d tex, %d rt, %d sh, %d mat",
+			"Heap(dbg): %d allocs (%s) | Res: %d tex, %d atl, %d rt, %d sh, %d mat",
 			m.persistent_allocs,
 			format_bytes_temp(m.persistent_bytes),
 			r.textures,
+			r.atlases,
 			r.render_targets,
 			r.shaders,
 			r.materials,
 		)
 	} else {
 		lines[line_count] = fmt.tprintf(
-			"Res: %d tex, %d rt, %d sh, %d mat | Sh errors: %d",
+			"Res: %d tex, %d atl, %d rt, %d sh, %d mat | Errors: %d",
 			r.textures,
+			r.atlases,
 			r.render_targets,
 			r.shaders,
 			r.materials,
-			r.shader_reload_errors,
+			r.shader_reload_errors + r.asset_reload_errors,
 		)
 	}
 	line_count += 1
 
-	shader_err := first_shader_reload_error(host)
-	has_err := len(shader_err) > 0
+	reload_err := first_reload_error(host)
+	total_errors := r.shader_reload_errors + r.asset_reload_errors
+	has_err := len(reload_err) > 0
 	if has_err {
 		max_chars := 68
-		snippet := shader_err[:min(len(shader_err), max_chars)]
-		lines[line_count] = fmt.tprintf("ERR (%d): %s", r.shader_reload_errors, snippet)
+		snippet := reload_err[:min(len(reload_err), max_chars)]
+		lines[line_count] = fmt.tprintf("ERR (%d): %s", total_errors, snippet)
 		line_count += 1
 	}
 
