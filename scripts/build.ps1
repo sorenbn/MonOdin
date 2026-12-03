@@ -1,6 +1,6 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
-    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config')][string]$Target = 'Game',
+    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision')][string]$Target = 'Game',
     [switch]$Play
 )
 
@@ -38,6 +38,10 @@ switch ($Target) {
     'Config' {
         $source = 'examples/config'
         $executable = 'config.exe'
+    }
+    'Collision' {
+        $source = 'examples/collision'
+        $executable = 'collision.exe'
     }
     default {
         $source = 'game'

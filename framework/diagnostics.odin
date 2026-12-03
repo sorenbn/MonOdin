@@ -71,12 +71,19 @@ Frame_Timings :: struct {
 	dropped_seconds:  f64,
 }
 
-// Snapshot of runtime performance, draw batching, memory, and live resources.
+// World entity and collision query counters reported by the game each tick/frame.
+World_Stats :: struct {
+	entity_count: int,
+	collision:    Collision_Counters,
+}
+
+// Snapshot of runtime performance, draw batching, memory, world stats, and live resources.
 Diagnostics :: struct {
 	timings:     Frame_Timings,
 	draw:        Draw_Stats,
 	memory:      Memory_Stats,
 	resources:   Resource_Stats,
+	world:       World_Stats,
 	frame_count: u64,
 }
 
@@ -95,6 +102,7 @@ Diagnostics_State :: struct {
 	tick_hz:          int,
 	last_draw:        Draw_Stats,
 	last_memory:      Memory_Stats,
+	last_world:       World_Stats,
 	last_mem_poll_ns: u64,
 	temp_peak:        u64,
 }
@@ -263,8 +271,17 @@ avg_ns_to_ms :: proc(samples: []u64, count: int) -> f32 {
 	return f32(f64(sum) / f64(count) / 1_000_000.0)
 }
 
+// Report the current live entity count and collision query counters for host's
+// diagnostics snapshot and F3 overlay.
+host_set_world_diagnostics :: proc(host: ^Host, entity_count: int, collision: Collision_Counters = {}) {
+	host.diagnostics.last_world = {
+		entity_count = entity_count,
+		collision    = collision,
+	}
+}
+
 // Return a complete Diagnostics snapshot for host covering rolling FPS/timings,
-// draw submissions and estimated batches, memory usage, and live resource counts.
+// draw submissions and estimated batches, memory usage, world stats, and live resources.
 host_diagnostics :: proc(host: ^Host) -> Diagnostics {
 	d := &host.diagnostics
 	n := d.sample_count
@@ -308,6 +325,7 @@ host_diagnostics :: proc(host: ^Host) -> Diagnostics {
 		draw        = d.last_draw,
 		memory      = mem_stats,
 		resources   = collect_resource_stats(host),
+		world       = d.last_world,
 		frame_count = d.frame_count,
 	}
 }
@@ -397,6 +415,7 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 	ds := diag.draw
 	m := diag.memory
 	r := diag.resources
+	w := diag.world
 
 	// If no completed frame has been recorded yet, display current-frame draw stats.
 	if diag.frame_count == 0 {
@@ -404,7 +423,7 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 	}
 
 	build_tag := "Debug" if ODIN_DEBUG else "Release"
-	lines: [8]string
+	lines: [9]string
 	line_count := 0
 
 	lines[line_count] = fmt.tprintf(
@@ -480,6 +499,18 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 		)
 	}
 	line_count += 1
+
+	if w.entity_count > 0 || w.collision.queries > 0 {
+		lines[line_count] = fmt.tprintf(
+			"World: %d ent | Coll: %d q, %d cand, %d narrow, %d hits",
+			w.entity_count,
+			w.collision.queries,
+			w.collision.candidates_checked,
+			w.collision.narrow_phase_tests,
+			w.collision.hits,
+		)
+		line_count += 1
+	}
 
 	reload_err := first_reload_error(host)
 	total_errors := r.shader_reload_errors + r.asset_reload_errors + r.config_reload_errors

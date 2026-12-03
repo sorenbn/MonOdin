@@ -76,6 +76,13 @@ Both modes preserve the logical aspect ratio through explicit Odin viewport math
 
 ## Run the standalone examples
 
+Entity storage and collision sandbox (generational `Entity_Pool`, exact rounded-Minkowski circle/AABB sweeps, flush-adjacent seam safety, bounce/slide probes, destructible test ball, and headless 1,000-entity fixture):
+
+~~~powershell
+.\scripts\run.ps1 -Target Collision
+.\build\debug\collision.exe --verify
+~~~
+
 Typed config and live tuning example (line-based `.cfg` records, `[Slider(min, max)]` UI hints, interned strings, constraints/semantic validators, Immediate vs On_Reset policies, and pre-update revision checks):
 
 ~~~powershell
@@ -113,6 +120,6 @@ Renderer example (requires DXC):
 .\scripts\test.ps1
 ~~~
 
-Press `Escape` to close any interactive example. `test.ps1` checks the M0 renderer, `presentation.exe --verify` runs M2 checks, `materials.exe --verify` runs M3 checks, `assets.exe --verify` runs M4 checks, and `config.exe --verify` runs M5 checks in a hidden window.
+Press `Escape` to close any interactive example. `test.ps1` checks the M0 renderer, `presentation.exe --verify` runs M2 checks, `materials.exe --verify` runs M3 checks, `assets.exe --verify` runs M4 checks, `config.exe --verify` runs M5 checks, and `collision.exe --verify` runs headless M6 checks and the 1,000-entity fixture.
 
 Run `package.ps1` to package the renderer example under `dist/monodin-renderer-windows-x64`. Keep the executable, `SDL3.dll`, shaders, and notices together when distributing it.

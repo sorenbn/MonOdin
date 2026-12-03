@@ -99,11 +99,11 @@ Game_State :: struct {
 }
 
 World_State :: struct {
-	camera:            framework.Camera,
-	paddle_x:          f32,
-	previous_paddle_x: f32,
-	ball_anim:         framework.Animation_Player,
-	brick_layout:      Brick_Layout_Config, // Captured on world reset (.On_Reset policy).
+	camera:       framework.Camera,
+	entities:     framework.Entity_Pool(Entity),
+	paddle_id:    framework.Entity_Id,
+	ball_id:      framework.Entity_Id,
+	brick_layout: Brick_Layout_Config, // Captured on world reset (.On_Reset policy).
 }
 
 // Resolve a repo-relative asset or config path from the working directory or relative
@@ -355,12 +355,79 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 		return false
 	}
 
+	paddle_cfg, _, _ := framework.config_get(host, state.configs.paddle)
+	ball_cfg, _, _ := framework.config_get(host, state.configs.ball)
 	bricks_cfg, _, _ := framework.config_get(host, state.configs.bricks)
+
 	world.camera = framework.Camera{}
-	world.paddle_x = GAME_WIDTH * 0.5
-	world.previous_paddle_x = world.paddle_x
-	world.ball_anim = framework.animation_play(state.atlas.ball_pulse)
 	world.brick_layout = bricks_cfg
+
+	initial_cap := bricks_cfg.rows * bricks_cfg.columns + 16
+	framework.entity_pool_init(&world.entities, allocators.world_allocator, initial_cap)
+
+	paddle_pos := [2]f32{GAME_WIDTH * 0.5, PADDLE_Y}
+	world.paddle_id = framework.spawn_entity(
+		&world.entities,
+		Entity{
+			header = {flags = framework.ENTITY_FLAGS_DEFAULT},
+			position = paddle_pos,
+			previous_position = paddle_pos,
+			size = {paddle_cfg.width, PADDLE_HEIGHT},
+			tint = paddle_cfg.tint,
+			collision_layer = LAYER_PADDLE,
+			kind = Paddle_Data{width = paddle_cfg.width, height = PADDLE_HEIGHT},
+		},
+	)
+
+	ball_pos := [2]f32{paddle_pos[0], PADDLE_Y - PADDLE_HEIGHT * 0.5 - BALL_RADIUS - 2}
+	world.ball_id = framework.spawn_entity(
+		&world.entities,
+		Entity{
+			header = {flags = framework.ENTITY_FLAGS_DEFAULT},
+			position = ball_pos,
+			previous_position = ball_pos,
+			size = {BALL_RADIUS * 2, BALL_RADIUS * 2},
+			tint = ball_cfg.tint,
+			collision_layer = LAYER_BALL,
+			kind = Ball_Data{
+				radius   = BALL_RADIUS,
+				anim     = framework.animation_play(state.atlas.ball_pulse),
+				launched = false,
+			},
+		},
+	)
+
+	row_colors := [4]framework.Color{
+		bricks_cfg.row_0_tint,
+		bricks_cfg.row_1_tint,
+		bricks_cfg.row_2_tint,
+		bricks_cfg.row_3_tint,
+	}
+	total_bricks_w := f32(bricks_cfg.columns) * BRICK_WIDTH + f32(max(bricks_cfg.columns - 1, 0)) * bricks_cfg.gap_x
+	brick_start_x := (f32(GAME_WIDTH) - total_bricks_w) * 0.5 + BRICK_WIDTH * 0.5
+	brick_start_y := ARENA_TOP + WALL_THICKNESS + 24
+
+	for row in 0 ..< bricks_cfg.rows {
+		row_tint := row_colors[row % len(row_colors)]
+		for col in 0 ..< bricks_cfg.columns {
+			bx := brick_start_x + f32(col) * (BRICK_WIDTH + bricks_cfg.gap_x)
+			by := brick_start_y + f32(row) * (BRICK_HEIGHT + bricks_cfg.gap_y)
+			_ = framework.spawn_entity(
+				&world.entities,
+				Entity{
+					header = {flags = framework.ENTITY_FLAGS_DEFAULT},
+					position = {bx, by},
+					previous_position = {bx, by},
+					size = {BRICK_WIDTH, BRICK_HEIGHT},
+					tint = row_tint,
+					collision_layer = LAYER_BRICK,
+					kind = Brick_Data{row = row, col = col, hp = 1, max_hp = 1},
+				},
+			)
+		}
+	}
+
+	framework.host_set_world_diagnostics(host, framework.entity_count(&world.entities))
 	state.world = world
 	return true
 }
@@ -411,7 +478,9 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 	world := state.world
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Pause)) {
 		state.paused = !state.paused
-		world.previous_paddle_x = world.paddle_x
+		for &e in framework.entity_dense_slice(&world.entities) {
+			e.previous_position = e.position
+		}
 		return true
 	}
 	if state.paused {
@@ -419,23 +488,44 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 	}
 
 	paddle_cfg, _, _ := framework.config_get(host, state.configs.paddle)
-	world.previous_paddle_x = world.paddle_x
+	ball_cfg, _, _ := framework.config_get(host, state.configs.ball)
 
-	mouse_drag := framework.action_value(tick.input, framework.Action_Id(Action.Pointer)) > 0
-	if pointer_world, inside := framework.pointer_world_position(tick.input, world.camera); mouse_drag && inside {
-		world.paddle_x = pointer_world[0]
-	} else {
-		right := framework.action_value(tick.input, framework.Action_Id(Action.Right))
-		left := framework.action_value(tick.input, framework.Action_Id(Action.Left))
-		world.paddle_x += (right - left) * paddle_cfg.speed * tick.dt
+	paddle_x: f32 = GAME_WIDTH * 0.5
+	if paddle := framework.entity_get(&world.entities, world.paddle_id); paddle != nil {
+		paddle.previous_position = paddle.position
+
+		mouse_drag := framework.action_value(tick.input, framework.Action_Id(Action.Pointer)) > 0
+		if pointer_world, inside := framework.pointer_world_position(tick.input, world.camera); mouse_drag && inside {
+			paddle.position[0] = pointer_world[0]
+		} else {
+			right := framework.action_value(tick.input, framework.Action_Id(Action.Right))
+			left := framework.action_value(tick.input, framework.Action_Id(Action.Left))
+			paddle.position[0] += (right - left) * paddle_cfg.speed * tick.dt
+		}
+
+		half_w := paddle_cfg.width * 0.5
+		min_x := ARENA_MARGIN_X + WALL_THICKNESS + half_w
+		max_x := f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS - half_w
+		paddle.position[0] = clamp(paddle.position[0], min_x, max_x)
+		paddle.size[0] = paddle_cfg.width
+		paddle.tint = paddle_cfg.tint
+		if pdata, ok := &paddle.kind.(Paddle_Data); ok {
+			pdata.width = paddle_cfg.width
+		}
+		paddle_x = paddle.position[0]
 	}
 
-	half_w := paddle_cfg.width * 0.5
-	min_x := ARENA_MARGIN_X + WALL_THICKNESS + half_w
-	max_x := f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS - half_w
-	world.paddle_x = clamp(world.paddle_x, min_x, max_x)
+	if ball := framework.entity_get(&world.entities, world.ball_id); ball != nil {
+		ball.previous_position = ball.position
+		ball.position = {paddle_x, PADDLE_Y - PADDLE_HEIGHT * 0.5 - BALL_RADIUS - 2}
+		ball.tint = ball_cfg.tint
+		if bdata, ok := &ball.kind.(Ball_Data); ok {
+			_ = framework.advance_animation(host, &bdata.anim, tick.dt)
+		}
+	}
 
-	_ = framework.advance_animation(host, &world.ball_anim, tick.dt)
+	framework.flush_entity_pool(&world.entities)
+	framework.host_set_world_diagnostics(host, framework.entity_count(&world.entities))
 	return true
 }
 
@@ -448,17 +538,12 @@ draw :: proc(
 	frame: framework.Frame,
 ) -> bool {
 	world := state.world
-	paddle_x := world.previous_paddle_x + (world.paddle_x - world.previous_paddle_x) * frame.alpha
-
-	paddle_cfg, _, _ := framework.config_get(host, state.configs.paddle)
-	ball_cfg, _, _ := framework.config_get(host, state.configs.ball)
 	pres_cfg, _, _ := framework.config_get(host, state.configs.presentation)
 
 	white_region, ok_w := framework.atlas_region_sprite(host, state.atlas.white)
 	brick_region, ok_b := framework.atlas_region_sprite(host, state.atlas.brick)
 	paddle_region, ok_p := framework.atlas_region_sprite(host, state.atlas.paddle)
-	ball_region, ok_ball := framework.animation_current_region(host, world.ball_anim)
-	if !ok_w || !ok_b || !ok_p || !ok_ball {
+	if !ok_w || !ok_b || !ok_p {
 		return false
 	}
 
@@ -475,57 +560,63 @@ draw :: proc(
 		return false
 	}
 
-	layout := world.brick_layout
-	row_colors := [4]framework.Color{
-		layout.row_0_tint,
-		layout.row_1_tint,
-		layout.row_2_tint,
-		layout.row_3_tint,
-	}
+	// Draw all live, visible entities from the contiguous dense pool.
+	dense := framework.entity_dense_slice(&world.entities)
+	for e, idx in dense {
+		if !framework.entity_dense_alive(&world.entities, idx) || .Visible not_in e.flags {
+			continue
+		}
 
-	total_bricks_w := f32(layout.columns) * BRICK_WIDTH + f32(max(layout.columns - 1, 0)) * layout.gap_x
-	brick_start_x := (f32(GAME_WIDTH) - total_bricks_w) * 0.5 + BRICK_WIDTH * 0.5
-	brick_start_y := ARENA_TOP + WALL_THICKNESS + 24
-
-	for row in 0 ..< layout.rows {
-		row_tint := row_colors[row % len(row_colors)]
-		for col in 0 ..< layout.columns {
-			bx := brick_start_x + f32(col) * (BRICK_WIDTH + layout.gap_x)
-			by := brick_start_y + f32(row) * (BRICK_HEIGHT + layout.gap_y)
+		pos := entity_interpolated_position(e, frame.alpha)
+		switch k in e.kind {
+		case Brick_Data:
 			if !framework.draw_sprite(
 				target,
 				{
 					region    = brick_region,
-					transform = {position = {bx, by}, scale = {1, 1}},
-					tint      = row_tint,
+					transform = {position = pos, scale = {1, 1}},
+					tint      = e.tint,
 				},
 			) {
 				return false
 			}
+		case Paddle_Data:
+			paddle_scale_x := k.width / PADDLE_BASE_WIDTH
+			if !framework.draw_sprite(
+				target,
+				{
+					region    = paddle_region,
+					transform = {position = pos, scale = {paddle_scale_x, 1}},
+					tint      = e.tint,
+				},
+			) {
+				return false
+			}
+		case Ball_Data:
+			ball_region, ok_ball := framework.animation_current_region(host, k.anim)
+			if !ok_ball {
+				return false
+			}
+			if !framework.draw_sprite(
+				target,
+				{
+					region    = ball_region,
+					transform = {position = pos, scale = {1, 1}},
+					tint      = e.tint,
+				},
+			) {
+				return false
+			}
+		case Effect_Data:
+			if !framework.draw_solid_rect(
+				target,
+				{pos[0] - e.size[0] * 0.5, pos[1] - e.size[1] * 0.5, e.size[0], e.size[1]},
+				e.tint,
+				white_region,
+			) {
+				return false
+			}
 		}
-	}
-
-	paddle_scale_x := paddle_cfg.width / PADDLE_BASE_WIDTH
-	if !framework.draw_sprite(
-		   target,
-		   {
-			   region    = paddle_region,
-			   transform = {position = {paddle_x, PADDLE_Y}, scale = {paddle_scale_x, 1}},
-			   tint      = paddle_cfg.tint,
-		   },
-	   ) ||
-	   !framework.draw_sprite(
-			   target,
-			   {
-				   region    = ball_region,
-				   transform = {
-					   position = {paddle_x, PADDLE_Y - PADDLE_HEIGHT * 0.5 - BALL_RADIUS - 2},
-					   scale    = {1, 1},
-				   },
-				   tint = ball_cfg.tint,
-			   },
-		   ) {
-		return false
 	}
 
 	if !framework.end_world_pass(target) {
