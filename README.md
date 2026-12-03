@@ -57,8 +57,8 @@ Controls:
 - `M`: toggle `.Direct` vs `.Canvas` render mode.
 - `I`: toggle integer scaling vs fractional fit.
 - `F11`: toggle borderless fullscreen.
-- `F3`: toggle the live diagnostics overlay (FPS, CPU/update/draw/present timings, submissions vs estimated batches, RAM/arena/temp usage, live resource counts, and shader/asset reload errors).
-- `F5`: trigger an immediate live reload of watched textures and atlases (`assets/sprites/brick_breaker.atlas` and `brick_breaker.png` also reload automatically when edited).
+- `F3`: toggle the live diagnostics overlay (FPS, CPU/update/draw/present timings, submissions vs estimated batches, RAM/arena/temp usage, live resource counts, and shader/asset/config reload errors).
+- `F5`: trigger an immediate live reload of watched textures, atlases, and config files (`assets/sprites/brick_breaker.*` and `config/*.cfg` also reload automatically when edited).
 - `Escape`: quit.
 
 The first run stages SDL beside the executable. Later runs reuse that setup and recompile with `-vet -strict-style`. Use `run.ps1 -NoBuild` to launch the last build, or `build.ps1` for a full build with toolchain checks. Add `-Configuration Release` for an optimized build.
@@ -75,6 +75,13 @@ Set `window_mode`, `render_mode`, `logical_width`, `logical_height`, `integer_sc
 Both modes preserve the logical aspect ratio through explicit Odin viewport math (with automatic fractional-fit fallback when the window is smaller than the logical resolution). Use `begin_world_pass`/`end_world_pass`, `begin_screen_pass`/`end_screen_pass`, and `begin_target_pass`/`end_target_pass` to compose worlds, offscreen render targets, and native-resolution UI in one frame.
 
 ## Run the standalone examples
+
+Typed config and live tuning example (line-based `.cfg` records, `[Slider(min, max)]` UI hints, interned strings, constraints/semantic validators, Immediate vs On_Reset policies, and pre-update revision checks):
+
+~~~powershell
+.\scripts\run.ps1 -Target Config
+.\build\debug\config.exe --verify
+~~~
 
 Assets, animation, and live reload example (scoped Application/World ownership, SDL 3.4 PNG loading, transactional `.atlas` + PNG repacks, animation clips, and sharing-lock retry):
 
@@ -106,6 +113,6 @@ Renderer example (requires DXC):
 .\scripts\test.ps1
 ~~~
 
-Press `Escape` to close any interactive example. `test.ps1` checks the M0 renderer, `presentation.exe --verify` runs M2 checks, `materials.exe --verify` runs M3 checks, and `assets.exe --verify` runs M4 checks in a hidden window.
+Press `Escape` to close any interactive example. `test.ps1` checks the M0 renderer, `presentation.exe --verify` runs M2 checks, `materials.exe --verify` runs M3 checks, `assets.exe --verify` runs M4 checks, and `config.exe --verify` runs M5 checks in a hidden window.
 
 Run `package.ps1` to package the renderer example under `dist/monodin-renderer-windows-x64`. Keep the executable, `SDL3.dll`, shaders, and notices together when distributing it.

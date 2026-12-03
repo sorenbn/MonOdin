@@ -1,7 +1,7 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [switch]$NoBuild,
-    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials', 'Assets')][string]$Target = 'Game'
+    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config')][string]$Target = 'Game'
 )
 
 . "$PSScriptRoot/common.ps1"
@@ -15,6 +15,7 @@ $executable = switch ($Target) {
     'Presentation' { 'presentation.exe' }
     'Materials' { 'materials.exe' }
     'Assets' { 'assets.exe' }
+    'Config' { 'config.exe' }
     default { 'game.exe' }
 }
 Push-Location -LiteralPath $ProjectRoot

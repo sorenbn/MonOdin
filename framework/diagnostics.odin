@@ -44,11 +44,14 @@ Resource_Stats :: struct {
 	textures:             int,
 	render_targets:       int,
 	atlases:              int,
+	configs:              int,
 	shaders:              int,
 	materials:            int,
 	shader_reload_errors: int,
 	asset_reload_errors:  int,
+	config_reload_errors: int,
 	asset_reloads:        u64,
+	config_reloads:       u64,
 }
 
 // Rolling frame timing summary in milliseconds and FPS.
@@ -177,8 +180,11 @@ collect_resource_stats :: proc(host: ^Host) -> Resource_Stats {
 			stats.atlases += 1
 		}
 	}
+	stats.configs = config_count(host)
 	stats.asset_reload_errors = host_asset_reload_errors(host)
+	stats.config_reload_errors = host_config_reload_errors(host)
 	stats.asset_reloads = host.assets.reload_count
+	stats.config_reloads = host.configs.reload_count
 
 	return stats
 }
@@ -346,6 +352,15 @@ first_reload_error :: proc(host: ^Host) -> string {
 			return err
 		}
 	}
+	for cfg in host.configs.slots {
+		if cfg.alive && len(cfg.last_error) > 0 {
+			err := cfg.last_error
+			if nl := strings.index_byte(err, '\n'); nl >= 0 {
+				return err[:nl]
+			}
+			return err
+		}
+	}
 	return ""
 }
 
@@ -444,30 +459,30 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 
 	if m.persistent_tracked {
 		lines[line_count] = fmt.tprintf(
-			"Heap(dbg): %d allocs (%s) | Res: %d tex, %d atl, %d rt, %d sh, %d mat",
+			"Heap(dbg): %d allocs (%s) | Res: %d tex, %d atl, %d cfg, %d sh, %d mat",
 			m.persistent_allocs,
 			format_bytes_temp(m.persistent_bytes),
 			r.textures,
 			r.atlases,
-			r.render_targets,
+			r.configs,
 			r.shaders,
 			r.materials,
 		)
 	} else {
 		lines[line_count] = fmt.tprintf(
-			"Res: %d tex, %d atl, %d rt, %d sh, %d mat | Errors: %d",
+			"Res: %d tex, %d atl, %d cfg, %d sh, %d mat | Errors: %d",
 			r.textures,
 			r.atlases,
-			r.render_targets,
+			r.configs,
 			r.shaders,
 			r.materials,
-			r.shader_reload_errors + r.asset_reload_errors,
+			r.shader_reload_errors + r.asset_reload_errors + r.config_reload_errors,
 		)
 	}
 	line_count += 1
 
 	reload_err := first_reload_error(host)
-	total_errors := r.shader_reload_errors + r.asset_reload_errors
+	total_errors := r.shader_reload_errors + r.asset_reload_errors + r.config_reload_errors
 	has_err := len(reload_err) > 0
 	if has_err {
 		max_chars := 68

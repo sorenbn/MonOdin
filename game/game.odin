@@ -4,6 +4,7 @@ import "../framework"
 import "core:fmt"
 import "core:os"
 import "core:path/filepath"
+import "core:strings"
 
 GAME_WIDTH :: 640
 GAME_HEIGHT :: 360
@@ -12,19 +13,14 @@ ARENA_TOP :: f32(58)
 ARENA_BOTTOM :: f32(344)
 WALL_THICKNESS :: f32(4)
 
-PADDLE_WIDTH :: f32(48)
+PADDLE_BASE_WIDTH :: f32(48)
 PADDLE_HEIGHT :: f32(8)
 PADDLE_Y :: f32(328)
-PADDLE_SPEED :: f32(240)
 
 BALL_RADIUS :: f32(5)
 
-BRICK_COLS :: 14
-BRICK_ROWS :: 4
 BRICK_WIDTH :: f32(36)
 BRICK_HEIGHT :: f32(12)
-BRICK_GAP_X :: f32(4)
-BRICK_GAP_Y :: f32(4)
 
 Action :: enum {
 	Left,
@@ -40,6 +36,51 @@ Action :: enum {
 	Quit,
 }
 
+Paddle_Config :: struct {
+	speed: f32,
+	width: f32,
+	tint:  framework.Color,
+	label: string,
+}
+
+Ball_Config :: struct {
+	minimum_vertical_speed: f32,
+	speed:                  f32,
+	tint:                   framework.Color,
+}
+
+Brick_Layout_Config :: struct {
+	columns:    int,
+	rows:       int,
+	gap_x:      f32,
+	gap_y:      f32,
+	row_0_tint: framework.Color,
+	row_1_tint: framework.Color,
+	row_2_tint: framework.Color,
+	row_3_tint: framework.Color,
+}
+
+Presentation_Config :: struct {
+	render_mode:      framework.Render_Mode,
+	integer_scale:    bool,
+	background_color: framework.Color,
+	wall_color:       framework.Color,
+}
+
+Effect_Config :: struct {
+	fog_opacity: f32,
+	distortion:  f32,
+	fog_tint:    [4]f32,
+}
+
+Game_Configs :: struct {
+	paddle:       framework.Config_Handle(Paddle_Config),
+	ball:         framework.Config_Handle(Ball_Config),
+	bricks:       framework.Config_Handle(Brick_Layout_Config),
+	presentation: framework.Config_Handle(Presentation_Config),
+	effects:      framework.Config_Handle(Effect_Config),
+}
+
 Sprite_Atlas :: struct {
 	handle:     framework.Atlas_Handle,
 	white:      framework.Region_Handle,
@@ -50,6 +91,8 @@ Sprite_Atlas :: struct {
 
 Game_State :: struct {
 	atlas:            Sprite_Atlas,
+	configs:          Game_Configs,
+	applied_pres_rev: u32,
 	world:            ^World_State,
 	paused:           bool,
 	show_diagnostics: bool,
@@ -60,11 +103,12 @@ World_State :: struct {
 	paddle_x:          f32,
 	previous_paddle_x: f32,
 	ball_anim:         framework.Animation_Player,
+	brick_layout:      Brick_Layout_Config, // Captured on world reset (.On_Reset policy).
 }
 
-// Resolve a repo-relative asset path from either the working directory or relative
+// Resolve a repo-relative asset or config path from the working directory or relative
 // to build/<cfg>/ when launched directly from the output directory.
-resolve_asset_path :: proc(host: ^framework.Host, rel_path: string) -> string {
+resolve_repo_file :: proc(host: ^framework.Host, rel_path: string) -> string {
 	if os.is_file(rel_path) {
 		return rel_path
 	}
@@ -82,10 +126,160 @@ resolve_asset_path :: proc(host: ^framework.Host, rel_path: string) -> string {
 	return rel_path
 }
 
+// Semantic validator ensuring minimum_vertical_speed never exceeds total ball speed.
+validate_ball_config :: proc(cfg: ^Ball_Config, err: ^strings.Builder) -> bool {
+	if cfg.minimum_vertical_speed > cfg.speed {
+		fmt.sbprintf(
+			err,
+			"minimum_vertical_speed (%g) cannot exceed speed (%g)",
+			cfg.minimum_vertical_speed,
+			cfg.speed,
+		)
+		return false
+	}
+	return true
+}
+
+// Semantic validator ensuring the configured brick formation fits inside the arena width.
+validate_brick_layout :: proc(cfg: ^Brick_Layout_Config, err: ^strings.Builder) -> bool {
+	available_w := f32(GAME_WIDTH) - (ARENA_MARGIN_X + WALL_THICKNESS) * 2
+	needed_w := f32(cfg.columns) * BRICK_WIDTH + f32(max(cfg.columns - 1, 0)) * cfg.gap_x
+	if needed_w > available_w {
+		fmt.sbprintf(
+			err,
+			"brick layout width (%.0f px for %d cols) exceeds arena width (%.0f px)",
+			needed_w,
+			cfg.columns,
+			available_w,
+		)
+		return false
+	}
+	return true
+}
+
+// Register all five brick-breaker tuning config records with defaults, constraints,
+// semantic validators, and live reload watching.
+register_showcase_configs :: proc(host: ^framework.Host) -> (Game_Configs, bool) {
+	paddle_constraints := [?]framework.Config_Constraint{
+		{field = "speed", has_min = true, min_val = 20, has_max = true, max_val = 1000},
+		{field = "width", has_min = true, min_val = 16, has_max = true, max_val = 240},
+	}
+	paddle, ok_p := framework.register_config(
+		host,
+		framework.Config_Desc(Paddle_Config){
+			path        = resolve_repo_file(host, "config/paddle.cfg"),
+			defaults    = {speed = 240, width = 48, tint = framework.WHITE, label = "Paddle"},
+			policy      = .Immediate,
+			constraints = paddle_constraints[:],
+			watch       = true,
+		},
+	)
+	if !ok_p {
+		return {}, false
+	}
+
+	ball_constraints := [?]framework.Config_Constraint{
+		{field = "minimum_vertical_speed", has_min = true, min_val = 1, has_max = true, max_val = 800},
+		{field = "speed", has_min = true, min_val = 10, has_max = true, max_val = 1000},
+	}
+	ball, ok_b := framework.register_config(
+		host,
+		framework.Config_Desc(Ball_Config){
+			path        = resolve_repo_file(host, "config/ball.cfg"),
+			defaults    = {minimum_vertical_speed = 60, speed = 220, tint = framework.WHITE},
+			policy      = .Immediate,
+			constraints = ball_constraints[:],
+			validator   = validate_ball_config,
+			watch       = true,
+		},
+	)
+	if !ok_b {
+		return {}, false
+	}
+
+	brick_constraints := [?]framework.Config_Constraint{
+		{field = "columns", has_min = true, min_val = 1, has_max = true, max_val = 16},
+		{field = "rows", has_min = true, min_val = 1, has_max = true, max_val = 8},
+		{field = "gap_x", has_min = true, min_val = 0, has_max = true, max_val = 32},
+		{field = "gap_y", has_min = true, min_val = 0, has_max = true, max_val = 32},
+	}
+	bricks, ok_br := framework.register_config(
+		host,
+		framework.Config_Desc(Brick_Layout_Config){
+			path = resolve_repo_file(host, "config/bricks.cfg"),
+			defaults = {
+				columns    = 14,
+				rows       = 4,
+				gap_x      = 4,
+				gap_y      = 4,
+				row_0_tint = {248, 113, 113, 255},
+				row_1_tint = {251, 191, 36, 255},
+				row_2_tint = {52, 211, 153, 255},
+				row_3_tint = {96, 165, 250, 255},
+			},
+			policy      = .On_Reset,
+			constraints = brick_constraints[:],
+			validator   = validate_brick_layout,
+			watch       = true,
+		},
+	)
+	if !ok_br {
+		return {}, false
+	}
+
+	presentation, ok_pr := framework.register_config(
+		host,
+		framework.Config_Desc(Presentation_Config){
+			path = resolve_repo_file(host, "config/presentation.cfg"),
+			defaults = {
+				render_mode      = .Direct,
+				integer_scale    = false,
+				background_color = {17, 24, 39, 255},
+				wall_color       = {51, 65, 85, 255},
+			},
+			policy = .Immediate,
+			watch  = true,
+		},
+	)
+	if !ok_pr {
+		return {}, false
+	}
+
+	effect_constraints := [?]framework.Config_Constraint{
+		{field = "fog_opacity", has_min = true, min_val = 0, has_max = true, max_val = 1},
+		{field = "distortion", has_min = true, min_val = 0, has_max = true, max_val = 0.5},
+	}
+	effects, ok_e := framework.register_config(
+		host,
+		framework.Config_Desc(Effect_Config){
+			path = resolve_repo_file(host, "config/effects.cfg"),
+			defaults = {
+				fog_opacity = 0.35,
+				distortion  = 0.04,
+				fog_tint    = {0.15, 0.85, 0.95, 1.0},
+			},
+			policy      = .Immediate,
+			constraints = effect_constraints[:],
+			watch       = true,
+		},
+	)
+	if !ok_e {
+		return {}, false
+	}
+
+	return {
+		paddle       = paddle,
+		ball         = ball,
+		bricks       = bricks,
+		presentation = presentation,
+		effects      = effects,
+	}, true
+}
+
 // Load the application-scoped brick-breaker PNG sprite atlas and resolve stable
 // region/clip handles that survive live atlas repacks.
 load_showcase_atlas :: proc(host: ^framework.Host) -> (Sprite_Atlas, bool) {
-	atlas_path := resolve_asset_path(host, "assets/sprites/brick_breaker.atlas")
+	atlas_path := resolve_repo_file(host, "assets/sprites/brick_breaker.atlas")
 	handle, ok := framework.load_atlas(host, atlas_path, {scope = .Application, watch = true})
 	if !ok {
 		return {}, false
@@ -110,9 +304,33 @@ load_showcase_atlas :: proc(host: ^framework.Host) -> (Sprite_Atlas, bool) {
 	}, true
 }
 
-// Initialize persistent game assets and the initial brick-breaker world.
-// state points to the game's zeroed storage. Returns false if setup fails.
+// Apply presentation config changes whenever Presentation_Config's revision advances.
+apply_presentation_config :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
+	pres, rev, ok := framework.config_get(host, state.configs.presentation)
+	if !ok || rev == state.applied_pres_rev {
+		return true
+	}
+
+	if !framework.set_render_mode(host, pres.render_mode) {
+		return false
+	}
+	framework.set_integer_scale(host, pres.integer_scale)
+	state.applied_pres_rev = rev
+	return true
+}
+
+// Initialize persistent game configs, atlas assets, and the initial brick-breaker world.
 init :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
+	configs, cfg_ok := register_showcase_configs(host)
+	if !cfg_ok {
+		return false
+	}
+	state.configs = configs
+
+	if !apply_presentation_config(state, host) {
+		return false
+	}
+
 	atlas, ok := load_showcase_atlas(host)
 	if !ok {
 		return false
@@ -123,7 +341,7 @@ init :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 }
 
 // Replace the current world in state, releasing any world-scoped GPU assets before
-// resetting the world arena while keeping application-owned atlas assets alive.
+// resetting the world arena and snapshotting On_Reset configs (such as brick layout).
 reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	allocators := framework.host_allocators(host)
 	state.world = nil
@@ -137,17 +355,23 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 		return false
 	}
 
+	bricks_cfg, _, _ := framework.config_get(host, state.configs.bricks)
 	world.camera = framework.Camera{}
 	world.paddle_x = GAME_WIDTH * 0.5
 	world.previous_paddle_x = world.paddle_x
 	world.ball_anim = framework.animation_play(state.atlas.ball_pulse)
+	world.brick_layout = bricks_cfg
 	state.world = world
 	return true
 }
 
-// Handle game controls and presentation toggles, then advance the paddle and ball
-// animation by tick.dt while play is active. Quit and Reset remain responsive while paused.
+// Handle game controls, apply Immediate config reloads at the pre-update boundary,
+// and advance the paddle and ball animation by tick.dt while play is active.
 update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) -> bool {
+	if !apply_presentation_config(state, host) {
+		return false
+	}
+
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Quit)) {
 		framework.request_quit(host)
 		return true
@@ -177,6 +401,7 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reload_Assets)) {
 		framework.reload_assets_now(host)
+		framework.reload_configs_now(host)
 	}
 
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reset)) {
@@ -193,6 +418,7 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 		return true
 	}
 
+	paddle_cfg, _, _ := framework.config_get(host, state.configs.paddle)
 	world.previous_paddle_x = world.paddle_x
 
 	mouse_drag := framework.action_value(tick.input, framework.Action_Id(Action.Pointer)) > 0
@@ -201,11 +427,12 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 	} else {
 		right := framework.action_value(tick.input, framework.Action_Id(Action.Right))
 		left := framework.action_value(tick.input, framework.Action_Id(Action.Left))
-		world.paddle_x += (right - left) * PADDLE_SPEED * tick.dt
+		world.paddle_x += (right - left) * paddle_cfg.speed * tick.dt
 	}
 
-	min_x := ARENA_MARGIN_X + WALL_THICKNESS + PADDLE_WIDTH * 0.5
-	max_x := f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS - PADDLE_WIDTH * 0.5
+	half_w := paddle_cfg.width * 0.5
+	min_x := ARENA_MARGIN_X + WALL_THICKNESS + half_w
+	max_x := f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS - half_w
 	world.paddle_x = clamp(world.paddle_x, min_x, max_x)
 
 	_ = framework.advance_animation(host, &world.ball_anim, tick.dt)
@@ -223,6 +450,10 @@ draw :: proc(
 	world := state.world
 	paddle_x := world.previous_paddle_x + (world.paddle_x - world.previous_paddle_x) * frame.alpha
 
+	paddle_cfg, _, _ := framework.config_get(host, state.configs.paddle)
+	ball_cfg, _, _ := framework.config_get(host, state.configs.ball)
+	pres_cfg, _, _ := framework.config_get(host, state.configs.presentation)
+
 	white_region, ok_w := framework.atlas_region_sprite(host, state.atlas.white)
 	brick_region, ok_b := framework.atlas_region_sprite(host, state.atlas.brick)
 	paddle_region, ok_p := framework.atlas_region_sprite(host, state.atlas.paddle)
@@ -231,41 +462,42 @@ draw :: proc(
 		return false
 	}
 
-	if !framework.begin_world_pass(target, world.camera, framework.Color{17, 24, 39, 255}) {
+	if !framework.begin_world_pass(target, world.camera, pres_cfg.background_color) {
 		return false
 	}
 
 	// Arena walls drawn via the atlas's 1x1 white region so they batch with all sprites.
-	wall_color := framework.Color{51, 65, 85, 255}
 	arena_w := f32(GAME_WIDTH) - ARENA_MARGIN_X * 2
 	arena_h := ARENA_BOTTOM - ARENA_TOP
-	if !framework.draw_solid_rect(target, {ARENA_MARGIN_X, ARENA_TOP, arena_w, WALL_THICKNESS}, wall_color, white_region) ||
-	   !framework.draw_solid_rect(target, {ARENA_MARGIN_X, ARENA_TOP, WALL_THICKNESS, arena_h}, wall_color, white_region) ||
-	   !framework.draw_solid_rect(target, {f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS, ARENA_TOP, WALL_THICKNESS, arena_h}, wall_color, white_region) {
+	if !framework.draw_solid_rect(target, {ARENA_MARGIN_X, ARENA_TOP, arena_w, WALL_THICKNESS}, pres_cfg.wall_color, white_region) ||
+	   !framework.draw_solid_rect(target, {ARENA_MARGIN_X, ARENA_TOP, WALL_THICKNESS, arena_h}, pres_cfg.wall_color, white_region) ||
+	   !framework.draw_solid_rect(target, {f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS, ARENA_TOP, WALL_THICKNESS, arena_h}, pres_cfg.wall_color, white_region) {
 		return false
 	}
 
-	row_colors := [BRICK_ROWS]framework.Color{
-		{248, 113, 113, 255},
-		{251, 191, 36, 255},
-		{52, 211, 153, 255},
-		{96, 165, 250, 255},
+	layout := world.brick_layout
+	row_colors := [4]framework.Color{
+		layout.row_0_tint,
+		layout.row_1_tint,
+		layout.row_2_tint,
+		layout.row_3_tint,
 	}
 
-	total_bricks_w := f32(BRICK_COLS) * BRICK_WIDTH + f32(BRICK_COLS - 1) * BRICK_GAP_X
+	total_bricks_w := f32(layout.columns) * BRICK_WIDTH + f32(max(layout.columns - 1, 0)) * layout.gap_x
 	brick_start_x := (f32(GAME_WIDTH) - total_bricks_w) * 0.5 + BRICK_WIDTH * 0.5
 	brick_start_y := ARENA_TOP + WALL_THICKNESS + 24
 
-	for row in 0 ..< BRICK_ROWS {
-		for col in 0 ..< BRICK_COLS {
-			bx := brick_start_x + f32(col) * (BRICK_WIDTH + BRICK_GAP_X)
-			by := brick_start_y + f32(row) * (BRICK_HEIGHT + BRICK_GAP_Y)
+	for row in 0 ..< layout.rows {
+		row_tint := row_colors[row % len(row_colors)]
+		for col in 0 ..< layout.columns {
+			bx := brick_start_x + f32(col) * (BRICK_WIDTH + layout.gap_x)
+			by := brick_start_y + f32(row) * (BRICK_HEIGHT + layout.gap_y)
 			if !framework.draw_sprite(
 				target,
 				{
 					region    = brick_region,
 					transform = {position = {bx, by}, scale = {1, 1}},
-					tint      = row_colors[row],
+					tint      = row_tint,
 				},
 			) {
 				return false
@@ -273,12 +505,13 @@ draw :: proc(
 		}
 	}
 
+	paddle_scale_x := paddle_cfg.width / PADDLE_BASE_WIDTH
 	if !framework.draw_sprite(
 		   target,
 		   {
 			   region    = paddle_region,
-			   transform = {position = {paddle_x, PADDLE_Y}, scale = {1, 1}},
-			   tint      = framework.WHITE,
+			   transform = {position = {paddle_x, PADDLE_Y}, scale = {paddle_scale_x, 1}},
+			   tint      = paddle_cfg.tint,
 		   },
 	   ) ||
 	   !framework.draw_sprite(
@@ -289,7 +522,7 @@ draw :: proc(
 					   position = {paddle_x, PADDLE_Y - PADDLE_HEIGHT * 0.5 - BALL_RADIUS - 2},
 					   scale    = {1, 1},
 				   },
-				   tint = framework.WHITE,
+				   tint = ball_cfg.tint,
 			   },
 		   ) {
 		return false
@@ -336,7 +569,6 @@ draw :: proc(
 }
 
 // Release game-owned GPU atlases and world state before host shutdown.
-// state points to game storage and may be only partially initialized.
 shutdown :: proc(state: ^Game_State, host: ^framework.Host) {
 	if framework.atlas_handle_valid(state.atlas.handle) {
 		_ = framework.destroy_atlas(host, state.atlas.handle)

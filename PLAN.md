@@ -223,7 +223,7 @@ Check off each milestone when its acceptance criteria pass.
 - [x] M2 — Implement sprite drawing and presentation
 - [x] M3 — Add materials and runtime shader recompilation *(plus early lightweight diagnostics core pulled forward from M7: rolling FPS/CPU/present timings, submission & estimated-batch counters, OS RAM / world arena / temp scratch / Debug heap memory stats, live resource counts, and `F3` overlay)*
 - [x] M4 — Add asset ownership, animation, and live asset reload
-- [ ] M5 — Implement typed config and live tuning
+- [x] M5 — Implement typed config and live tuning
 - [ ] M6 — Implement entity storage and collision queries
 - [ ] M7 — Add sound, text, and development diagnostics
 - [ ] M8 — Complete the brick-breaker game
