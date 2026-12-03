@@ -26,6 +26,7 @@ Action :: enum {
 	Left,
 	Right,
 	Pointer,
+	Launch,
 	Reset,
 	Pause,
 	Toggle_Render_Mode,
@@ -89,8 +90,19 @@ Sprite_Atlas :: struct {
 	ball_pulse: framework.Clip_Handle,
 }
 
+Game_Audio :: struct {
+	brick_hit:  framework.Sound_Handle,
+	paddle_hit: framework.Sound_Handle,
+	wall_hit:   framework.Sound_Handle,
+	launch:     framework.Sound_Handle,
+	lose_life:  framework.Sound_Handle,
+	win:        framework.Sound_Handle,
+}
+
 Game_State :: struct {
 	atlas:            Sprite_Atlas,
+	ui_font:          framework.Font_Handle,
+	audio:            Game_Audio,
 	configs:          Game_Configs,
 	applied_pres_rev: u32,
 	world:            ^World_State,
@@ -104,6 +116,8 @@ World_State :: struct {
 	paddle_id:    framework.Entity_Id,
 	ball_id:      framework.Entity_Id,
 	brick_layout: Brick_Layout_Config, // Captured on world reset (.On_Reset policy).
+	score:        int,
+	lives:        int,
 }
 
 // Resolve a repo-relative asset or config path from the working directory or relative
@@ -319,7 +333,45 @@ apply_presentation_config :: proc(state: ^Game_State, host: ^framework.Host) -> 
 	return true
 }
 
-// Initialize persistent game configs, atlas assets, and the initial brick-breaker world.
+// Load application-scoped WAV sound effects for brick-breaker gameplay.
+load_showcase_audio :: proc(host: ^framework.Host) -> (Game_Audio, bool) {
+	audio: Game_Audio
+	ok: bool
+
+	if audio.brick_hit, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/brick_hit.wav")); !ok {
+		return audio, false
+	}
+	if audio.paddle_hit, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/paddle_hit.wav")); !ok {
+		return audio, false
+	}
+	if audio.wall_hit, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/wall_hit.wav")); !ok {
+		return audio, false
+	}
+	if audio.launch, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/launch.wav")); !ok {
+		return audio, false
+	}
+	if audio.lose_life, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/lose_life.wav")); !ok {
+		return audio, false
+	}
+	if audio.win, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/win.wav")); !ok {
+		return audio, false
+	}
+
+	return audio, true
+}
+
+// Destroy all application-scoped sound handles owned by audio.
+destroy_showcase_audio :: proc(host: ^framework.Host, audio: ^Game_Audio) {
+	_ = framework.destroy_sound(host, audio.brick_hit)
+	_ = framework.destroy_sound(host, audio.paddle_hit)
+	_ = framework.destroy_sound(host, audio.wall_hit)
+	_ = framework.destroy_sound(host, audio.launch)
+	_ = framework.destroy_sound(host, audio.lose_life)
+	_ = framework.destroy_sound(host, audio.win)
+	audio^ = {}
+}
+
+// Initialize persistent game configs, atlas assets, bitmap font, audio, and initial world.
 init :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	configs, cfg_ok := register_showcase_configs(host)
 	if !cfg_ok {
@@ -337,6 +389,18 @@ init :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	}
 	state.atlas = atlas
 
+	font, font_ok := framework.load_bitmap_font(host, resolve_repo_file(host, "assets/fonts/ui_font.font"), {scope = .Application, filter = .Nearest})
+	if !font_ok {
+		return false
+	}
+	state.ui_font = font
+
+	audio, audio_ok := load_showcase_audio(host)
+	if !audio_ok {
+		return false
+	}
+	state.audio = audio
+
 	return reset_world(state, host)
 }
 
@@ -346,6 +410,7 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	allocators := framework.host_allocators(host)
 	state.world = nil
 	state.paused = false
+	framework.stop_all_sounds(host)
 	framework.release_world_assets(host)
 	framework.reset_world_memory(allocators)
 
@@ -361,6 +426,8 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 
 	world.camera = framework.Camera{}
 	world.brick_layout = bricks_cfg
+	world.score = 0
+	world.lives = 3
 
 	initial_cap := bricks_cfg.rows * bricks_cfg.columns + 16
 	framework.entity_pool_init(&world.entities, allocators.world_allocator, initial_cap)
@@ -472,12 +539,21 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 	}
 
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reset)) {
-		return reset_world(state, host)
+		if !reset_world(state, host) {
+			return false
+		}
+		_ = framework.play_sound(host, state.audio.launch, .UI, 0.7)
+		return true
 	}
 
 	world := state.world
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Pause)) {
 		state.paused = !state.paused
+		if state.paused {
+			framework.pause_all_sounds(host)
+		} else {
+			framework.resume_all_sounds(host)
+		}
 		for &e in framework.entity_dense_slice(&world.entities) {
 			e.previous_position = e.position
 		}
@@ -485,6 +561,10 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 	}
 	if state.paused {
 		return true
+	}
+
+	if framework.action_pressed(tick.input, framework.Action_Id(Action.Launch)) {
+		_ = framework.play_sound(host, state.audio.brick_hit, .SFX, 0.85)
 	}
 
 	paddle_cfg, _, _ := framework.config_get(host, state.configs.paddle)
@@ -628,27 +708,46 @@ draw :: proc(
 		return false
 	}
 
-	ink := framework.Color{206, 218, 234, 255}
+	ink := framework.Color{216, 228, 244, 255}
+	muted := framework.Color{148, 163, 184, 255}
 	accent := framework.Color{97, 218, 199, 255}
+	shadow := framework.Color{8, 12, 20, 220}
+
 	mode_label := "Canvas" if framework.host_render_mode(host) == .Canvas else "Direct"
 	scale_label := "Integer" if framework.host_integer_scale(host) else "Fit"
-	status := fmt.tprintf("Mode: %s (%s)   M: Mode   I: Scale   F3: Stats   F5: Reload   F11: FS", mode_label, scale_label)
+	audio_label := "Audio" if framework.audio_device_available(host) else "Silent"
+	score_str := fmt.tprintf("SCORE %05d", world.score)
+	lives_str := fmt.tprintf("LIVES %d", world.lives)
+	status_str := fmt.tprintf("%s (%s) | %s | M:Mode I:Scale F3:Stats F5:Reload F11:FS", mode_label, scale_label, audio_label)
+	controls_str := "Move: Arrows/AD/Pad/Mouse | Space: SFX | P: Pause | R: Reset | Esc: Quit"
 
-	if !framework.draw_line(target, {ARENA_MARGIN_X, 48}, {f32(GAME_WIDTH) - ARENA_MARGIN_X, 48}, accent) ||
-	   !framework.draw_debug_text(target, {ARENA_MARGIN_X, 10}, "BRICK BREAKER", ink) ||
-	   !framework.draw_debug_text(target, {ARENA_MARGIN_X, 22}, "Arrows / A D / gamepad / mouse drag   P: Pause   R: Reset   Esc: Quit", ink) ||
-	   !framework.draw_debug_text(target, {ARENA_MARGIN_X, 34}, status, ink) {
+	if !framework.draw_line(target, {ARENA_MARGIN_X, 50}, {f32(GAME_WIDTH) - ARENA_MARGIN_X, 50}, accent) ||
+	   !framework.draw_text(target, state.ui_font, {ARENA_MARGIN_X, 8}, "BRICK BREAKER", {scale = 1.5, color = accent, shadow_color = shadow}) ||
+	   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, 10}, score_str, {scale = 1.25, color = ink, align = .Center, shadow_color = shadow}) ||
+	   !framework.draw_text(target, state.ui_font, {f32(GAME_WIDTH) - ARENA_MARGIN_X, 10}, lives_str, {scale = 1.25, color = {251, 191, 36, 255}, align = .Right, shadow_color = shadow}) ||
+	   !framework.draw_text(target, state.ui_font, {ARENA_MARGIN_X, 26}, controls_str, {scale = 1.0, color = muted}) ||
+	   !framework.draw_text(target, state.ui_font, {ARENA_MARGIN_X, 37}, status_str, {scale = 1.0, color = muted}) {
 		return false
 	}
 
 	if state.paused || frame.suspended {
 		label := "PAUSED" if state.paused else "SUSPENDED"
-		if !framework.draw_debug_text(target, {GAME_WIDTH * 0.5 - 24, GAME_HEIGHT * 0.5}, label, ink) {
+		if !framework.draw_text(
+			target,
+			state.ui_font,
+			{GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 - 10},
+			label,
+			{scale = 2.0, color = ink, align = .Center, shadow_color = shadow},
+		) {
 			return false
 		}
 	}
 
 	if !framework.end_screen_pass(target) {
+		return false
+	}
+
+	if !framework.draw_reload_error_banner(target, host) {
 		return false
 	}
 
@@ -659,8 +758,16 @@ draw :: proc(
 	return true
 }
 
-// Release game-owned GPU atlases and world state before host shutdown.
+// Release game-owned GPU atlases, fonts, audio, and world state before host shutdown.
 shutdown :: proc(state: ^Game_State, host: ^framework.Host) {
+	framework.stop_all_sounds(host)
+	destroy_showcase_audio(host, &state.audio)
+
+	if framework.font_valid(host, state.ui_font) {
+		_ = framework.destroy_font(host, state.ui_font)
+		state.ui_font = {}
+	}
+
 	if framework.atlas_handle_valid(state.atlas.handle) {
 		_ = framework.destroy_atlas(host, state.atlas.handle)
 		state.atlas = {}

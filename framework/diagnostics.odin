@@ -44,6 +44,7 @@ Resource_Stats :: struct {
 	textures:             int,
 	render_targets:       int,
 	atlases:              int,
+	fonts:                int,
 	configs:              int,
 	shaders:              int,
 	materials:            int,
@@ -77,13 +78,14 @@ World_Stats :: struct {
 	collision:    Collision_Counters,
 }
 
-// Snapshot of runtime performance, draw batching, memory, world stats, and live resources.
+// Snapshot of runtime performance, draw batching, memory, world stats, audio, and live resources.
 Diagnostics :: struct {
 	timings:     Frame_Timings,
 	draw:        Draw_Stats,
 	memory:      Memory_Stats,
 	resources:   Resource_Stats,
 	world:       World_Stats,
+	audio:       Audio_Stats,
 	frame_count: u64,
 }
 
@@ -156,8 +158,15 @@ query_temp_allocator_used :: proc() -> u64 {
 collect_resource_stats :: proc(host: ^Host) -> Resource_Stats {
 	stats: Resource_Stats
 
+	default_font_tex := Texture_Handle{}
+	if fslot := font_resolve(&host.fonts, host.fonts.default_font); fslot != nil {
+		default_font_tex = fslot.texture
+	}
+
 	for slot, idx in host.textures.slots {
-		if !slot.alive || u32(idx) == host.textures.white_texture.index {
+		if !slot.alive ||
+		   u32(idx) == host.textures.white_texture.index ||
+		   (default_font_tex.generation != 0 && u32(idx) == default_font_tex.index) {
 			continue
 		}
 		if slot.usage == .Render_Target {
@@ -188,6 +197,7 @@ collect_resource_stats :: proc(host: ^Host) -> Resource_Stats {
 			stats.atlases += 1
 		}
 	}
+	stats.fonts = font_store_count(&host.fonts)
 	stats.configs = config_count(host)
 	stats.asset_reload_errors = host_asset_reload_errors(host)
 	stats.config_reload_errors = host_config_reload_errors(host)
@@ -326,6 +336,7 @@ host_diagnostics :: proc(host: ^Host) -> Diagnostics {
 		memory      = mem_stats,
 		resources   = collect_resource_stats(host),
 		world       = d.last_world,
+		audio       = audio_store_stats(&host.audio),
 		frame_count = d.frame_count,
 	}
 }
@@ -416,6 +427,7 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 	m := diag.memory
 	r := diag.resources
 	w := diag.world
+	au := diag.audio
 
 	// If no completed frame has been recorded yet, display current-frame draw stats.
 	if diag.frame_count == 0 {
@@ -423,7 +435,7 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 	}
 
 	build_tag := "Debug" if ODIN_DEBUG else "Release"
-	lines: [9]string
+	lines: [10]string
 	line_count := 0
 
 	lines[line_count] = fmt.tprintf(
@@ -478,24 +490,45 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 
 	if m.persistent_tracked {
 		lines[line_count] = fmt.tprintf(
-			"Heap(dbg): %d allocs (%s) | Res: %d tex, %d atl, %d cfg, %d sh, %d mat",
+			"Heap(dbg): %d allocs (%s) | Res: %d tex, %d atl, %d fnt, %d cfg, %d sh, %d mat",
 			m.persistent_allocs,
 			format_bytes_temp(m.persistent_bytes),
 			r.textures,
 			r.atlases,
+			r.fonts,
 			r.configs,
 			r.shaders,
 			r.materials,
 		)
 	} else {
 		lines[line_count] = fmt.tprintf(
-			"Res: %d tex, %d atl, %d cfg, %d sh, %d mat | Errors: %d",
+			"Res: %d tex, %d atl, %d fnt, %d cfg, %d sh, %d mat | Errors: %d",
 			r.textures,
 			r.atlases,
+			r.fonts,
 			r.configs,
 			r.shaders,
 			r.materials,
 			r.shader_reload_errors + r.asset_reload_errors + r.config_reload_errors,
+		)
+	}
+	line_count += 1
+
+	if au.backend_active {
+		lines[line_count] = fmt.tprintf(
+			"Audio: %d/%d voices (%d paused) | %d sfx",
+			au.active_voices,
+			au.voice_capacity,
+			au.paused_voices,
+			au.sounds_loaded,
+		)
+	} else {
+		lines[line_count] = fmt.tprintf(
+			"Audio: silent | %d/%d virt voices (%d paused) | %d sfx",
+			au.active_voices,
+			au.voice_capacity,
+			au.paused_voices,
+			au.sounds_loaded,
 		)
 	}
 	line_count += 1
@@ -516,53 +549,46 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 	total_errors := r.shader_reload_errors + r.asset_reload_errors + r.config_reload_errors
 	has_err := len(reload_err) > 0
 	if has_err {
-		max_chars := 68
+		max_chars := 74
 		snippet := reload_err[:min(len(reload_err), max_chars)]
 		lines[line_count] = fmt.tprintf("ERR (%d): %s", total_errors, snippet)
 		line_count += 1
 	}
 
-	max_len := 0
+	font := host_default_font(host)
+	max_base_w: f32 = 0
 	for i in 0 ..< line_count {
-		if len(lines[i]) > max_len {
-			max_len = len(lines[i])
+		sz := measure_text(host, font, lines[i], 1.0)
+		if sz[0] > max_base_w {
+			max_base_w = sz[0]
 		}
 	}
 
-	// Scale the 8px debug font up to a readable size (~16px at 100% DPI, larger on
-	// HiDPI), stepping down smoothly if the window is too narrow for the full panel.
+	// Scale the bitmap font up to a crisp integer/half-step size (~2x at 100% DPI, larger
+	// on HiDPI), stepping down smoothly if the window is too narrow for the full panel.
 	pass := draw_current_pass(draw)
 	ui_scale: f32 = 1
 	if pass.view_scale == 1 && host.platform.window_size[0] > 0 {
 		dpi := f32(host.platform.window_pixels[0]) / f32(host.platform.window_size[0])
 		desired := max(f32(2), math.round(dpi * 2))
 		available_w := f32(pass.target_size[0]) - anchor[0] * 2
-		base_w := f32(max_len) * 8 + 16
 		ui_scale = desired
-		for ui_scale > 1 && base_w * ui_scale > available_w {
+		for ui_scale > 1 && (max_base_w + 16) * ui_scale > available_w {
 			ui_scale -= 0.5
 		}
 		ui_scale = max(ui_scale, 1)
 	}
 
-	char_w := f32(8) * ui_scale
 	line_h := f32(12) * ui_scale
 	pad := f32(8) * ui_scale
-	panel_w := f32(max_len) * char_w + pad * 2
-	panel_h := f32(line_count) * line_h + pad * 2 - f32(4) * ui_scale
+	panel_w := max_base_w * ui_scale + pad * 2
+	panel_h := f32(line_count) * line_h + pad * 2 - f32(2) * ui_scale
 
 	panel := Rect{anchor[0], anchor[1], panel_w, panel_h}
-	if !draw_solid_rect(draw, panel, {10, 14, 22, 210}) ||
-	   !draw_rect_outline(draw, panel, {82, 118, 152, 230}) {
+	if !draw_solid_rect(draw, panel, {10, 14, 22, 220}) ||
+	   !draw_rect_outline(draw, panel, {82, 118, 152, 235}) {
 		return false
 	}
-
-	// Temporarily scale debug text cleanly on HiDPI native passes.
-	prev_scale := pass.view_scale
-	if ui_scale > 1 && pass.view_scale == 1 {
-		pass.view_scale = ui_scale
-	}
-	defer pass.view_scale = prev_scale
 
 	for i in 0 ..< line_count {
 		color := Color{224, 234, 246, 255}
@@ -572,12 +598,79 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 			color = {110, 231, 183, 255}
 		}
 
-		tx := (anchor[0] + pad) / pass.view_scale
-		ty := (anchor[1] + pad + f32(i) * line_h) / pass.view_scale
-		if !draw_debug_text(draw, {tx, ty}, lines[i], color) {
+		tx := anchor[0] + pad
+		ty := anchor[1] + pad + f32(i) * line_h
+		if !draw_text(draw, font, {tx, ty}, lines[i], {scale = ui_scale, color = color}) {
 			return false
 		}
 	}
 
 	return true
+}
+
+// Render a compact bottom-of-screen reload-error banner whenever any shader, asset, or
+// config reload has failed so errors are visible without opening F3 or a debugger.
+// Does nothing when there are no active reload errors and does not alter game draw stats.
+draw_reload_error_banner :: proc(draw: ^Draw, host: ^Host) -> bool {
+	reload_err := first_reload_error(host)
+	if len(reload_err) == 0 {
+		return true
+	}
+
+	prev_suppress := draw.suppress_stats
+	draw.suppress_stats = true
+	defer draw.suppress_stats = prev_suppress
+
+	opened_pass := false
+	if draw.pass_depth == 0 {
+		if !begin_screen_pass(draw, .Native_Pixels) {
+			return false
+		}
+		opened_pass = true
+	}
+	defer if opened_pass {
+		_ = end_screen_pass(draw)
+	}
+
+	r := collect_resource_stats(host)
+	total_errors := r.shader_reload_errors + r.asset_reload_errors + r.config_reload_errors
+	max_chars := 92
+	snippet := reload_err[:min(len(reload_err), max_chars)]
+	msg := fmt.tprintf("RELOAD ERROR (%d): %s", total_errors, snippet)
+
+	pass := draw_current_pass(draw)
+	font := host_default_font(host)
+	text_base := measure_text(host, font, msg, 1.0)
+
+	ui_scale: f32 = 1
+	if pass.view_scale == 1 && host.platform.window_size[0] > 0 {
+		dpi := f32(host.platform.window_pixels[0]) / f32(host.platform.window_size[0])
+		desired := max(f32(2), math.round(dpi * 2))
+		available_w := f32(pass.target_size[0]) - 24
+		ui_scale = desired
+		for ui_scale > 1 && (text_base[0] + 16) * ui_scale > available_w {
+			ui_scale -= 0.5
+		}
+		ui_scale = max(ui_scale, 1)
+	}
+
+	pad := f32(6) * ui_scale
+	banner_h := text_base[1] * ui_scale + pad * 2
+	banner_w := min(text_base[0] * ui_scale + pad * 2, f32(pass.target_size[0]) - 16)
+	banner_x := f32(8)
+	banner_y := f32(pass.target_size[1]) - banner_h - 8
+
+	banner := Rect{banner_x, banner_y, banner_w, banner_h}
+	if !draw_solid_rect(draw, banner, {64, 14, 18, 232}) ||
+	   !draw_rect_outline(draw, banner, {248, 113, 113, 255}) {
+		return false
+	}
+
+	return draw_text(
+		draw,
+		font,
+		{banner_x + pad, banner_y + pad},
+		msg,
+		{scale = ui_scale, color = {254, 215, 215, 255}},
+	)
 }

@@ -1,6 +1,6 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
-    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision')][string]$Target = 'Game',
+    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game',
     [switch]$Play
 )
 
@@ -42,6 +42,10 @@ switch ($Target) {
     'Collision' {
         $source = 'examples/collision'
         $executable = 'collision.exe'
+    }
+    'AudioText' {
+        $source = 'examples/audio_text'
+        $executable = 'audio_text.exe'
     }
     default {
         $source = 'game'

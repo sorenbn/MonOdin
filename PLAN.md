@@ -225,7 +225,7 @@ Check off each milestone when its acceptance criteria pass.
 - [x] M4 — Add asset ownership, animation, and live asset reload
 - [x] M5 — Implement typed config and live tuning
 - [x] M6 — Implement entity storage and collision queries
-- [ ] M7 — Add sound, text, and development diagnostics
+- [x] M7 — Add sound, text, and development diagnostics
 - [ ] M8 — Complete the brick-breaker game
 - [ ] M9 — Validate, package, and write the getting-started guide
 

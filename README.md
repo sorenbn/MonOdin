@@ -57,7 +57,7 @@ Controls:
 - `M`: toggle `.Direct` vs `.Canvas` render mode.
 - `I`: toggle integer scaling vs fractional fit.
 - `F11`: toggle borderless fullscreen.
-- `F3`: toggle the live diagnostics overlay (FPS, CPU/update/draw/present timings, submissions vs estimated batches, RAM/arena/temp usage, live resource counts, and shader/asset/config reload errors).
+- `F3`: toggle the live diagnostics overlay (bitmap-font rendered FPS, CPU/update/draw/present timings, submissions vs estimated batches, RAM/arena/temp usage, audio voice counts, entity/collision counters, live resource counts, and shader/asset/config reload errors; reload failures also surface automatically in a bottom-of-screen banner).
 - `F5`: trigger an immediate live reload of watched textures, atlases, and config files (`assets/sprites/brick_breaker.*` and `config/*.cfg` also reload automatically when edited).
 - `Escape`: quit.
 
@@ -75,6 +75,13 @@ Set `window_mode`, `render_mode`, `logical_width`, `logical_height`, `integer_sc
 Both modes preserve the logical aspect ratio through explicit Odin viewport math (with automatic fractional-fit fallback when the window is smaller than the logical resolution). Use `begin_world_pass`/`end_world_pass`, `begin_screen_pass`/`end_screen_pass`, and `begin_target_pass`/`end_target_pass` to compose worlds, offscreen render targets, and native-resolution UI in one frame.
 
 ## Run the standalone examples
+
+Audio, bitmap text, and diagnostics example (WAV loading, overlapping playback over a bounded `SDL_AudioStream` voice pool, volume groups, pause/stop/world-reset safety, silent fallback when no playback device is available, `.font` bitmap-font rendering across world/screen passes, and visible reload-error banners):
+
+~~~powershell
+.\scripts\run.ps1 -Target AudioText
+.\build\debug\audio_text.exe --verify
+~~~
 
 Entity storage and collision sandbox (generational `Entity_Pool`, exact rounded-Minkowski circle/AABB sweeps, flush-adjacent seam safety, bounce/slide probes, destructible test ball, and headless 1,000-entity fixture):
 
@@ -120,6 +127,6 @@ Renderer example (requires DXC):
 .\scripts\test.ps1
 ~~~
 
-Press `Escape` to close any interactive example. `test.ps1` checks the M0 renderer, `presentation.exe --verify` runs M2 checks, `materials.exe --verify` runs M3 checks, `assets.exe --verify` runs M4 checks, `config.exe --verify` runs M5 checks, and `collision.exe --verify` runs headless M6 checks and the 1,000-entity fixture.
+Press `Escape` to close any interactive example. `test.ps1` checks the M0 renderer, `presentation.exe --verify` runs M2 checks, `materials.exe --verify` runs M3 checks, `assets.exe --verify` runs M4 checks, `config.exe --verify` runs M5 checks, `collision.exe --verify` runs headless M6 checks and the 1,000-entity fixture, and `audio_text.exe --verify` runs M7 live-audio and silent-fallback checks.
 
 Run `package.ps1` to package the renderer example under `dist/monodin-renderer-windows-x64`. Keep the executable, `SDL3.dll`, shaders, and notices together when distributing it.

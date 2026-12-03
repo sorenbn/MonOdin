@@ -721,13 +721,16 @@ animation_current_region :: proc(host: ^Host, player: Animation_Player) -> (Spri
 	return atlas_region_sprite(host, clip.frames[frame_idx].region)
 }
 
-// Destroy all .World-scoped atlases and textures owned by host while keeping all
+// Destroy all .World-scoped audio, fonts, atlases, and textures owned by host while keeping all
 // .Application-scoped assets intact. Call before reset_world_memory during a world reset.
 release_world_assets :: proc(host: ^Host) {
 	if host.draw_active {
 		fmt.eprintln("Cannot release world assets while draw is active.")
 		return
 	}
+
+	audio_release_world_sounds(&host.audio)
+	font_release_world_fonts(&host.fonts, host)
 
 	assets := &host.assets
 	for &slot, idx in assets.atlases {

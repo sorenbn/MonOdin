@@ -42,6 +42,7 @@ Run_Config :: struct {
 	asset_debounce_ms:             int, // Debounce window for live texture/atlas reload in ms (0 selects 75 ms).
 	config_debounce_ms:            int, // Debounce window for live config reload in ms (0 selects 75 ms).
 	hidden:                        bool, // Open the window hidden (useful for automated verification).
+	disable_audio_device:          bool, // Force the silent no-op audio backend (useful for headless/fallback verification).
 	tick_hz:                       int, // Zero selects 60.
 	action_count:                  int,
 	bindings:                      []Action_Binding,
@@ -66,6 +67,8 @@ Host :: struct {
 	tracking:       ^mem.Tracking_Allocator,
 	platform:       Platform,
 	textures:       Texture_Store,
+	fonts:          Font_Store,
+	audio:          Audio_Store,
 	assets:         Asset_Store,
 	configs:        Config_Store,
 	materials:      Material_Store,
@@ -276,6 +279,15 @@ run_game :: proc(
 		return false
 	}
 
+	if !font_store_init(&host.fonts, &host, allocator) {
+		fmt.eprintln("Could not initialize font store.")
+		return false
+	}
+	defer font_store_destroy(&host.fonts, &host)
+
+	audio_store_init(&host.audio, config.disable_audio_device, allocator)
+	defer audio_store_destroy(&host.audio)
+
 	asset_store_init(&host.assets, config.asset_debounce_ms, allocator)
 	defer asset_store_destroy(&host.assets, &host)
 
@@ -369,6 +381,7 @@ run_frame :: proc(
 	material_store_poll_reloads(&host.materials, &host.textures, now)
 	asset_store_poll_reloads(host, now)
 	config_store_poll_reloads(host, now)
+	audio_store_update(&host.audio, now)
 	reload_ns := platform_time() - reload_start
 
 	update_start := platform_time()
