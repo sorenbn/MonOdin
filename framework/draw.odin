@@ -76,7 +76,37 @@ Draw :: struct {
 	world_letterbox:     Color,
 	active_render_state: ^sdl.GPURenderState,
 	backbuffer_touched:  bool,
-	submissions:         u64,
+	stats:               Draw_Stats,
+	last_batch:          Batch_Key,
+	suppress_stats:      bool,
+}
+
+// Record one submitted draw operation and increment estimated_batches whenever
+// pipeline, target, texture, filter, blend, material, or clip state changes.
+draw_record_submission :: proc(draw: ^Draw, key: Batch_Key, is_sprite: bool) {
+	if draw.suppress_stats {
+		return
+	}
+
+	draw.stats.submissions += 1
+	if is_sprite {
+		draw.stats.sprite_draws += 1
+	} else {
+		draw.stats.primitive_draws += 1
+	}
+
+	if key != draw.last_batch {
+		draw.stats.estimated_batches += 1
+		draw.last_batch = key
+	}
+}
+
+// Force the next submission to open a new estimated batch (e.g. after a pass
+// switch or an in-use uniform update that flushes SDL's render queue).
+draw_break_batch :: proc(draw: ^Draw) {
+	if !draw.suppress_stats {
+		draw.last_batch = {}
+	}
 }
 
 // Construct a Sprite_Region from texture, source rectangle (in texture pixels),
@@ -189,6 +219,10 @@ draw_apply_material :: proc(
 			return false
 		}
 		mat.uniform_dirty = false
+		if !draw.suppress_stats {
+			draw.stats.uniform_uploads += 1
+		}
+		draw_break_batch(draw)
 	}
 
 	if draw.active_render_state != mat.sdl_render_state {
@@ -199,6 +233,9 @@ draw_apply_material :: proc(
 			return false
 		}
 		draw.active_render_state = mat.sdl_render_state
+		if !draw.suppress_stats {
+			draw.stats.material_binds += 1
+		}
 	}
 
 	return true
@@ -328,6 +365,10 @@ begin_world_pass :: proc(
 
 		draw.pass_stack[0] = pass
 		draw.pass_depth = 1
+		if !draw.suppress_stats {
+			draw.stats.pass_switches += 1
+		}
+		draw_break_batch(draw)
 		return true
 	}
 
@@ -384,6 +425,10 @@ begin_world_pass :: proc(
 
 	draw.pass_stack[0] = pass
 	draw.pass_depth = 1
+	if !draw.suppress_stats {
+		draw.stats.pass_switches += 1
+	}
+	draw_break_batch(draw)
 	return true
 }
 
@@ -486,6 +531,10 @@ begin_screen_pass :: proc(
 	draw.backbuffer_touched = true
 	draw.pass_stack[0] = pass
 	draw.pass_depth = 1
+	if !draw.suppress_stats {
+		draw.stats.pass_switches += 1
+	}
+	draw_break_batch(draw)
 	return true
 }
 
@@ -568,6 +617,10 @@ begin_target_pass :: proc(
 	slot.bound_depth += 1
 	draw.pass_stack[draw.pass_depth] = pass
 	draw.pass_depth += 1
+	if !draw.suppress_stats {
+		draw.stats.pass_switches += 1
+	}
+	draw_break_batch(draw)
 	return true
 }
 
@@ -586,6 +639,7 @@ end_target_pass :: proc(draw: ^Draw) -> bool {
 	}
 
 	draw.pass_depth -= 1
+	draw_break_batch(draw)
 	if !draw_clear_material(draw) {
 		return false
 	}
@@ -831,7 +885,21 @@ draw_sprite :: proc(draw: ^Draw, sprite: Sprite_Draw) -> bool {
 		return false
 	}
 
-	draw.submissions += 1
+	clip, has_clip := pass.clip_rect.?
+	draw_record_submission(
+		draw,
+		{
+			pipeline     = .Sprite,
+			sdl_target   = pass.sdl_target,
+			texture      = sprite.region.texture,
+			scale_mode   = slot.active_scale_mode,
+			blend_mode   = slot.active_blend_mode,
+			render_state = draw.active_render_state,
+			has_clip     = has_clip,
+			clip_rect    = clip,
+		},
+		true,
+	)
 	return true
 }
 
@@ -940,7 +1008,18 @@ draw_rect :: proc(draw: ^Draw, rect: Rect, color: Color) -> bool {
 		) {
 			return false
 		}
-		draw.submissions += 1
+		clip, has_clip := pass.clip_rect.?
+		draw_record_submission(
+			draw,
+			{
+				pipeline   = .Primitive,
+				sdl_target = pass.sdl_target,
+				blend_mode = blend,
+				has_clip   = has_clip,
+				clip_rect  = clip,
+			},
+			false,
+		)
 		return true
 	}
 
@@ -962,7 +1041,18 @@ draw_rect :: proc(draw: ^Draw, rect: Rect, color: Color) -> bool {
 		return false
 	}
 
-	draw.submissions += 1
+	clip, has_clip := pass.clip_rect.?
+	draw_record_submission(
+		draw,
+		{
+			pipeline   = .Primitive,
+			sdl_target = pass.sdl_target,
+			blend_mode = blend,
+			has_clip   = has_clip,
+			clip_rect  = clip,
+		},
+		false,
+	)
 	return true
 }
 
@@ -1012,7 +1102,18 @@ draw_line :: proc(draw: ^Draw, start, end: [2]f32, color: Color) -> bool {
 		return false
 	}
 
-	draw.submissions += 1
+	clip, has_clip := pass.clip_rect.?
+	draw_record_submission(
+		draw,
+		{
+			pipeline   = .Primitive,
+			sdl_target = pass.sdl_target,
+			blend_mode = blend,
+			has_clip   = has_clip,
+			clip_rect  = clip,
+		},
+		false,
+	)
 	return true
 }
 
@@ -1095,7 +1196,17 @@ draw_debug_text :: proc(draw: ^Draw, position: [2]f32, text: string, color: Colo
 		}
 	}
 
-	draw.submissions += 1
+	clip, has_clip := pass.clip_rect.?
+	draw_record_submission(
+		draw,
+		{
+			pipeline   = .Debug_Text,
+			sdl_target = pass.sdl_target,
+			has_clip   = has_clip,
+			clip_rect  = clip,
+		},
+		false,
+	)
 	return true
 }
 

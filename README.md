@@ -57,6 +57,7 @@ Controls:
 - `M`: toggle `.Direct` vs `.Canvas` render mode.
 - `I`: toggle integer scaling vs fractional fit.
 - `F11`: toggle borderless fullscreen.
+- `F3`: toggle the live diagnostics overlay (FPS, CPU/update/draw/present timings, submissions vs estimated batches, RAM/arena/temp usage, live resource counts, and shader reload errors).
 - `Escape`: quit.
 
 The first run stages SDL beside the executable. Later runs reuse that setup and recompile with `-vet -strict-style`. Use `run.ps1 -NoBuild` to launch the last build, or `build.ps1` for a full build with toolchain checks. Add `-Configuration Release` for an optimized build.

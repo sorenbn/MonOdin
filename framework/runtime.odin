@@ -60,11 +60,14 @@ Frame :: struct {
 // Borrowed by game callbacks; do not store pointers to Host past shutdown.
 Host :: struct {
 	allocators:     Game_Allocators,
+	world_arena:    ^mem_virtual.Arena,
+	tracking:       ^mem.Tracking_Allocator,
 	platform:       Platform,
 	textures:       Texture_Store,
 	materials:      Material_Store,
 	clock:          Tick_Clock,
 	input:          Input_State,
+	diagnostics:    Diagnostics_State,
 	last_frame_ns:  u64,
 	show_current:   bool,
 	quit_requested: bool,
@@ -107,6 +110,13 @@ host_render_mode :: proc(host: ^Host) -> Render_Mode {
 // Return whether integer scaling is currently enabled on host.
 host_integer_scale :: proc(host: ^Host) -> bool {
 	return host.platform.integer_scale
+}
+
+// Return the directory containing the running executable (with a trailing separator),
+// useful for locating packaged shaders or assets regardless of the working directory.
+host_base_path :: proc(host: ^Host) -> string {
+	_ = host
+	return platform_base_path()
 }
 
 // Return the currently configured window mode.
@@ -167,7 +177,7 @@ run :: proc(game: Game($State), config: Run_Config) -> bool {
 		mem.tracking_allocator_init(&tracking, context.allocator)
 		defer mem.tracking_allocator_destroy(&tracking)
 
-		ok := run_game(game, config, mem.tracking_allocator(&tracking))
+		ok := run_game(game, config, mem.tracking_allocator(&tracking), &tracking)
 
 		if len(tracking.allocation_map) > 0 {
 			for _, entry in tracking.allocation_map {
@@ -193,7 +203,7 @@ run :: proc(game: Game($State), config: Run_Config) -> bool {
 
 		return ok
 	} else {
-		return run_game(game, config, context.allocator)
+		return run_game(game, config, context.allocator, nil)
 	}
 }
 
@@ -233,11 +243,18 @@ validate_run :: proc(game: Game($State), config: Run_Config) -> bool {
 // Run the validated game with allocator as the default for persistent storage.
 // Host owns the platform, texture store, input state, and active world arena.
 // Returns false if startup or any frame fails.
-run_game :: proc(game: Game($State), config: Run_Config, allocator: mem.Allocator) -> bool {
+run_game :: proc(
+	game: Game($State),
+	config: Run_Config,
+	allocator: mem.Allocator,
+	tracking: ^mem.Tracking_Allocator,
+) -> bool {
 	context.allocator = allocator
 	defer free_all(context.temp_allocator)
 
 	host: Host
+	host.tracking = tracking
+	host.diagnostics.tick_hz = config.tick_hz
 	if !input_init(&host.input, config.action_count, config.bindings, allocator) {
 		fmt.eprintln("Could not allocate input state.")
 		return false
@@ -271,6 +288,7 @@ run_game :: proc(game: Game($State), config: Run_Config, allocator: mem.Allocato
 	}
 	defer mem_virtual.arena_destroy(&world_arena)
 
+	host.world_arena = &world_arena
 	host.allocators = Game_Allocators {
 		persistent_allocator = allocator,
 		world_allocator      = mem_virtual.arena_allocator(&world_arena),
@@ -320,6 +338,7 @@ run_frame :: proc(
 ) -> Frame_Result {
 	defer free_all(context.temp_allocator)
 
+	frame_start := platform_time()
 	events, polled := platform_poll(&host.platform, &host.input)
 	if !polled {
 		return .Failed
@@ -333,9 +352,12 @@ run_frame :: proc(
 	host.last_frame_ns = now
 
 	// Install validated shader reloads strictly at top-of-frame before queuing draw commands.
+	reload_start := platform_time()
 	material_store_poll_reloads(&host.materials, &host.textures, now)
+	reload_ns := platform_time() - reload_start
 
-	frame, ok := advance_game(
+	update_start := platform_time()
+	frame, ticks_run, ok := advance_game(
 		host,
 		game,
 		config,
@@ -344,6 +366,7 @@ run_frame :: proc(
 		events.focus_changed,
 		events.modal_stall,
 	)
+	update_ns := platform_time() - update_start
 	if !ok {
 		return .Failed
 	}
@@ -351,6 +374,7 @@ run_frame :: proc(
 		return .Quit
 	}
 
+	draw_start := platform_time()
 	ready, prepared := platform_prepare_draw(&host.platform)
 	if !prepared {
 		return .Failed
@@ -372,17 +396,40 @@ run_frame :: proc(
 	if !draw_context_end(&draw_ctx) {
 		return .Failed
 	}
+	draw_end := platform_time()
+	draw_ns := draw_end - draw_start
+	cpu_ns := draw_end - frame_start
+
 	if host.quit_requested {
 		return .Quit
 	}
 
-	return .Continue if platform_finish_draw(&host.platform) else .Failed
+	present_start := platform_time()
+	presented := platform_finish_draw(&host.platform)
+	present_end := platform_time()
+	if !presented {
+		return .Failed
+	}
+
+	diagnostics_record_frame(
+		host,
+		present_end,
+		elapsed,
+		cpu_ns,
+		reload_ns,
+		update_ns,
+		draw_ns,
+		present_end - present_start,
+		ticks_run,
+		draw_ctx.stats,
+	)
+	return .Continue
 }
 
 // Advance game using the measured elapsed time and host interruption flags.
 // Resets accumulated wall time on host suspension, focus transitions, or modal
 // OS stalls without firing catch-up bursts or recording false dropped time.
-// Returns draw interpolation data and whether updates succeeded.
+// Returns draw interpolation data, executed tick count, and whether updates succeeded.
 advance_game :: proc(
 	host: ^Host,
 	game: Game($State),
@@ -393,6 +440,7 @@ advance_game :: proc(
 	modal_stall: bool,
 ) -> (
 	Frame,
+	int,
 	bool,
 ) {
 	suspended := !host.platform.focused
@@ -406,13 +454,15 @@ advance_game :: proc(
 
 	batch := schedule_ticks(&host.clock, elapsed, u64(config.tick_hz), reset_clock)
 	dt := 1.0 / f32(config.tick_hz)
+	ticks_run := 0
 
 	for tick_index in 0 ..< batch.count {
 		tick_pointer := input_pointer_for_tick(&host.input, tick_index, batch.count)
 		if !game.update(state, host, {dt, input_snapshot_for_tick(&host.input, tick_pointer)}) {
-			return {}, false
+			return {}, ticks_run, false
 		}
 
+		ticks_run += 1
 		host.input.consumed_pointer = tick_pointer
 		input_discard_events(&host.input)
 		host.show_current = false
@@ -426,5 +476,5 @@ advance_game :: proc(
 	}
 
 	alpha := f32(1) if host.show_current else f32(batch.alpha)
-	return {alpha, suspended, host.clock.dropped_seconds}, true
+	return {alpha, suspended, host.clock.dropped_seconds}, ticks_run, true
 }

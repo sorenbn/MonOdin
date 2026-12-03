@@ -11,9 +11,14 @@ if (-not $NoBuild) {
 }
 
 $executable = switch ($Target) {
-    'Renderer'     { 'rendering.exe' }
+    'Renderer' { 'rendering.exe' }
     'Presentation' { 'presentation.exe' }
-    'Materials'    { 'materials.exe' }
-    default        { 'game.exe' }
+    'Materials' { 'materials.exe' }
+    default { 'game.exe' }
 }
-Invoke-Checked (Join-Path (Get-BuildDirectory $Configuration) $executable) @()
+Push-Location -LiteralPath $ProjectRoot
+try {
+    Invoke-Checked (Join-Path (Get-BuildDirectory $Configuration) $executable) @()
+} finally {
+    Pop-Location
+}

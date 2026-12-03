@@ -22,6 +22,7 @@ main :: proc() {
 		{framework.Action_Id(Action.Toggle_Render_Mode), .Key_M},
 		{framework.Action_Id(Action.Toggle_Integer_Scale), .Key_I},
 		{framework.Action_Id(Action.Toggle_Fullscreen), .Key_F11},
+		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 

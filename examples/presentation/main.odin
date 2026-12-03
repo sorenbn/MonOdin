@@ -31,6 +31,7 @@ Action :: enum {
 	Rotate_Left,
 	Rotate_Right,
 	Reset_Camera,
+	Toggle_Diagnostics,
 	Quit,
 }
 
@@ -48,10 +49,11 @@ State :: struct {
 	white_region:  framework.Sprite_Region,
 	quad_regions:  [4]framework.Sprite_Region,
 	arm_region:    framework.Sprite_Region,
-	camera:        framework.Camera,
-	angle:         f32,
-	verify_passed: bool,
-	verify_failed: bool,
+	camera:           framework.Camera,
+	angle:            f32,
+	show_diagnostics: bool,
+	verify_passed:    bool,
+	verify_failed:    bool,
 }
 
 // Create a 64x64 RGBA test atlas: four 16x16 color quadrants (red, green, blue, white)
@@ -350,6 +352,9 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reset_Camera)) {
 		state.camera = framework.Camera{}
 	}
+	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
+		state.show_diagnostics = !state.show_diagnostics
+	}
 
 	zoom_delta := framework.action_value(tick.input, framework.Action_Id(Action.Zoom_In)) -
 		framework.action_value(tick.input, framework.Action_Id(Action.Zoom_Out))
@@ -503,13 +508,19 @@ draw :: proc(
 	}
 	if !state.verify_mode {
 		mode_str := "Canvas" if framework.host_render_mode(host) == .Canvas else "Direct"
-		label := fmt.tprintf("M2 Presentation (%s)  M:Mode I:Int S:Snap F11:FS Esc:Quit", mode_str)
+		label := fmt.tprintf("M2 Presentation (%s)  M:Mode I:Int S:Snap F3:Stats F11:FS Esc:Quit", mode_str)
 		if !framework.draw_debug_text(target, {8, 166}, label, {220, 230, 245, 255}) {
 			return false
 		}
 	}
 	if !framework.end_screen_pass(target) {
 		return false
+	}
+
+	if !state.verify_mode && state.show_diagnostics {
+		if !framework.draw_diagnostics_overlay(target, host) {
+			return false
+		}
 	}
 
 	if state.verify_mode && (state.stage == .Canvas_Scene || state.stage == .Direct_Scene) {
@@ -625,6 +636,7 @@ main :: proc() {
 		{framework.Action_Id(Action.Rotate_Left), .Key_Q},
 		{framework.Action_Id(Action.Rotate_Right), .Key_E},
 		{framework.Action_Id(Action.Reset_Camera), .Key_R},
+		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 

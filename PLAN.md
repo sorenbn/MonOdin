@@ -221,7 +221,7 @@ Check off each milestone when its acceptance criteria pass.
 - [x] M0 — Establish the toolchain and renderer contract
 - [x] M1 — Build the host lifecycle, time, memory, and input
 - [x] M2 — Implement sprite drawing and presentation
-- [x] M3 — Add materials and runtime shader recompilation
+- [x] M3 — Add materials and runtime shader recompilation *(plus early lightweight diagnostics core pulled forward from M7: rolling FPS/CPU/present timings, submission & estimated-batch counters, OS RAM / world arena / temp scratch / Debug heap memory stats, live resource counts, and `F3` overlay)*
 - [ ] M4 — Add asset ownership, animation, and live asset reload
 - [ ] M5 — Implement typed config and live tuning
 - [ ] M6 — Implement entity storage and collision queries
@@ -375,8 +375,8 @@ Check off each milestone when its acceptance criteria pass.
 - Add WAV sound loading, overlapping playback, voice handles, volume groups, stop/pause, and a bounded voice pool over SDL3 `SDL_AudioStream` instances so queued PCM playback stays safe across world resets without raw cross-thread buffer sharing.
 - Degrade gracefully to a silent no-op audio backend with a clear diagnostic when no audio playback device is available (such as headless runs, RDP sessions, or systems without active speakers).
 - Add bitmap-font loading, text measurement, and screen/world text drawing across the explicit world and native-resolution UI passes.
-- Add an overlay for frame/update timing, entity count, collision candidates/tests, resource counts, dropped simulation time, and reload errors.
-- Keep SDL submission counts distinct from actual GPU draw-call counts; use captures when measuring batching.
+- Extend the diagnostics overlay (whose core FPS/CPU/present timings, submission vs estimated-batch counters, RAM/arena/temp memory stats, live texture/shader/material counts, dropped simulation time, and shader reload errors were pulled forward after M3) with entity count, collision candidates/tests, asset/config reload errors, audio voice counts, and bitmap-font rendering.
+- Keep SDL submission counts and framework estimated-batch counts distinct from actual GPU draw-call counts; use captures when measuring batching.
 
 **Acceptance**
 

@@ -37,6 +37,7 @@ Action :: enum {
 	Toggle_Render_Mode,
 	Toggle_Integer_Scale,
 	Toggle_Fullscreen,
+	Toggle_Diagnostics,
 	Quit,
 }
 
@@ -49,9 +50,10 @@ Sprite_Atlas :: struct {
 }
 
 Game_State :: struct {
-	atlas:  Sprite_Atlas,
-	world:  ^World_State,
-	paused: bool,
+	atlas:            Sprite_Atlas,
+	world:            ^World_State,
+	paused:           bool,
+	show_diagnostics: bool,
 }
 
 World_State :: struct {
@@ -206,6 +208,10 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 		}
 	}
 
+	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
+		state.show_diagnostics = !state.show_diagnostics
+	}
+
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reset)) {
 		return reset_world(state, host)
 	}
@@ -330,7 +336,7 @@ draw :: proc(
 	accent := framework.Color{97, 218, 199, 255}
 	mode_label := "Canvas" if framework.host_render_mode(host) == .Canvas else "Direct"
 	scale_label := "Integer" if framework.host_integer_scale(host) else "Fit"
-	status := fmt.tprintf("Mode: %s (%s)   M: Mode   I: Scale   F11: Fullscreen", mode_label, scale_label)
+	status := fmt.tprintf("Mode: %s (%s)   M: Mode   I: Scale   F11: Fullscreen   F3: Stats", mode_label, scale_label)
 
 	if !framework.draw_line(target, {ARENA_MARGIN_X, 48}, {f32(GAME_WIDTH) - ARENA_MARGIN_X, 48}, accent) ||
 	   !framework.draw_debug_text(target, {ARENA_MARGIN_X, 10}, "BRICK BREAKER", ink) ||
@@ -346,7 +352,15 @@ draw :: proc(
 		}
 	}
 
-	return framework.end_screen_pass(target)
+	if !framework.end_screen_pass(target) {
+		return false
+	}
+
+	if state.show_diagnostics {
+		return framework.draw_diagnostics_overlay(target, host)
+	}
+
+	return true
 }
 
 // Release game-owned GPU textures and world state before host shutdown.

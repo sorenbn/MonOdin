@@ -354,6 +354,12 @@ platform_time :: proc() -> u64 {
 	return sdl.GetTicksNS()
 }
 
+// Return the directory containing the running executable.
+platform_base_path :: proc() -> string {
+	base := sdl.GetBasePath()
+	return string(base) if base != nil else ""
+}
+
 // Return whether platform's window is available for drawing.
 platform_drawable :: proc(platform: ^Platform) -> bool {
 	return .MINIMIZED not_in sdl.GetWindowFlags(platform.window)

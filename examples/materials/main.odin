@@ -54,6 +54,7 @@ Good_Packed_Struct :: struct {
 
 Action :: enum {
 	Reload_Now,
+	Toggle_Diagnostics,
 	Quit,
 }
 
@@ -88,8 +89,9 @@ State :: struct {
 	fog_left_mat:       framework.Material_Handle,
 	fog_right_mat:      framework.Material_Handle,
 
-	elapsed:            f32,
-	verify_passed:      bool,
+	elapsed:          f32,
+	show_diagnostics: bool,
+	verify_passed:    bool,
 }
 
 // Create a 64x64 4-quadrant test sprite atlas (red, green, blue, white).
@@ -215,6 +217,14 @@ verify_static_validators :: proc(state: ^State, host: ^framework.Host) -> bool {
 
 	// Verify precompiled DXIL loads without requiring DXC or dxil.dll (release workflow).
 	precompiled_fog := "build/debug/shaders/fog.dxil"
+	if !os.is_file(precompiled_fog) {
+		base := framework.host_base_path(host)
+		if len(base) > 0 {
+			if joined, err := filepath.join({base, "shaders", "fog.dxil"}, context.temp_allocator); err == nil {
+				precompiled_fog = joined
+			}
+		}
+	}
 	if os.is_file(precompiled_fog) {
 		pre_sh, pre_ok := framework.create_shader(host, {
 			name           = "precompiled_fog_check",
@@ -348,11 +358,20 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 	}
 	state.noise_tex = noise
 
-	source_path := state.temp_fog_path if state.verify_mode else "assets/shaders/fog.hlsl"
+	source_path := state.temp_fog_path
 	dxil_path := ""
 	if !state.verify_mode {
-		// In interactive dev mode, watch assets/shaders/fog.hlsl directly (compiling via DXC).
-		abs_src, _ := filepath.clean(source_path, context.temp_allocator)
+		// Locate assets/shaders/fog.hlsl from either the working directory or relative to build/<cfg>/.
+		candidate := "assets/shaders/fog.hlsl"
+		if !os.is_file(candidate) {
+			base := framework.host_base_path(host)
+			if len(base) > 0 {
+				if joined, err := filepath.join({base, "..", "..", "assets", "shaders", "fog.hlsl"}, context.temp_allocator); err == nil && os.is_file(joined) {
+					candidate = joined
+				}
+			}
+		}
+		abs_src, _ := filepath.clean(candidate, context.temp_allocator)
 		source_path = abs_src
 	}
 
@@ -452,6 +471,9 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		}
 		if framework.action_pressed(tick.input, framework.Action_Id(Action.Reload_Now)) {
 			_ = framework.reload_shader_now(host, state.fog_shader)
+		}
+		if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
+			state.show_diagnostics = !state.show_diagnostics
 		}
 		state.elapsed += tick.dt
 		return update_fog_uniforms(state, host)
@@ -737,6 +759,30 @@ float4 main(Fragment_Input input) : SV_Target0
 			return false
 		}
 
+		// Verify live diagnostics counters: 4 atlas sprites merge into 1 batch + 2 fog materials = 3 est. batches.
+		diag := framework.host_diagnostics(host)
+		if diag.draw.sprite_draws != 6 ||
+		   diag.draw.estimated_batches != 3 ||
+		   diag.draw.material_binds != 2 ||
+		   diag.resources.textures != 3 ||
+		   diag.resources.shaders != 1 ||
+		   diag.resources.materials != 2 ||
+		   diag.memory.process_working_set == 0 {
+			fmt.eprintf("FAIL [Diagnostics counters]: unexpected snapshot %v\n", diag)
+			return false
+		}
+
+		// Verify draw_diagnostics_overlay renders cleanly without perturbing game draw stats.
+		stats_before := target.stats
+		if !framework.draw_diagnostics_overlay(target, host) {
+			fmt.eprintln("FAIL [Diagnostics overlay]: draw_diagnostics_overlay returned false.")
+			return false
+		}
+		if target.stats != stats_before {
+			fmt.eprintf("FAIL [Diagnostics overlay]: overlay perturbed draw stats (%v -> %v)\n", stats_before, target.stats)
+			return false
+		}
+
 		state.verify_passed = true
 		state.step = .Done
 		framework.request_quit(host)
@@ -810,7 +856,7 @@ draw :: proc(
 		err := framework.shader_last_error(host, state.fog_shader)
 		ink := framework.Color{216, 226, 240, 255}
 		header := fmt.tprintf(
-			"M3 Materials & Live Shader Reload | fog.hlsl rev %d | R: Reload | Esc: Quit",
+			"M3 Materials & Live Shader Reload | fog.hlsl rev %d | R: Reload | F3: Stats | Esc: Quit",
 			info.revision,
 		)
 
@@ -842,6 +888,12 @@ draw :: proc(
 
 		if !framework.end_screen_pass(target) {
 			return false
+		}
+
+		if state.show_diagnostics {
+			if !framework.draw_diagnostics_overlay(target, host, {10, 44}) {
+				return false
+			}
 		}
 	}
 
@@ -899,6 +951,7 @@ main :: proc() {
 
 	bindings := [?]framework.Action_Binding {
 		{framework.Action_Id(Action.Reload_Now), .Key_R},
+		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 
