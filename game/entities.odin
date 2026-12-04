@@ -6,6 +6,19 @@ LAYER_WALL :: framework.Collision_Mask(1 << 0)
 LAYER_PADDLE :: framework.Collision_Mask(1 << 1)
 LAYER_BRICK :: framework.Collision_Mask(1 << 2)
 LAYER_BALL :: framework.Collision_Mask(1 << 3)
+LAYER_BALL_TARGETS :: LAYER_WALL | LAYER_PADDLE | LAYER_BRICK
+
+// Sentinel IDs for the three static arena walls so collision hits identify them cleanly.
+WALL_ID_TOP :: framework.Entity_Id{index = 0xFFFF_FF01, generation = 1}
+WALL_ID_LEFT :: framework.Entity_Id{index = 0xFFFF_FF02, generation = 1}
+WALL_ID_RIGHT :: framework.Entity_Id{index = 0xFFFF_FF03, generation = 1}
+
+Play_State :: enum {
+	Ready,
+	Playing,
+	Won,
+	Lost,
+}
 
 Paddle_Data :: struct {
 	width:  f32,
@@ -23,11 +36,13 @@ Brick_Data :: struct {
 	col:    int,
 	hp:     int,
 	max_hp: int,
+	points: int,
 }
 
 Effect_Data :: struct {
-	lifetime: f32,
-	age:      f32,
+	lifetime:   f32,
+	age:        f32,
+	start_size: [2]f32,
 }
 
 // Single-level tagged union holding kind-specific payload data for showcase entities.
@@ -84,13 +99,48 @@ entity_collider :: proc(e: Entity) -> (framework.Collider, bool) {
 	}, true
 }
 
-// Gather active entity colliders from pool into out (cleared first) and wrap them
-// in a Linear_Collider_Provider for world collision queries.
-collect_entity_colliders :: proc(
+// Gather static arena wall colliders and all live collidable entities from pool into out
+// (cleared first) and return a Linear_Collider_Provider for world collision queries.
+collect_arena_colliders :: proc(
 	pool: ^framework.Entity_Pool(Entity),
 	out: ^[dynamic]framework.Collider,
 ) -> framework.Linear_Collider_Provider {
 	clear(out)
+
+	// Extended wall thickness prevents fast sweeps or start-overlaps from ever popping outside.
+	WALL_BACKING :: f32(32)
+	inner_left := ARENA_MARGIN_X + WALL_THICKNESS
+	inner_right := f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS
+	inner_top := ARENA_TOP + WALL_THICKNESS
+	wall_bottom := ARENA_BOTTOM + 32
+
+	append(
+		out,
+		framework.Collider{
+			entity   = WALL_ID_TOP,
+			shape    = framework.AABB{min = {inner_left - WALL_BACKING, inner_top - WALL_BACKING}, max = {inner_right + WALL_BACKING, inner_top}},
+			category = LAYER_WALL,
+			active   = true,
+		},
+	)
+	append(
+		out,
+		framework.Collider{
+			entity   = WALL_ID_LEFT,
+			shape    = framework.AABB{min = {inner_left - WALL_BACKING, inner_top - WALL_BACKING}, max = {inner_left, wall_bottom}},
+			category = LAYER_WALL,
+			active   = true,
+		},
+	)
+	append(
+		out,
+		framework.Collider{
+			entity   = WALL_ID_RIGHT,
+			shape    = framework.AABB{min = {inner_right, inner_top - WALL_BACKING}, max = {inner_right + WALL_BACKING, wall_bottom}},
+			category = LAYER_WALL,
+			active   = true,
+		},
+	)
 
 	dense := framework.entity_dense_slice(pool)
 	for e, idx in dense {

@@ -51,15 +51,19 @@ From the repository in PowerShell, run:
 ~~~
 
 Controls:
-- Move: arrow keys, `A`/`D`, gamepad D-pad/left stick, or left-mouse drag.
-- `P` or gamepad Start: pause/resume gameplay (`R` and `Escape` stay responsive while paused).
-- `R` or gamepad South: reset the world.
+- Move: arrow keys, `A`/`D`, gamepad D-pad/left stick, or left-mouse drag (bounded continuous speed with anti-pinch wall protection).
+- `Space`, left-click in the arena, or gamepad South (`A`): launch the ball (or restart after Victory / Game Over).
+- `P` or gamepad Start: pause/resume gameplay and audio (`R` and `Escape` stay responsive while paused).
+- `R` or gamepad Back: reset the world.
+- `F`: toggle the optional custom-material fog decoration (`assets/shaders/fog.hlsl` + `config/effects.cfg`).
 - `M`: toggle `.Direct` vs `.Canvas` render mode.
 - `I`: toggle integer scaling vs fractional fit.
 - `F11`: toggle borderless fullscreen.
 - `F3`: toggle the live diagnostics overlay (bitmap-font rendered FPS, CPU/update/draw/present timings, submissions vs estimated batches, RAM/arena/temp usage, audio voice counts, entity/collision counters, live resource counts, and shader/asset/config reload errors; reload failures also surface automatically in a bottom-of-screen banner).
-- `F5`: trigger an immediate live reload of watched textures, atlases, and config files (`assets/sprites/brick_breaker.*` and `config/*.cfg` also reload automatically when edited).
+- `F5`: trigger an immediate live reload of watched textures, atlases, shaders, and config files (`assets/sprites/brick_breaker.*`, `assets/shaders/fog.hlsl`, and `config/*.cfg` also reload automatically when edited).
 - `Escape`: quit.
+
+Run `.\build\debug\game.exe --verify` to execute the automated M8 brick-breaker gameplay acceptance checks in a hidden window.
 
 The first run stages SDL beside the executable. Later runs reuse that setup and recompile with `-vet -strict-style`. Use `run.ps1 -NoBuild` to launch the last build, or `build.ps1` for a full build with toolchain checks. Add `-Configuration Release` for an optimized build.
 

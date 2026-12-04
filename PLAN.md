@@ -226,7 +226,7 @@ Check off each milestone when its acceptance criteria pass.
 - [x] M5 — Implement typed config and live tuning
 - [x] M6 — Implement entity storage and collision queries
 - [x] M7 — Add sound, text, and development diagnostics
-- [ ] M8 — Complete the brick-breaker game
+- [x] M8 — Complete the brick-breaker game
 - [ ] M9 — Validate, package, and write the getting-started guide
 
 ### M0 — Establish the toolchain and renderer contract

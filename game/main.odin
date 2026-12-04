@@ -4,7 +4,14 @@ import "../framework"
 import "core:os"
 
 // Register the brick-breaker lifecycle and run it through the framework.
+// Passing `--verify` executes the standalone M8 gameplay acceptance suite in a hidden window.
 main :: proc() {
+	for arg in os.args[1:] {
+		if arg == "--verify" {
+			os.exit(run_m8_verify())
+		}
+	}
+
 	bindings := [?]framework.Action_Binding {
 		{framework.Action_Id(Action.Left), .Key_Left},
 		{framework.Action_Id(Action.Left), .Key_A},
@@ -21,6 +28,7 @@ main :: proc() {
 		{framework.Action_Id(Action.Reset), .Pad_Back},
 		{framework.Action_Id(Action.Pause), .Key_P},
 		{framework.Action_Id(Action.Pause), .Pad_Start},
+		{framework.Action_Id(Action.Toggle_Fog), .Key_F},
 		{framework.Action_Id(Action.Toggle_Render_Mode), .Key_M},
 		{framework.Action_Id(Action.Toggle_Integer_Scale), .Key_I},
 		{framework.Action_Id(Action.Toggle_Fullscreen), .Key_F11},

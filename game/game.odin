@@ -2,6 +2,7 @@ package main
 
 import "../framework"
 import "core:fmt"
+import "core:math"
 import "core:os"
 import "core:path/filepath"
 import "core:strings"
@@ -29,6 +30,7 @@ Action :: enum {
 	Launch,
 	Reset,
 	Pause,
+	Toggle_Fog,
 	Toggle_Render_Mode,
 	Toggle_Integer_Scale,
 	Toggle_Fullscreen,
@@ -74,6 +76,12 @@ Effect_Config :: struct {
 	fog_tint:    [4]f32,
 }
 
+Fog_Params :: struct {
+	tint:    [4]f32,
+	motion:  [4]f32,
+	shaping: [4]f32,
+}
+
 Game_Configs :: struct {
 	paddle:       framework.Config_Handle(Paddle_Config),
 	ball:         framework.Config_Handle(Ball_Config),
@@ -99,25 +107,42 @@ Game_Audio :: struct {
 	win:        framework.Sound_Handle,
 }
 
+Fog_Decoration :: struct {
+	available:   bool,
+	enabled:     bool,
+	surface_tex: framework.Texture_Handle,
+	noise_tex:   framework.Texture_Handle,
+	shader:      framework.Shader_Handle,
+	material:    framework.Material_Handle,
+}
+
 Game_State :: struct {
 	atlas:            Sprite_Atlas,
 	ui_font:          framework.Font_Handle,
 	audio:            Game_Audio,
+	fog:              Fog_Decoration,
 	configs:          Game_Configs,
 	applied_pres_rev: u32,
 	world:            ^World_State,
 	paused:           bool,
 	show_diagnostics: bool,
+	elapsed_time:     f32,
 }
 
 World_State :: struct {
-	camera:       framework.Camera,
-	entities:     framework.Entity_Pool(Entity),
-	paddle_id:    framework.Entity_Id,
-	ball_id:      framework.Entity_Id,
-	brick_layout: Brick_Layout_Config, // Captured on world reset (.On_Reset policy).
-	score:        int,
-	lives:        int,
+	camera:             framework.Camera,
+	entities:           framework.Entity_Pool(Entity),
+	colliders:          [dynamic]framework.Collider,
+	collision_counters: framework.Collision_Counters,
+	paddle_id:          framework.Entity_Id,
+	ball_id:            framework.Entity_Id,
+	brick_layout:       Brick_Layout_Config, // Captured on world reset (.On_Reset policy).
+	applied_ball_rev:   u32,
+	play_state:         Play_State,
+	bricks_remaining:   int,
+	score:              int,
+	lives:              int,
+	combo:              int,
 }
 
 // Resolve a repo-relative asset or config path from the working directory or relative
@@ -200,7 +225,7 @@ register_showcase_configs :: proc(host: ^framework.Host) -> (Game_Configs, bool)
 		host,
 		framework.Config_Desc(Ball_Config){
 			path        = resolve_repo_file(host, "config/ball.cfg"),
-			defaults    = {minimum_vertical_speed = 60, speed = 220, tint = framework.WHITE},
+			defaults    = {minimum_vertical_speed = 60, speed = 240, tint = framework.WHITE},
 			policy      = .Immediate,
 			constraints = ball_constraints[:],
 			validator   = validate_ball_config,
@@ -318,6 +343,129 @@ load_showcase_atlas :: proc(host: ^framework.Host) -> (Sprite_Atlas, bool) {
 	}, true
 }
 
+// Create the optional ambient fog decoration material using standalone textures and
+// fog.hlsl (with live reload in dev builds or precompiled shaders/fog.dxil in packages).
+// Failure degrades gracefully without blocking gameplay.
+init_fog_decoration :: proc(host: ^framework.Host) -> Fog_Decoration {
+	fog: Fog_Decoration
+
+	// Standalone 64x64 white surface texture (full [0, 1] UVs per M3 shader contract).
+	white_pixels: [64 * 64]framework.Color
+	for &p in white_pixels {
+		p = framework.WHITE
+	}
+	surface_tex, ok_s := framework.create_texture_rgba(host, 64, 64, white_pixels[:], .Linear, .Alpha, .Application)
+	if !ok_s {
+		return fog
+	}
+
+	// Standalone tileable 64x64 procedural noise texture for t1/s1 sampling.
+	noise_pixels: [64 * 64]framework.Color
+	TAU :: f32(math.TAU)
+	for y in 0 ..< 64 {
+		v := f32(y) / 64.0
+		for x in 0 ..< 64 {
+			u := f32(x) / 64.0
+			n1 := 0.5 + 0.25 * math.sin(u * TAU * 2.0 + math.cos(v * TAU * 2.0)) +
+				0.25 * math.cos(v * TAU * 3.0 - math.sin(u * TAU * 2.0))
+			n2 := 0.5 + 0.25 * math.cos((u + v) * TAU * 2.0) +
+				0.25 * math.sin((u - v) * TAU * 3.0)
+			r := u8(clamp(n1 * 255.0, 0, 255))
+			g := u8(clamp(n2 * 255.0, 0, 255))
+			b := u8(clamp((n1 * 0.5 + n2 * 0.5) * 255.0, 0, 255))
+			noise_pixels[y * 64 + x] = {r, g, b, 255}
+		}
+	}
+	noise_tex, ok_n := framework.create_texture_rgba(host, 64, 64, noise_pixels[:], .Linear, .None, .Application)
+	if !ok_n {
+		_ = framework.destroy_texture(host, surface_tex)
+		return fog
+	}
+
+	hlsl_path := resolve_repo_file(host, "assets/shaders/fog.hlsl")
+	dxil_path := resolve_repo_file(host, "shaders/fog.dxil")
+
+	shader: framework.Shader_Handle
+	ok_sh := false
+	if os.is_file(dxil_path) && !os.is_file(hlsl_path) {
+		shader, ok_sh = framework.create_shader(
+			host,
+			{
+				name           = "fog",
+				dxil_path      = dxil_path,
+				uniform_type   = Fog_Params,
+				extra_textures = 1,
+			},
+		)
+	} else if os.is_file(hlsl_path) {
+		shader, ok_sh = framework.create_shader(
+			host,
+			{
+				name           = "fog",
+				source_path    = hlsl_path,
+				uniform_type   = Fog_Params,
+				extra_textures = 1,
+				watch          = true,
+			},
+		)
+		if !ok_sh && os.is_file(dxil_path) {
+			shader, ok_sh = framework.create_shader(
+				host,
+				{
+					name           = "fog",
+					dxil_path      = dxil_path,
+					uniform_type   = Fog_Params,
+					extra_textures = 1,
+				},
+			)
+		}
+	}
+
+	if !ok_sh {
+		_ = framework.destroy_texture(host, noise_tex)
+		_ = framework.destroy_texture(host, surface_tex)
+		return fog
+	}
+
+	extra := [1]framework.Material_Texture_Binding{
+		{texture = noise_tex, filter = .Linear, address = .Repeat},
+	}
+	mat, ok_m := framework.create_material(
+		host,
+		{
+			shader          = shader,
+			primary_texture = surface_tex,
+			extra_textures  = extra[:],
+		},
+	)
+	if !ok_m {
+		_ = framework.destroy_shader(host, shader)
+		_ = framework.destroy_texture(host, noise_tex)
+		_ = framework.destroy_texture(host, surface_tex)
+		return fog
+	}
+
+	fog.available = true
+	fog.enabled = true
+	fog.surface_tex = surface_tex
+	fog.noise_tex = noise_tex
+	fog.shader = shader
+	fog.material = mat
+	return fog
+}
+
+// Release all GPU resources owned by the optional fog decoration.
+destroy_fog_decoration :: proc(host: ^framework.Host, fog: ^Fog_Decoration) {
+	if !fog.available {
+		return
+	}
+	_ = framework.destroy_material(host, fog.material)
+	_ = framework.destroy_shader(host, fog.shader)
+	_ = framework.destroy_texture(host, fog.noise_tex)
+	_ = framework.destroy_texture(host, fog.surface_tex)
+	fog^ = {}
+}
+
 // Apply presentation config changes whenever Presentation_Config's revision advances.
 apply_presentation_config :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	pres, rev, ok := framework.config_get(host, state.configs.presentation)
@@ -371,7 +519,7 @@ destroy_showcase_audio :: proc(host: ^framework.Host, audio: ^Game_Audio) {
 	audio^ = {}
 }
 
-// Initialize persistent game configs, atlas assets, bitmap font, audio, and initial world.
+// Initialize persistent game configs, atlas assets, bitmap font, audio, optional fog, and initial world.
 init :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	configs, cfg_ok := register_showcase_configs(host)
 	if !cfg_ok {
@@ -401,10 +549,11 @@ init :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	}
 	state.audio = audio
 
+	state.fog = init_fog_decoration(host)
 	return reset_world(state, host)
 }
 
-// Replace the current world in state, releasing any world-scoped GPU assets before
+// Replace the current world in state, releasing any world-scoped GPU/audio assets before
 // resetting the world arena and snapshotting On_Reset configs (such as brick layout).
 reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	allocators := framework.host_allocators(host)
@@ -421,16 +570,20 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	}
 
 	paddle_cfg, _, _ := framework.config_get(host, state.configs.paddle)
-	ball_cfg, _, _ := framework.config_get(host, state.configs.ball)
+	ball_cfg, ball_rev, _ := framework.config_get(host, state.configs.ball)
 	bricks_cfg, _, _ := framework.config_get(host, state.configs.bricks)
 
 	world.camera = framework.Camera{}
 	world.brick_layout = bricks_cfg
+	world.applied_ball_rev = ball_rev
+	world.play_state = .Ready
 	world.score = 0
 	world.lives = 3
+	world.combo = 0
 
-	initial_cap := bricks_cfg.rows * bricks_cfg.columns + 16
+	initial_cap := bricks_cfg.rows * bricks_cfg.columns + 48
 	framework.entity_pool_init(&world.entities, allocators.world_allocator, initial_cap)
+	world.colliders = make([dynamic]framework.Collider, 0, initial_cap, allocators.world_allocator)
 
 	paddle_pos := [2]f32{GAME_WIDTH * 0.5, PADDLE_Y}
 	world.paddle_id = framework.spawn_entity(
@@ -446,7 +599,7 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 		},
 	)
 
-	ball_pos := [2]f32{paddle_pos[0], PADDLE_Y - PADDLE_HEIGHT * 0.5 - BALL_RADIUS - 2}
+	ball_pos := ball_attached_position(paddle_pos[0], BALL_RADIUS)
 	world.ball_id = framework.spawn_entity(
 		&world.entities,
 		Entity{
@@ -474,8 +627,10 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	brick_start_x := (f32(GAME_WIDTH) - total_bricks_w) * 0.5 + BRICK_WIDTH * 0.5
 	brick_start_y := ARENA_TOP + WALL_THICKNESS + 24
 
+	world.bricks_remaining = 0
 	for row in 0 ..< bricks_cfg.rows {
 		row_tint := row_colors[row % len(row_colors)]
+		points := (bricks_cfg.rows - row) * 100
 		for col in 0 ..< bricks_cfg.columns {
 			bx := brick_start_x + f32(col) * (BRICK_WIDTH + bricks_cfg.gap_x)
 			by := brick_start_y + f32(row) * (BRICK_HEIGHT + bricks_cfg.gap_y)
@@ -488,9 +643,10 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 					size = {BRICK_WIDTH, BRICK_HEIGHT},
 					tint = row_tint,
 					collision_layer = LAYER_BRICK,
-					kind = Brick_Data{row = row, col = col, hp = 1, max_hp = 1},
+					kind = Brick_Data{row = row, col = col, hp = 1, max_hp = 1, points = points},
 				},
 			)
+			world.bricks_remaining += 1
 		}
 	}
 
@@ -500,7 +656,7 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 }
 
 // Handle game controls, apply Immediate config reloads at the pre-update boundary,
-// and advance the paddle and ball animation by tick.dt while play is active.
+// and advance paddle, ball sweeps, animation, and effects by tick.dt while active.
 update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) -> bool {
 	if !apply_presentation_config(state, host) {
 		return false
@@ -529,6 +685,12 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 		}
 	}
 
+	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Fog)) {
+		if state.fog.available {
+			state.fog.enabled = !state.fog.enabled
+		}
+	}
+
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
 		state.show_diagnostics = !state.show_diagnostics
 	}
@@ -536,26 +698,31 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reload_Assets)) {
 		framework.reload_assets_now(host)
 		framework.reload_configs_now(host)
+		if state.fog.available {
+			_ = framework.reload_shader_now(host, state.fog.shader)
+		}
 	}
 
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reset)) {
 		if !reset_world(state, host) {
 			return false
 		}
-		_ = framework.play_sound(host, state.audio.launch, .UI, 0.7)
+		_ = framework.play_sound(host, state.audio.launch, .UI, 0.55)
 		return true
 	}
 
 	world := state.world
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Pause)) {
-		state.paused = !state.paused
-		if state.paused {
-			framework.pause_all_sounds(host)
-		} else {
-			framework.resume_all_sounds(host)
-		}
-		for &e in framework.entity_dense_slice(&world.entities) {
-			e.previous_position = e.position
+		if world.play_state == .Ready || world.play_state == .Playing {
+			state.paused = !state.paused
+			if state.paused {
+				framework.pause_all_sounds(host)
+			} else {
+				framework.resume_all_sounds(host)
+			}
+			for &e in framework.entity_dense_slice(&world.entities) {
+				e.previous_position = e.position
+			}
 		}
 		return true
 	}
@@ -563,54 +730,70 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 		return true
 	}
 
-	if framework.action_pressed(tick.input, framework.Action_Id(Action.Launch)) {
-		_ = framework.play_sound(host, state.audio.brick_hit, .SFX, 0.85)
+	state.elapsed_time += tick.dt
+	world.collision_counters = {}
+
+	// Allow Space / Gamepad South to restart immediately from Won or Lost screens.
+	if world.play_state == .Won || world.play_state == .Lost {
+		step_effects(world, tick.dt)
+		framework.flush_entity_pool(&world.entities)
+		if framework.action_pressed(tick.input, framework.Action_Id(Action.Launch)) {
+			if !reset_world(state, host) {
+				return false
+			}
+			_ = framework.play_sound(host, state.audio.launch, .UI, 0.55)
+		}
+		framework.host_set_world_diagnostics(host, framework.entity_count(&world.entities), world.collision_counters)
+		return true
 	}
 
 	paddle_cfg, _, _ := framework.config_get(host, state.configs.paddle)
-	ball_cfg, _, _ := framework.config_get(host, state.configs.ball)
+	ball_cfg, ball_rev, _ := framework.config_get(host, state.configs.ball)
+	apply_ball_config_revision(world, ball_cfg, ball_rev)
 
-	paddle_x: f32 = GAME_WIDTH * 0.5
-	if paddle := framework.entity_get(&world.entities, world.paddle_id); paddle != nil {
-		paddle.previous_position = paddle.position
+	// Read unified keyboard/controller/pointer movement inputs.
+	right := framework.action_value(tick.input, framework.Action_Id(Action.Right))
+	left := framework.action_value(tick.input, framework.Action_Id(Action.Left))
+	move_axis := right - left
 
-		mouse_drag := framework.action_value(tick.input, framework.Action_Id(Action.Pointer)) > 0
-		if pointer_world, inside := framework.pointer_world_position(tick.input, world.camera); mouse_drag && inside {
-			paddle.position[0] = pointer_world[0]
-		} else {
-			right := framework.action_value(tick.input, framework.Action_Id(Action.Right))
-			left := framework.action_value(tick.input, framework.Action_Id(Action.Left))
-			paddle.position[0] += (right - left) * paddle_cfg.speed * tick.dt
-		}
+	mouse_drag := framework.action_value(tick.input, framework.Action_Id(Action.Pointer)) > 0
+	pointer_world, pointer_inside := framework.pointer_world_position(tick.input, world.camera)
+	has_pointer_target := mouse_drag && pointer_inside
 
-		half_w := paddle_cfg.width * 0.5
-		min_x := ARENA_MARGIN_X + WALL_THICKNESS + half_w
-		max_x := f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS - half_w
-		paddle.position[0] = clamp(paddle.position[0], min_x, max_x)
-		paddle.size[0] = paddle_cfg.width
-		paddle.tint = paddle_cfg.tint
-		if pdata, ok := &paddle.kind.(Paddle_Data); ok {
-			pdata.width = paddle_cfg.width
-		}
-		paddle_x = paddle.position[0]
+	step_paddle_with_sweep(
+		world,
+		host,
+		state.audio,
+		paddle_cfg,
+		ball_cfg,
+		move_axis,
+		has_pointer_target,
+		pointer_world[0],
+		tick.dt,
+	)
+
+	// Serve ball on Space, Gamepad South, or fresh left-click inside the arena while in .Ready.
+	click_launch := framework.action_pressed(tick.input, framework.Action_Id(Action.Pointer)) && pointer_inside
+	if world.play_state == .Ready && (framework.action_pressed(tick.input, framework.Action_Id(Action.Launch)) || click_launch) {
+		launch_ball(world, host, state.audio, ball_cfg)
 	}
 
+	step_ball_sweeps(world, host, state.audio, ball_cfg, tick.dt)
+
 	if ball := framework.entity_get(&world.entities, world.ball_id); ball != nil {
-		ball.previous_position = ball.position
-		ball.position = {paddle_x, PADDLE_Y - PADDLE_HEIGHT * 0.5 - BALL_RADIUS - 2}
-		ball.tint = ball_cfg.tint
 		if bdata, ok := &ball.kind.(Ball_Data); ok {
 			_ = framework.advance_animation(host, &bdata.anim, tick.dt)
 		}
 	}
 
+	step_effects(world, tick.dt)
 	framework.flush_entity_pool(&world.entities)
-	framework.host_set_world_diagnostics(host, framework.entity_count(&world.entities))
+	framework.host_set_world_diagnostics(host, framework.entity_count(&world.entities), world.collision_counters)
 	return true
 }
 
-// Draw the world pass (batched arena walls, bricks, paddle, and animated ball)
-// followed by a native-resolution screen/UI pass. Returns false on a draw error.
+// Draw the world pass (optional custom-material fog decoration + batched arena walls,
+// bricks, paddle, animated ball, and sparks) followed by the native-resolution UI pass.
 draw :: proc(
 	state: ^Game_State,
 	host: ^framework.Host,
@@ -619,6 +802,7 @@ draw :: proc(
 ) -> bool {
 	world := state.world
 	pres_cfg, _, _ := framework.config_get(host, state.configs.presentation)
+	eff_cfg, _, _ := framework.config_get(host, state.configs.effects)
 
 	white_region, ok_w := framework.atlas_region_sprite(host, state.atlas.white)
 	brick_region, ok_b := framework.atlas_region_sprite(host, state.atlas.brick)
@@ -631,6 +815,31 @@ draw :: proc(
 		return false
 	}
 
+	// Optional ambient fog decoration drawn behind arena entities via custom HLSL material.
+	if state.fog.available && state.fog.enabled && eff_cfg.fog_opacity > 0.001 {
+		fog_params := Fog_Params{
+			tint    = {eff_cfg.fog_tint[0], eff_cfg.fog_tint[1], eff_cfg.fog_tint[2], eff_cfg.fog_opacity * eff_cfg.fog_tint[3]},
+			motion  = {0.06, -0.025, state.elapsed_time, eff_cfg.distortion},
+			shaping = {2.4, 1.35, 1.4, 0},
+		}
+		if framework.set_material_params(host, state.fog.material, &fog_params) {
+			arena_inner_w := ARENA_INNER_RIGHT - ARENA_INNER_LEFT
+			fog_h := f32(140)
+			_ = framework.draw_sprite(
+				target,
+				{
+					region = framework.sprite_region(state.fog.surface_tex, {0, 0, 64, 64}, {0, 0}),
+					transform = {
+						position = {ARENA_INNER_LEFT, ARENA_BOTTOM - fog_h},
+						scale    = {arena_inner_w / 64.0, fog_h / 64.0},
+					},
+					tint     = framework.WHITE,
+					material = state.fog.material,
+				},
+			)
+		}
+	}
+
 	// Arena walls drawn via the atlas's 1x1 white region so they batch with all sprites.
 	arena_w := f32(GAME_WIDTH) - ARENA_MARGIN_X * 2
 	arena_h := ARENA_BOTTOM - ARENA_TOP
@@ -640,7 +849,7 @@ draw :: proc(
 		return false
 	}
 
-	// Draw all live, visible entities from the contiguous dense pool.
+	// Draw all live, visible entities from the contiguous dense pool (single atlas batch!).
 	dense := framework.entity_dense_slice(&world.entities)
 	for e, idx in dense {
 		if !framework.entity_dense_alive(&world.entities, idx) || .Visible not_in e.flags {
@@ -715,11 +924,11 @@ draw :: proc(
 
 	mode_label := "Canvas" if framework.host_render_mode(host) == .Canvas else "Direct"
 	scale_label := "Integer" if framework.host_integer_scale(host) else "Fit"
-	audio_label := "Audio" if framework.audio_device_available(host) else "Silent"
+	fog_label := "Fog:On" if (state.fog.available && state.fog.enabled) else "Fog:Off"
 	score_str := fmt.tprintf("SCORE %05d", world.score)
 	lives_str := fmt.tprintf("LIVES %d", world.lives)
-	status_str := fmt.tprintf("%s (%s) | %s | M:Mode I:Scale F3:Stats F5:Reload F11:FS", mode_label, scale_label, audio_label)
-	controls_str := "Move: Arrows/AD/Pad/Mouse | Space: SFX | P: Pause | R: Reset | Esc: Quit"
+	status_str := fmt.tprintf("%s (%s) | %s | F:Fog M:Mode I:Scale F3:Stats F5:Reload F11:FS", mode_label, scale_label, fog_label)
+	controls_str := "Move: Arrows/AD/Pad/Mouse | Space/Click: Launch | P: Pause | R: Reset | Esc: Quit"
 
 	if !framework.draw_line(target, {ARENA_MARGIN_X, 50}, {f32(GAME_WIDTH) - ARENA_MARGIN_X, 50}, accent) ||
 	   !framework.draw_text(target, state.ui_font, {ARENA_MARGIN_X, 8}, "BRICK BREAKER", {scale = 1.5, color = accent, shadow_color = shadow}) ||
@@ -730,16 +939,43 @@ draw :: proc(
 		return false
 	}
 
+	// State-specific HUD overlays (Ready, Paused/Suspended, Won, Lost).
 	if state.paused || frame.suspended {
+		card := framework.Rect{GAME_WIDTH * 0.5 - 120, GAME_HEIGHT * 0.5 - 26, 240, 56}
 		label := "PAUSED" if state.paused else "SUSPENDED"
-		if !framework.draw_text(
-			target,
-			state.ui_font,
-			{GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 - 10},
-			label,
-			{scale = 2.0, color = ink, align = .Center, shadow_color = shadow},
-		) {
+		if !framework.draw_solid_rect(target, card, {10, 15, 28, 220}) ||
+		   !framework.draw_rect_outline(target, card, accent) ||
+		   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 - 14}, label, {scale = 2.0, color = ink, align = .Center, shadow_color = shadow}) ||
+		   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 12}, "P: RESUME   R: RESTART   ESC: QUIT", {scale = 1.0, color = muted, align = .Center}) {
 			return false
+		}
+	} else {
+		switch world.play_state {
+		case .Ready:
+			if !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, 244}, "PRESS SPACE OR CLICK TO LAUNCH", {scale = 1.25, color = accent, align = .Center, shadow_color = shadow}) {
+				return false
+			}
+		case .Playing:
+		case .Won:
+			card := framework.Rect{GAME_WIDTH * 0.5 - 140, GAME_HEIGHT * 0.5 - 38, 280, 78}
+			final_str := fmt.tprintf("FINAL SCORE: %05d", world.score)
+			if !framework.draw_solid_rect(target, card, {10, 26, 24, 232}) ||
+			   !framework.draw_rect_outline(target, card, {52, 211, 153, 255}) ||
+			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 - 26}, "VICTORY!", {scale = 2.0, color = {52, 211, 153, 255}, align = .Center, shadow_color = shadow}) ||
+			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 2}, final_str, {scale = 1.25, color = ink, align = .Center, shadow_color = shadow}) ||
+			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 22}, "PRESS SPACE OR R TO PLAY AGAIN", {scale = 1.0, color = muted, align = .Center}) {
+				return false
+			}
+		case .Lost:
+			card := framework.Rect{GAME_WIDTH * 0.5 - 140, GAME_HEIGHT * 0.5 - 38, 280, 78}
+			final_str := fmt.tprintf("FINAL SCORE: %05d", world.score)
+			if !framework.draw_solid_rect(target, card, {34, 12, 18, 232}) ||
+			   !framework.draw_rect_outline(target, card, {248, 113, 113, 255}) ||
+			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 - 26}, "GAME OVER", {scale = 2.0, color = {248, 113, 113, 255}, align = .Center, shadow_color = shadow}) ||
+			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 2}, final_str, {scale = 1.25, color = ink, align = .Center, shadow_color = shadow}) ||
+			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 22}, "PRESS SPACE OR R TO RETRY", {scale = 1.0, color = muted, align = .Center}) {
+				return false
+			}
 		}
 	}
 
@@ -758,10 +994,11 @@ draw :: proc(
 	return true
 }
 
-// Release game-owned GPU atlases, fonts, audio, and world state before host shutdown.
+// Release game-owned GPU atlases, fog resources, fonts, audio, and world state before shutdown.
 shutdown :: proc(state: ^Game_State, host: ^framework.Host) {
 	framework.stop_all_sounds(host)
 	destroy_showcase_audio(host, &state.audio)
+	destroy_fog_decoration(host, &state.fog)
 
 	if framework.font_valid(host, state.ui_font) {
 		_ = framework.destroy_font(host, state.ui_font)
