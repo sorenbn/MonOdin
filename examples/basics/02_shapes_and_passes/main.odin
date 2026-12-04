@@ -47,23 +47,23 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	font := framework.host_default_font(host)
 
 	// 1. World pass: coordinates transformed by camera.
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
 	// Grid lines in world space.
 	for x := f32(64); x < VIEW_W; x += 64 {
-		_ = framework.draw_line(target, {x, 0}, {x, VIEW_H}, {34, 42, 58, 255})
+		_ = framework.draw_line(target, {x, 0}, {x, VIEW_H}, framework.SLATE_DARK)
 	}
 	for y := f32(64); y < VIEW_H; y += 64 {
-		_ = framework.draw_line(target, {0, y}, {VIEW_W, y}, {34, 42, 58, 255})
+		_ = framework.draw_line(target, {0, y}, {VIEW_W, y}, framework.SLATE_DARK)
 	}
 
 	// Animated shapes in world space.
 	bob := math.sin(state.time * 2.5) * 24
-	_ = framework.draw_solid_rect(target, {72, 130 + bob, 96, 64}, {97, 175, 239, 255})
+	_ = framework.draw_solid_rect(target, {72, 130 + bob, 96, 64}, framework.CORNFLOWER_BLUE)
 	_ = framework.draw_rect_outline(target, {72, 130 + bob, 96, 64}, framework.WHITE)
-	_ = framework.draw_line(target, {72, 130 + bob}, {168, 194 + bob}, {229, 192, 123, 255})
+	_ = framework.draw_line(target, {72, 130 + bob}, {168, 194 + bob}, framework.GOLD)
 
 	if !framework.end_world_pass(target) {
 		return false
@@ -74,9 +74,9 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 
-	_ = framework.draw_text(target, font, {16, 12}, "02 SHAPES & PASSES", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "Space: Toggle scissor clip box | Resize window to compare Logical vs Native passes | Esc: Quit", {color = {180, 192, 210, 255}})
-	_ = framework.draw_text(target, font, {72, 92}, "World Pass", {color = {152, 195, 121, 255}})
+	_ = framework.draw_text(target, font, {16, 12}, "02 SHAPES & PASSES", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "Space: Toggle scissor clip box | Resize window to compare Logical vs Native passes | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
+	_ = framework.draw_text(target, font, {72, 92}, "World Pass", {color = framework.EMERALD})
 	if !framework.end_screen_pass(target) {
 		return false
 	}
@@ -88,8 +88,8 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 
 	win := framework.host_window_pixels(host)
 	clip_box := framework.Rect{f32(win[0]) * 0.54, f32(win[1]) * 0.28, f32(win[0]) * 0.38, f32(win[1]) * 0.48}
-	_ = framework.draw_solid_rect(target, clip_box, {28, 34, 48, 220})
-	_ = framework.draw_rect_outline(target, clip_box, {224, 108, 117, 255} if state.clip_enabled else {152, 195, 121, 255})
+	_ = framework.draw_solid_rect(target, clip_box, framework.color_with_alpha(framework.SLATE_DARK, 220))
+	_ = framework.draw_rect_outline(target, clip_box, framework.CORAL if state.clip_enabled else framework.EMERALD)
 
 	if state.clip_enabled {
 		_ = framework.set_draw_clip_rect(target, clip_box)
@@ -97,7 +97,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	slide := math.sin(state.time * 1.8) * 90
 	for i in 0 ..< 5 {
 		ry := clip_box.y + 24 + f32(i) * 44
-		_ = framework.draw_solid_rect(target, {clip_box.x - 40 + slide, ry, clip_box.w + 80, 24}, {198, 120, 221, 200})
+		_ = framework.draw_solid_rect(target, {clip_box.x - 40 + slide, ry, clip_box.w + 80, 24}, framework.color_with_alpha(framework.MEDIUM_ORCHID, 200))
 		_ = framework.draw_text(target, font, {clip_box.x + 12 + slide, ry + 6}, fmt.tprintf("Clipped native bar #%d (clip=%v)", i + 1, state.clip_enabled), {scale = 1.5, color = framework.WHITE})
 	}
 	if state.clip_enabled {
@@ -105,7 +105,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 
 	badge := fmt.tprintf("Native Pixels: %dx%d", win[0], win[1])
-	_ = framework.draw_text(target, font, {f32(win[0]) - 16, f32(win[1]) - 24}, badge, {scale = 1.5, color = {229, 192, 123, 255}, align = .Right})
+	_ = framework.draw_text(target, font, {f32(win[0]) - 16, f32(win[1]) - 24}, badge, {scale = 1.5, color = framework.GOLD, align = .Right})
 
 	return framework.end_screen_pass(target)
 }

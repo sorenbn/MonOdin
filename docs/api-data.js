@@ -1322,47 +1322,11 @@
                                             "file":  "camera.odin"
                                         },
                                         {
-                                            "body":  "",
-                                            "name":  "Color",
-                                            "signature":  "Color :: [4]u8",
-                                            "doc":  "",
-                                            "line":  7,
-                                            "kind":  "const",
-                                            "file":  "texture.odin"
-                                        },
-                                        {
-                                            "body":  "",
-                                            "name":  "WHITE",
-                                            "signature":  "WHITE :: Color{255, 255, 255, 255}",
-                                            "doc":  "",
-                                            "line":  9,
-                                            "kind":  "const",
-                                            "file":  "texture.odin"
-                                        },
-                                        {
-                                            "body":  "",
-                                            "name":  "BLACK",
-                                            "signature":  "BLACK :: Color{0, 0, 0, 255}",
-                                            "doc":  "",
-                                            "line":  10,
-                                            "kind":  "const",
-                                            "file":  "texture.odin"
-                                        },
-                                        {
-                                            "body":  "",
-                                            "name":  "TRANSPARENT",
-                                            "signature":  "TRANSPARENT :: Color{0, 0, 0, 0}",
-                                            "doc":  "",
-                                            "line":  11,
-                                            "kind":  "const",
-                                            "file":  "texture.odin"
-                                        },
-                                        {
                                             "body":  "Texture_Handle :: struct {\n\tindex:      u32,\n\tgeneration: u32,\n}",
                                             "name":  "Texture_Handle",
                                             "signature":  "Texture_Handle :: struct {",
                                             "doc":  "Stable generational handle referencing a texture or render target owned by Host.\nA zero-valued Texture_Handle{} is always invalid.",
-                                            "line":  15,
+                                            "line":  9,
                                             "kind":  "struct",
                                             "file":  "texture.odin"
                                         },
@@ -1371,7 +1335,7 @@
                                             "name":  "Filter_Mode",
                                             "signature":  "Filter_Mode :: enum {",
                                             "doc":  "Application-level default sampling filter.",
-                                            "line":  21,
+                                            "line":  15,
                                             "kind":  "enum",
                                             "file":  "texture.odin"
                                         },
@@ -1380,7 +1344,7 @@
                                             "name":  "Texture_Filter",
                                             "signature":  "Texture_Filter :: enum {",
                                             "doc":  "Per-texture or per-draw sampling filter. Default inherits the host\u0027s Filter_Mode.",
-                                            "line":  27,
+                                            "line":  21,
                                             "kind":  "enum",
                                             "file":  "texture.odin"
                                         },
@@ -1389,7 +1353,7 @@
                                             "name":  "Blend_Mode",
                                             "signature":  "Blend_Mode :: enum {",
                                             "doc":  "Blending policy for textures and sprites.",
-                                            "line":  34,
+                                            "line":  28,
                                             "kind":  "enum",
                                             "file":  "texture.odin"
                                         },
@@ -1398,7 +1362,7 @@
                                             "name":  "Texture_Usage",
                                             "signature":  "Texture_Usage :: enum {",
                                             "doc":  "",
-                                            "line":  41,
+                                            "line":  35,
                                             "kind":  "enum",
                                             "file":  "texture.odin"
                                         },
@@ -1407,7 +1371,7 @@
                                             "name":  "Asset_Scope",
                                             "signature":  "Asset_Scope :: enum {",
                                             "doc":  "Ownership lifetime scope for GPU and file-backed assets.\nApplication assets survive world resets; World assets are freed by release_world_assets.",
-                                            "line":  48,
+                                            "line":  42,
                                             "kind":  "enum",
                                             "file":  "texture.odin"
                                         },
@@ -1416,7 +1380,7 @@
                                             "name":  "Texture_Info",
                                             "signature":  "Texture_Info :: struct {",
                                             "doc":  "",
-                                            "line":  53,
+                                            "line":  47,
                                             "kind":  "struct",
                                             "file":  "texture.odin"
                                         },
@@ -1425,7 +1389,7 @@
                                             "name":  "Texture_Slot",
                                             "signature":  "Texture_Slot :: struct {",
                                             "doc":  "",
-                                            "line":  62,
+                                            "line":  56,
                                             "kind":  "struct",
                                             "file":  "texture.odin"
                                         },
@@ -1434,7 +1398,7 @@
                                             "name":  "Texture_Store",
                                             "signature":  "Texture_Store :: struct {",
                                             "doc":  "",
-                                            "line":  77,
+                                            "line":  71,
                                             "kind":  "struct",
                                             "file":  "texture.odin"
                                         },
@@ -1443,7 +1407,7 @@
                                             "name":  "texture_handle_valid",
                                             "signature":  "texture_handle_valid :: proc(handle: Texture_Handle) -\u003e bool",
                                             "doc":  "Return whether handle carries a non-zero generation (does not check live store membership).",
-                                            "line":  86,
+                                            "line":  80,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1452,7 +1416,7 @@
                                             "name":  "resolve_sdl_scale_mode",
                                             "signature":  "resolve_sdl_scale_mode :: proc(filter: Texture_Filter, default_filter: Filter_Mode) -\u003e sdl.ScaleMode",
                                             "doc":  "Map filter (resolved against default_filter when .Default) to SDL\u0027s ScaleMode.",
-                                            "line":  91,
+                                            "line":  85,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1461,7 +1425,7 @@
                                             "name":  "resolve_sdl_blend_mode",
                                             "signature":  "resolve_sdl_blend_mode :: proc(blend: Blend_Mode) -\u003e sdl.BlendMode",
                                             "doc":  "Map a framework Blend_Mode to SDL\u0027s BlendMode bitset.",
-                                            "line":  105,
+                                            "line":  99,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1470,7 +1434,7 @@
                                             "name":  "texture_store_init",
                                             "signature":  "texture_store_init :: proc(\n\tstore: ^Texture_Store,\n\trenderer: ^sdl.Renderer,\n\tdefault_filter: Filter_Mode,\n\tallocator: mem.Allocator,\n) -\u003e bool",
                                             "doc":  "Initialize store using renderer and default_filter, allocating slot tables with\nallocator and creating the built-in 1x1 white texture. Returns false on failure.",
-                                            "line":  122,
+                                            "line":  116,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1479,7 +1443,7 @@
                                             "name":  "texture_store_destroy",
                                             "signature":  "texture_store_destroy :: proc(store: ^Texture_Store)",
                                             "doc":  "Release all SDL textures and backing arrays owned by store.\nIn debug builds, logs a diagnostic if user-created textures were left undestroyed.",
-                                            "line":  146,
+                                            "line":  140,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1488,7 +1452,7 @@
                                             "name":  "texture_store_resolve",
                                             "signature":  "texture_store_resolve :: proc(store: ^Texture_Store, handle: Texture_Handle) -\u003e ^Texture_Slot",
                                             "doc":  "Resolve handle to a live Texture_Slot in store, returning nil if stale or invalid.",
-                                            "line":  173,
+                                            "line":  167,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1497,7 +1461,7 @@
                                             "name":  "texture_store_insert",
                                             "signature":  "texture_store_insert :: proc(\n\tstore: ^Texture_Store,\n\tsdl_texture: ^sdl.Texture,\n\twidth, height: i32,\n\tfilter: Texture_Filter,\n\tblend: Blend_Mode,\n\tscale_mode: sdl.ScaleMode,\n\tblend_mode: sdl.BlendMode,\n\tusage: Texture_Usage,\n\tscope: Asset_Scope,\n) -\u003e (\n\tTexture_Handle,\n\tbool,\n)",
                                             "doc":  "Allocate or reuse a slot in store and populate it with an SDL texture.",
-                                            "line":  187,
+                                            "line":  181,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1506,7 +1470,7 @@
                                             "name":  "texture_store_create_rgba",
                                             "signature":  "texture_store_create_rgba :: proc(\n\tstore: ^Texture_Store,\n\twidth, height: i32,\n\tpixels: []Color,\n\tfilter: Texture_Filter,\n\tblend: Blend_Mode,\n\tscope: Asset_Scope,\n) -\u003e (\n\tTexture_Handle,\n\tbool,\n)",
                                             "doc":  "Create a static RGBA32 texture in store from pixels (length \u003e= width * height).",
-                                            "line":  250,
+                                            "line":  244,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1515,7 +1479,7 @@
                                             "name":  "create_texture_rgba",
                                             "signature":  "create_texture_rgba :: proc(\n\thost: ^Host,\n\twidth, height: i32,\n\tpixels: []Color,\n\tfilter: Texture_Filter = .Default,\n\tblend: Blend_Mode = .Alpha,\n\tscope: Asset_Scope = .Application,\n) -\u003e (\n\tTexture_Handle,\n\tbool,\n)",
                                             "doc":  "Create a static RGBA32 GPU texture on host from pixels (row-major, 4 bytes per pixel).\nfilter defaults to the host\u0027s default_filter; blend defaults to standard alpha blending.\nThe caller owns the returned handle and should release it with destroy_texture (or\nrelease_world_assets when scope == .World).",
-                                            "line":  318,
+                                            "line":  312,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1524,7 +1488,7 @@
                                             "name":  "create_render_target",
                                             "signature":  "create_render_target :: proc(\n\thost: ^Host,\n\twidth, height: i32,\n\tfilter: Texture_Filter = .Default,\n\tblend: Blend_Mode = .Premultiplied_Alpha,\n\tscope: Asset_Scope = .Application,\n) -\u003e (\n\tTexture_Handle,\n\tbool,\n)",
                                             "doc":  "Create an offscreen render-target texture on host with dimensions width x height.\nblend defaults to .Premultiplied_Alpha so transparent offscreen targets composite\nover the scene without double-alpha darkening halos. Release with destroy_texture\n(or release_world_assets when scope == .World).",
-                                            "line":  336,
+                                            "line":  330,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1533,7 +1497,7 @@
                                             "name":  "resize_render_target",
                                             "signature":  "resize_render_target :: proc(host: ^Host, handle: Texture_Handle, width, height: i32) -\u003e bool",
                                             "doc":  "Resize an existing render target while preserving its Texture_Handle and incrementing\nits revision. Fails if handle is invalid, not a render target, currently bound in a\ndraw pass, or if dimensions are non-positive.",
-                                            "line":  390,
+                                            "line":  384,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1542,7 +1506,7 @@
                                             "name":  "destroy_texture",
                                             "signature":  "destroy_texture :: proc(host: ^Host, handle: Texture_Handle) -\u003e bool",
                                             "doc":  "Destroy a user-owned texture or render target and invalidate its handle.\nFails if handle is stale, refers to the host\u0027s built-in white texture, or is\ncurrently bound as an active render target.",
-                                            "line":  437,
+                                            "line":  431,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1551,7 +1515,7 @@
                                             "name":  "texture_store_replace_live",
                                             "signature":  "texture_store_replace_live :: proc(\n\thost: ^Host,\n\thandle: Texture_Handle,\n\treplacement_tex: ^sdl.Texture,\n\twidth, height: i32,\n\tfilter: Texture_Filter,\n\tblend: Blend_Mode,\n) -\u003e bool",
                                             "doc":  "Atomically replace a live texture slot\u0027s SDL_Texture in place (preserving its\nTexture_Handle and incrementing revision) and refresh any dependent materials.\nCaller transfers ownership of replacement_tex on success; on failure, replacement_tex\nis NOT destroyed so the caller can clean it up cleanly.",
-                                            "line":  482,
+                                            "line":  476,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1560,7 +1524,7 @@
                                             "name":  "texture_info",
                                             "signature":  "texture_info :: proc(host: ^Host, handle: Texture_Handle) -\u003e (Texture_Info, bool)",
                                             "doc":  "Return metadata (dimensions, filter, blend, usage, scope, revision) for a live texture handle.\nThe second return value is false if handle is invalid or destroyed.",
-                                            "line":  541,
+                                            "line":  535,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1569,7 +1533,7 @@
                                             "name":  "set_texture_filter",
                                             "signature":  "set_texture_filter :: proc(host: ^Host, handle: Texture_Handle, filter: Texture_Filter) -\u003e bool",
                                             "doc":  "Update the default sampling filter stored on handle (.Default, .Nearest, or .Linear).\nReturns false if handle is invalid or SDL fails to apply the mode.",
-                                            "line":  560,
+                                            "line":  554,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1578,7 +1542,7 @@
                                             "name":  "set_texture_blend",
                                             "signature":  "set_texture_blend :: proc(host: ^Host, handle: Texture_Handle, blend: Blend_Mode) -\u003e bool",
                                             "doc":  "Update the default blending policy stored on handle.\nReturns false if handle is invalid or SDL fails to apply the mode.",
-                                            "line":  581,
+                                            "line":  575,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1587,7 +1551,7 @@
                                             "name":  "set_default_texture_filter",
                                             "signature":  "set_default_texture_filter :: proc(host: ^Host, filter: Filter_Mode) -\u003e bool",
                                             "doc":  "Update host\u0027s application-wide default texture filter and reapply it to every\nlive texture configured with .Default, as well as the logical canvas if applicable.\nReturns false if SDL fails to update a texture\u0027s scale mode.",
-                                            "line":  602,
+                                            "line":  596,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1596,7 +1560,7 @@
                                             "name":  "host_white_texture",
                                             "signature":  "host_white_texture :: proc(host: ^Host) -\u003e Texture_Handle",
                                             "doc":  "Return the handle of the host\u0027s built-in 1x1 opaque white texture.",
-                                            "line":  626,
+                                            "line":  620,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1605,7 +1569,7 @@
                                             "name":  "host_white_region",
                                             "signature":  "host_white_region :: proc(host: ^Host) -\u003e Sprite_Region",
                                             "doc":  "Return a 1x1 white Sprite_Region backed by the host\u0027s built-in white texture.\nPass a 1x1 white region inside your own sprite atlas to draw_solid_rect instead\nwhen solid quads should merge into the same GPU batch as adjacent atlas sprites.",
-                                            "line":  633,
+                                            "line":  627,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         }
@@ -6003,6 +5967,1690 @@
                         "symbols":  [
                                         {
                                             "body":  "",
+                                            "name":  "Color",
+                                            "signature":  "Color :: [4]u8",
+                                            "doc":  "8-bit per channel RGBA color ({r, g, b, a}, each in 0..255).",
+                                            "line":  6,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_rgb",
+                                            "signature":  "color_rgb :: #force_inline proc \"contextless\" (r, g, b: u8) -\u003e Color",
+                                            "doc":  "Construct an opaque Color from 8-bit red, green, and blue channels (alpha = 255).",
+                                            "line":  9,
+                                            "kind":  "proc",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_rgba",
+                                            "signature":  "color_rgba :: #force_inline proc \"contextless\" (r, g, b, a: u8) -\u003e Color",
+                                            "doc":  "Construct a Color from 8-bit red, green, blue, and alpha channels.",
+                                            "line":  14,
+                                            "kind":  "proc",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_hex",
+                                            "signature":  "color_hex :: #force_inline proc \"contextless\" (rgb: u32, alpha: u8 = 255) -\u003e Color",
+                                            "doc":  "Construct a Color from a packed 24-bit 0xRRGGBB integer plus optional alpha (defaults to 255).",
+                                            "line":  19,
+                                            "kind":  "proc",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_hex_rgba",
+                                            "signature":  "color_hex_rgba :: #force_inline proc \"contextless\" (rgba: u32) -\u003e Color",
+                                            "doc":  "Construct a Color from a packed 32-bit 0xRRGGBBAA integer.",
+                                            "line":  29,
+                                            "kind":  "proc",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_from_f32",
+                                            "signature":  "color_from_f32 :: #force_inline proc \"contextless\" (r, g, b: f32, a: f32 = 1.0) -\u003e Color",
+                                            "doc":  "Construct a Color from normalized floating-point channels in [0..1] (clamped).",
+                                            "line":  39,
+                                            "kind":  "proc",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_to_f32",
+                                            "signature":  "color_to_f32 :: #force_inline proc \"contextless\" (c: Color) -\u003e [4]f32",
+                                            "doc":  "Convert an 8-bit RGBA Color to normalized [0..1] floats (useful for HLSL shader uniforms).",
+                                            "line":  49,
+                                            "kind":  "proc",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_lighten",
+                                            "signature":  "color_lighten :: #force_inline proc \"contextless\" (c: Color, amount: f32) -\u003e Color",
+                                            "doc":  "Lighten c toward WHITE by amount in [0..1] while preserving its alpha channel.",
+                                            "line":  55,
+                                            "kind":  "proc",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_darken",
+                                            "signature":  "color_darken :: #force_inline proc \"contextless\" (c: Color, amount: f32) -\u003e Color",
+                                            "doc":  "Darken c toward BLACK by amount in [0..1] while preserving its alpha channel.",
+                                            "line":  62,
+                                            "kind":  "proc",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "TRANSPARENT",
+                                            "signature":  "TRANSPARENT :: Color{0, 0, 0, 0}",
+                                            "doc":  "",
+                                            "line":  72,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "BLACK",
+                                            "signature":  "BLACK       :: Color{0, 0, 0, 255}",
+                                            "doc":  "",
+                                            "line":  73,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "WHITE",
+                                            "signature":  "WHITE       :: Color{255, 255, 255, 255}",
+                                            "doc":  "",
+                                            "line":  74,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ALICE_BLUE",
+                                            "signature":  "ALICE_BLUE              :: Color{240, 248, 255, 255}",
+                                            "doc":  "Standard XNA / MonoGame / CSS3 / X11 named colors (alphabetical).",
+                                            "line":  77,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ANTIQUE_WHITE",
+                                            "signature":  "ANTIQUE_WHITE           :: Color{250, 235, 215, 255}",
+                                            "doc":  "",
+                                            "line":  78,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "AQUA",
+                                            "signature":  "AQUA                    :: Color{0, 255, 255, 255}",
+                                            "doc":  "",
+                                            "line":  79,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "AQUAMARINE",
+                                            "signature":  "AQUAMARINE              :: Color{127, 255, 212, 255}",
+                                            "doc":  "",
+                                            "line":  80,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "AZURE",
+                                            "signature":  "AZURE                   :: Color{240, 255, 255, 255}",
+                                            "doc":  "",
+                                            "line":  81,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "BEIGE",
+                                            "signature":  "BEIGE                   :: Color{245, 245, 220, 255}",
+                                            "doc":  "",
+                                            "line":  82,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "BISQUE",
+                                            "signature":  "BISQUE                  :: Color{255, 228, 196, 255}",
+                                            "doc":  "",
+                                            "line":  83,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "BLANCHED_ALMOND",
+                                            "signature":  "BLANCHED_ALMOND         :: Color{255, 235, 205, 255}",
+                                            "doc":  "",
+                                            "line":  84,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "BLUE",
+                                            "signature":  "BLUE                    :: Color{0, 0, 255, 255}",
+                                            "doc":  "",
+                                            "line":  85,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "BLUE_VIOLET",
+                                            "signature":  "BLUE_VIOLET             :: Color{138, 43, 226, 255}",
+                                            "doc":  "",
+                                            "line":  86,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "BROWN",
+                                            "signature":  "BROWN                   :: Color{165, 42, 42, 255}",
+                                            "doc":  "",
+                                            "line":  87,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "BURLY_WOOD",
+                                            "signature":  "BURLY_WOOD              :: Color{222, 184, 135, 255}",
+                                            "doc":  "",
+                                            "line":  88,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CADET_BLUE",
+                                            "signature":  "CADET_BLUE              :: Color{95, 158, 160, 255}",
+                                            "doc":  "",
+                                            "line":  89,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CHARTREUSE",
+                                            "signature":  "CHARTREUSE              :: Color{127, 255, 0, 255}",
+                                            "doc":  "",
+                                            "line":  90,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CHOCOLATE",
+                                            "signature":  "CHOCOLATE               :: Color{210, 105, 30, 255}",
+                                            "doc":  "",
+                                            "line":  91,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CORAL",
+                                            "signature":  "CORAL                   :: Color{255, 127, 80, 255}",
+                                            "doc":  "",
+                                            "line":  92,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CORNFLOWER_BLUE",
+                                            "signature":  "CORNFLOWER_BLUE         :: Color{100, 149, 237, 255}",
+                                            "doc":  "",
+                                            "line":  93,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CORNSILK",
+                                            "signature":  "CORNSILK                :: Color{255, 248, 220, 255}",
+                                            "doc":  "",
+                                            "line":  94,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CRIMSON",
+                                            "signature":  "CRIMSON                 :: Color{220, 20, 60, 255}",
+                                            "doc":  "",
+                                            "line":  95,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CYAN",
+                                            "signature":  "CYAN                    :: Color{0, 255, 255, 255}",
+                                            "doc":  "",
+                                            "line":  96,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_BLUE",
+                                            "signature":  "DARK_BLUE               :: Color{0, 0, 139, 255}",
+                                            "doc":  "",
+                                            "line":  97,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_CYAN",
+                                            "signature":  "DARK_CYAN               :: Color{0, 139, 139, 255}",
+                                            "doc":  "",
+                                            "line":  98,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_GOLDENROD",
+                                            "signature":  "DARK_GOLDENROD          :: Color{184, 134, 11, 255}",
+                                            "doc":  "",
+                                            "line":  99,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_GRAY",
+                                            "signature":  "DARK_GRAY               :: Color{169, 169, 169, 255}",
+                                            "doc":  "",
+                                            "line":  100,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_GREY",
+                                            "signature":  "DARK_GREY               :: DARK_GRAY",
+                                            "doc":  "",
+                                            "line":  101,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_GREEN",
+                                            "signature":  "DARK_GREEN              :: Color{0, 100, 0, 255}",
+                                            "doc":  "",
+                                            "line":  102,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_KHAKI",
+                                            "signature":  "DARK_KHAKI              :: Color{189, 183, 107, 255}",
+                                            "doc":  "",
+                                            "line":  103,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_MAGENTA",
+                                            "signature":  "DARK_MAGENTA            :: Color{139, 0, 139, 255}",
+                                            "doc":  "",
+                                            "line":  104,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_OLIVE_GREEN",
+                                            "signature":  "DARK_OLIVE_GREEN        :: Color{85, 107, 47, 255}",
+                                            "doc":  "",
+                                            "line":  105,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_ORANGE",
+                                            "signature":  "DARK_ORANGE             :: Color{255, 140, 0, 255}",
+                                            "doc":  "",
+                                            "line":  106,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_ORCHID",
+                                            "signature":  "DARK_ORCHID             :: Color{153, 50, 204, 255}",
+                                            "doc":  "",
+                                            "line":  107,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_RED",
+                                            "signature":  "DARK_RED                :: Color{139, 0, 0, 255}",
+                                            "doc":  "",
+                                            "line":  108,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_SALMON",
+                                            "signature":  "DARK_SALMON             :: Color{233, 150, 122, 255}",
+                                            "doc":  "",
+                                            "line":  109,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_SEA_GREEN",
+                                            "signature":  "DARK_SEA_GREEN          :: Color{143, 188, 143, 255}",
+                                            "doc":  "",
+                                            "line":  110,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_SLATE_BLUE",
+                                            "signature":  "DARK_SLATE_BLUE         :: Color{72, 61, 139, 255}",
+                                            "doc":  "",
+                                            "line":  111,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_SLATE_GRAY",
+                                            "signature":  "DARK_SLATE_GRAY         :: Color{47, 79, 79, 255}",
+                                            "doc":  "",
+                                            "line":  112,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_SLATE_GREY",
+                                            "signature":  "DARK_SLATE_GREY         :: DARK_SLATE_GRAY",
+                                            "doc":  "",
+                                            "line":  113,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_TURQUOISE",
+                                            "signature":  "DARK_TURQUOISE          :: Color{0, 206, 209, 255}",
+                                            "doc":  "",
+                                            "line":  114,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DARK_VIOLET",
+                                            "signature":  "DARK_VIOLET             :: Color{148, 0, 211, 255}",
+                                            "doc":  "",
+                                            "line":  115,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DEEP_PINK",
+                                            "signature":  "DEEP_PINK               :: Color{255, 20, 147, 255}",
+                                            "doc":  "",
+                                            "line":  116,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DEEP_SKY_BLUE",
+                                            "signature":  "DEEP_SKY_BLUE           :: Color{0, 191, 255, 255}",
+                                            "doc":  "",
+                                            "line":  117,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DIM_GRAY",
+                                            "signature":  "DIM_GRAY                :: Color{105, 105, 105, 255}",
+                                            "doc":  "",
+                                            "line":  118,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DIM_GREY",
+                                            "signature":  "DIM_GREY                :: DIM_GRAY",
+                                            "doc":  "",
+                                            "line":  119,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DODGER_BLUE",
+                                            "signature":  "DODGER_BLUE             :: Color{30, 144, 255, 255}",
+                                            "doc":  "",
+                                            "line":  120,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "FIREBRICK",
+                                            "signature":  "FIREBRICK               :: Color{178, 34, 34, 255}",
+                                            "doc":  "",
+                                            "line":  121,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "FLORAL_WHITE",
+                                            "signature":  "FLORAL_WHITE            :: Color{255, 250, 240, 255}",
+                                            "doc":  "",
+                                            "line":  122,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "FOREST_GREEN",
+                                            "signature":  "FOREST_GREEN            :: Color{34, 139, 34, 255}",
+                                            "doc":  "",
+                                            "line":  123,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "FUCHSIA",
+                                            "signature":  "FUCHSIA                 :: Color{255, 0, 255, 255}",
+                                            "doc":  "",
+                                            "line":  124,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "GAINSBORO",
+                                            "signature":  "GAINSBORO               :: Color{220, 220, 220, 255}",
+                                            "doc":  "",
+                                            "line":  125,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "GHOST_WHITE",
+                                            "signature":  "GHOST_WHITE             :: Color{248, 248, 255, 255}",
+                                            "doc":  "",
+                                            "line":  126,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "GOLD",
+                                            "signature":  "GOLD                    :: Color{255, 215, 0, 255}",
+                                            "doc":  "",
+                                            "line":  127,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "GOLDENROD",
+                                            "signature":  "GOLDENROD               :: Color{218, 165, 32, 255}",
+                                            "doc":  "",
+                                            "line":  128,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "GRAY",
+                                            "signature":  "GRAY                    :: Color{128, 128, 128, 255}",
+                                            "doc":  "",
+                                            "line":  129,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "GREY",
+                                            "signature":  "GREY                    :: GRAY",
+                                            "doc":  "",
+                                            "line":  130,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "GREEN",
+                                            "signature":  "GREEN                   :: Color{0, 128, 0, 255}",
+                                            "doc":  "",
+                                            "line":  131,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "GREEN_YELLOW",
+                                            "signature":  "GREEN_YELLOW            :: Color{173, 255, 47, 255}",
+                                            "doc":  "",
+                                            "line":  132,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "HONEYDEW",
+                                            "signature":  "HONEYDEW                :: Color{240, 255, 240, 255}",
+                                            "doc":  "",
+                                            "line":  133,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "HOT_PINK",
+                                            "signature":  "HOT_PINK                :: Color{255, 105, 180, 255}",
+                                            "doc":  "",
+                                            "line":  134,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "INDIAN_RED",
+                                            "signature":  "INDIAN_RED              :: Color{205, 92, 92, 255}",
+                                            "doc":  "",
+                                            "line":  135,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "INDIGO",
+                                            "signature":  "INDIGO                  :: Color{75, 0, 130, 255}",
+                                            "doc":  "",
+                                            "line":  136,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "IVORY",
+                                            "signature":  "IVORY                   :: Color{255, 255, 240, 255}",
+                                            "doc":  "",
+                                            "line":  137,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "KHAKI",
+                                            "signature":  "KHAKI                   :: Color{240, 230, 140, 255}",
+                                            "doc":  "",
+                                            "line":  138,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LAVENDER",
+                                            "signature":  "LAVENDER                :: Color{230, 230, 250, 255}",
+                                            "doc":  "",
+                                            "line":  139,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LAVENDER_BLUSH",
+                                            "signature":  "LAVENDER_BLUSH          :: Color{255, 240, 245, 255}",
+                                            "doc":  "",
+                                            "line":  140,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LAWN_GREEN",
+                                            "signature":  "LAWN_GREEN              :: Color{124, 252, 0, 255}",
+                                            "doc":  "",
+                                            "line":  141,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LEMON_CHIFFON",
+                                            "signature":  "LEMON_CHIFFON           :: Color{255, 250, 205, 255}",
+                                            "doc":  "",
+                                            "line":  142,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_BLUE",
+                                            "signature":  "LIGHT_BLUE              :: Color{173, 216, 230, 255}",
+                                            "doc":  "",
+                                            "line":  143,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_CORAL",
+                                            "signature":  "LIGHT_CORAL             :: Color{240, 128, 128, 255}",
+                                            "doc":  "",
+                                            "line":  144,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_CYAN",
+                                            "signature":  "LIGHT_CYAN              :: Color{224, 255, 255, 255}",
+                                            "doc":  "",
+                                            "line":  145,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_GOLDENROD_YELLOW",
+                                            "signature":  "LIGHT_GOLDENROD_YELLOW  :: Color{250, 250, 210, 255}",
+                                            "doc":  "",
+                                            "line":  146,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_GRAY",
+                                            "signature":  "LIGHT_GRAY              :: Color{211, 211, 211, 255}",
+                                            "doc":  "",
+                                            "line":  147,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_GREY",
+                                            "signature":  "LIGHT_GREY              :: LIGHT_GRAY",
+                                            "doc":  "",
+                                            "line":  148,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_GREEN",
+                                            "signature":  "LIGHT_GREEN             :: Color{144, 238, 144, 255}",
+                                            "doc":  "",
+                                            "line":  149,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_PINK",
+                                            "signature":  "LIGHT_PINK              :: Color{255, 182, 193, 255}",
+                                            "doc":  "",
+                                            "line":  150,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_SALMON",
+                                            "signature":  "LIGHT_SALMON            :: Color{255, 160, 122, 255}",
+                                            "doc":  "",
+                                            "line":  151,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_SEA_GREEN",
+                                            "signature":  "LIGHT_SEA_GREEN         :: Color{32, 178, 170, 255}",
+                                            "doc":  "",
+                                            "line":  152,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_SKY_BLUE",
+                                            "signature":  "LIGHT_SKY_BLUE          :: Color{135, 206, 250, 255}",
+                                            "doc":  "",
+                                            "line":  153,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_SLATE_GRAY",
+                                            "signature":  "LIGHT_SLATE_GRAY        :: Color{119, 136, 153, 255}",
+                                            "doc":  "",
+                                            "line":  154,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_SLATE_GREY",
+                                            "signature":  "LIGHT_SLATE_GREY        :: LIGHT_SLATE_GRAY",
+                                            "doc":  "",
+                                            "line":  155,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_STEEL_BLUE",
+                                            "signature":  "LIGHT_STEEL_BLUE        :: Color{176, 196, 222, 255}",
+                                            "doc":  "",
+                                            "line":  156,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIGHT_YELLOW",
+                                            "signature":  "LIGHT_YELLOW            :: Color{255, 255, 224, 255}",
+                                            "doc":  "",
+                                            "line":  157,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIME",
+                                            "signature":  "LIME                    :: Color{0, 255, 0, 255}",
+                                            "doc":  "",
+                                            "line":  158,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LIME_GREEN",
+                                            "signature":  "LIME_GREEN              :: Color{50, 205, 50, 255}",
+                                            "doc":  "",
+                                            "line":  159,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LINEN",
+                                            "signature":  "LINEN                   :: Color{250, 240, 230, 255}",
+                                            "doc":  "",
+                                            "line":  160,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MAGENTA",
+                                            "signature":  "MAGENTA                 :: Color{255, 0, 255, 255}",
+                                            "doc":  "",
+                                            "line":  161,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MAROON",
+                                            "signature":  "MAROON                  :: Color{128, 0, 0, 255}",
+                                            "doc":  "",
+                                            "line":  162,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MEDIUM_AQUAMARINE",
+                                            "signature":  "MEDIUM_AQUAMARINE       :: Color{102, 205, 170, 255}",
+                                            "doc":  "",
+                                            "line":  163,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MEDIUM_BLUE",
+                                            "signature":  "MEDIUM_BLUE             :: Color{0, 0, 205, 255}",
+                                            "doc":  "",
+                                            "line":  164,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MEDIUM_ORCHID",
+                                            "signature":  "MEDIUM_ORCHID           :: Color{186, 85, 211, 255}",
+                                            "doc":  "",
+                                            "line":  165,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MEDIUM_PURPLE",
+                                            "signature":  "MEDIUM_PURPLE           :: Color{147, 112, 219, 255}",
+                                            "doc":  "",
+                                            "line":  166,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MEDIUM_SEA_GREEN",
+                                            "signature":  "MEDIUM_SEA_GREEN        :: Color{60, 179, 113, 255}",
+                                            "doc":  "",
+                                            "line":  167,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MEDIUM_SLATE_BLUE",
+                                            "signature":  "MEDIUM_SLATE_BLUE       :: Color{123, 104, 238, 255}",
+                                            "doc":  "",
+                                            "line":  168,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MEDIUM_SPRING_GREEN",
+                                            "signature":  "MEDIUM_SPRING_GREEN     :: Color{0, 250, 154, 255}",
+                                            "doc":  "",
+                                            "line":  169,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MEDIUM_TURQUOISE",
+                                            "signature":  "MEDIUM_TURQUOISE        :: Color{72, 209, 204, 255}",
+                                            "doc":  "",
+                                            "line":  170,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MEDIUM_VIOLET_RED",
+                                            "signature":  "MEDIUM_VIOLET_RED       :: Color{199, 21, 133, 255}",
+                                            "doc":  "",
+                                            "line":  171,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MIDNIGHT_BLUE",
+                                            "signature":  "MIDNIGHT_BLUE           :: Color{25, 25, 112, 255}",
+                                            "doc":  "",
+                                            "line":  172,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MINT_CREAM",
+                                            "signature":  "MINT_CREAM              :: Color{245, 255, 250, 255}",
+                                            "doc":  "",
+                                            "line":  173,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MISTY_ROSE",
+                                            "signature":  "MISTY_ROSE              :: Color{255, 228, 225, 255}",
+                                            "doc":  "",
+                                            "line":  174,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MOCCASIN",
+                                            "signature":  "MOCCASIN                :: Color{255, 228, 181, 255}",
+                                            "doc":  "",
+                                            "line":  175,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "NAVAJO_WHITE",
+                                            "signature":  "NAVAJO_WHITE            :: Color{255, 222, 173, 255}",
+                                            "doc":  "",
+                                            "line":  176,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "NAVY",
+                                            "signature":  "NAVY                    :: Color{0, 0, 128, 255}",
+                                            "doc":  "",
+                                            "line":  177,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "OLD_LACE",
+                                            "signature":  "OLD_LACE                :: Color{253, 245, 230, 255}",
+                                            "doc":  "",
+                                            "line":  178,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "OLIVE",
+                                            "signature":  "OLIVE                   :: Color{128, 128, 0, 255}",
+                                            "doc":  "",
+                                            "line":  179,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "OLIVE_DRAB",
+                                            "signature":  "OLIVE_DRAB              :: Color{107, 142, 35, 255}",
+                                            "doc":  "",
+                                            "line":  180,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ORANGE",
+                                            "signature":  "ORANGE                  :: Color{255, 165, 0, 255}",
+                                            "doc":  "",
+                                            "line":  181,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ORANGE_RED",
+                                            "signature":  "ORANGE_RED              :: Color{255, 69, 0, 255}",
+                                            "doc":  "",
+                                            "line":  182,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ORCHID",
+                                            "signature":  "ORCHID                  :: Color{218, 112, 214, 255}",
+                                            "doc":  "",
+                                            "line":  183,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PALE_GOLDENROD",
+                                            "signature":  "PALE_GOLDENROD          :: Color{238, 232, 170, 255}",
+                                            "doc":  "",
+                                            "line":  184,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PALE_GREEN",
+                                            "signature":  "PALE_GREEN              :: Color{152, 251, 152, 255}",
+                                            "doc":  "",
+                                            "line":  185,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PALE_TURQUOISE",
+                                            "signature":  "PALE_TURQUOISE          :: Color{175, 238, 238, 255}",
+                                            "doc":  "",
+                                            "line":  186,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PALE_VIOLET_RED",
+                                            "signature":  "PALE_VIOLET_RED         :: Color{219, 112, 147, 255}",
+                                            "doc":  "",
+                                            "line":  187,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PAPAYA_WHIP",
+                                            "signature":  "PAPAYA_WHIP             :: Color{255, 239, 213, 255}",
+                                            "doc":  "",
+                                            "line":  188,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PEACH_PUFF",
+                                            "signature":  "PEACH_PUFF              :: Color{255, 218, 185, 255}",
+                                            "doc":  "",
+                                            "line":  189,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PERU",
+                                            "signature":  "PERU                    :: Color{205, 133, 63, 255}",
+                                            "doc":  "",
+                                            "line":  190,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PINK",
+                                            "signature":  "PINK                    :: Color{255, 192, 203, 255}",
+                                            "doc":  "",
+                                            "line":  191,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PLUM",
+                                            "signature":  "PLUM                    :: Color{221, 160, 221, 255}",
+                                            "doc":  "",
+                                            "line":  192,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "POWDER_BLUE",
+                                            "signature":  "POWDER_BLUE             :: Color{176, 224, 230, 255}",
+                                            "doc":  "",
+                                            "line":  193,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PURPLE",
+                                            "signature":  "PURPLE                  :: Color{128, 0, 128, 255}",
+                                            "doc":  "",
+                                            "line":  194,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "REBECCA_PURPLE",
+                                            "signature":  "REBECCA_PURPLE          :: Color{102, 51, 153, 255}",
+                                            "doc":  "",
+                                            "line":  195,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "RED",
+                                            "signature":  "RED                     :: Color{255, 0, 0, 255}",
+                                            "doc":  "",
+                                            "line":  196,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ROSY_BROWN",
+                                            "signature":  "ROSY_BROWN              :: Color{188, 143, 143, 255}",
+                                            "doc":  "",
+                                            "line":  197,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ROYAL_BLUE",
+                                            "signature":  "ROYAL_BLUE              :: Color{65, 105, 225, 255}",
+                                            "doc":  "",
+                                            "line":  198,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SADDLE_BROWN",
+                                            "signature":  "SADDLE_BROWN            :: Color{139, 69, 19, 255}",
+                                            "doc":  "",
+                                            "line":  199,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SALMON",
+                                            "signature":  "SALMON                  :: Color{250, 128, 114, 255}",
+                                            "doc":  "",
+                                            "line":  200,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SANDY_BROWN",
+                                            "signature":  "SANDY_BROWN             :: Color{244, 164, 96, 255}",
+                                            "doc":  "",
+                                            "line":  201,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SEA_GREEN",
+                                            "signature":  "SEA_GREEN               :: Color{46, 139, 87, 255}",
+                                            "doc":  "",
+                                            "line":  202,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SEA_SHELL",
+                                            "signature":  "SEA_SHELL               :: Color{255, 245, 238, 255}",
+                                            "doc":  "",
+                                            "line":  203,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SIENNA",
+                                            "signature":  "SIENNA                  :: Color{160, 82, 45, 255}",
+                                            "doc":  "",
+                                            "line":  204,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SILVER",
+                                            "signature":  "SILVER                  :: Color{192, 192, 192, 255}",
+                                            "doc":  "",
+                                            "line":  205,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SKY_BLUE",
+                                            "signature":  "SKY_BLUE                :: Color{135, 206, 235, 255}",
+                                            "doc":  "",
+                                            "line":  206,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SLATE_BLUE",
+                                            "signature":  "SLATE_BLUE              :: Color{106, 90, 205, 255}",
+                                            "doc":  "",
+                                            "line":  207,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SLATE_GRAY",
+                                            "signature":  "SLATE_GRAY              :: Color{112, 128, 144, 255}",
+                                            "doc":  "",
+                                            "line":  208,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SLATE_GREY",
+                                            "signature":  "SLATE_GREY              :: SLATE_GRAY",
+                                            "doc":  "",
+                                            "line":  209,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SNOW",
+                                            "signature":  "SNOW                    :: Color{255, 250, 250, 255}",
+                                            "doc":  "",
+                                            "line":  210,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SPRING_GREEN",
+                                            "signature":  "SPRING_GREEN            :: Color{0, 255, 127, 255}",
+                                            "doc":  "",
+                                            "line":  211,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "STEEL_BLUE",
+                                            "signature":  "STEEL_BLUE              :: Color{70, 130, 180, 255}",
+                                            "doc":  "",
+                                            "line":  212,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "TAN",
+                                            "signature":  "TAN                     :: Color{210, 180, 140, 255}",
+                                            "doc":  "",
+                                            "line":  213,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "TEAL",
+                                            "signature":  "TEAL                    :: Color{0, 128, 128, 255}",
+                                            "doc":  "",
+                                            "line":  214,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "THISTLE",
+                                            "signature":  "THISTLE                 :: Color{216, 191, 216, 255}",
+                                            "doc":  "",
+                                            "line":  215,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "TOMATO",
+                                            "signature":  "TOMATO                  :: Color{255, 99, 71, 255}",
+                                            "doc":  "",
+                                            "line":  216,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "TURQUOISE",
+                                            "signature":  "TURQUOISE               :: Color{64, 224, 208, 255}",
+                                            "doc":  "",
+                                            "line":  217,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "VIOLET",
+                                            "signature":  "VIOLET                  :: Color{238, 130, 238, 255}",
+                                            "doc":  "",
+                                            "line":  218,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "WHEAT",
+                                            "signature":  "WHEAT                   :: Color{245, 222, 179, 255}",
+                                            "doc":  "",
+                                            "line":  219,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "WHITE_SMOKE",
+                                            "signature":  "WHITE_SMOKE             :: Color{245, 245, 245, 255}",
+                                            "doc":  "",
+                                            "line":  220,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "YELLOW",
+                                            "signature":  "YELLOW                  :: Color{255, 255, 0, 255}",
+                                            "doc":  "",
+                                            "line":  221,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "YELLOW_GREEN",
+                                            "signature":  "YELLOW_GREEN            :: Color{154, 205, 50, 255}",
+                                            "doc":  "",
+                                            "line":  222,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CHARCOAL",
+                                            "signature":  "CHARCOAL                :: Color{36, 40, 50, 255}",
+                                            "doc":  "Additional game-dev \u0026 modern UI palette favorites.",
+                                            "line":  225,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "OBSIDIAN",
+                                            "signature":  "OBSIDIAN                :: Color{18, 22, 32, 255}",
+                                            "doc":  "",
+                                            "line":  226,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SLATE_DARK",
+                                            "signature":  "SLATE_DARK              :: Color{30, 41, 59, 255}",
+                                            "doc":  "",
+                                            "line":  227,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "AMBER",
+                                            "signature":  "AMBER                   :: Color{245, 158, 11, 255}",
+                                            "doc":  "",
+                                            "line":  228,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "EMERALD",
+                                            "signature":  "EMERALD                 :: Color{16, 185, 129, 255}",
+                                            "doc":  "",
+                                            "line":  229,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ROSE",
+                                            "signature":  "ROSE                    :: Color{244, 63, 94, 255}",
+                                            "doc":  "",
+                                            "line":  230,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "COBALT",
+                                            "signature":  "COBALT                  :: Color{0, 71, 171, 255}",
+                                            "doc":  "",
+                                            "line":  231,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "COPPER",
+                                            "signature":  "COPPER                  :: Color{184, 115, 51, 255}",
+                                            "doc":  "",
+                                            "line":  232,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "BRONZE",
+                                            "signature":  "BRONZE                  :: Color{205, 127, 50, 255}",
+                                            "doc":  "",
+                                            "line":  233,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CREAM",
+                                            "signature":  "CREAM                   :: Color{255, 253, 208, 255}",
+                                            "doc":  "",
+                                            "line":  234,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MINT",
+                                            "signature":  "MINT                    :: Color{62, 180, 137, 255}",
+                                            "doc":  "",
+                                            "line":  235,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PEACH",
+                                            "signature":  "PEACH                   :: Color{255, 203, 164, 255}",
+                                            "doc":  "",
+                                            "line":  236,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "LILAC",
+                                            "signature":  "LILAC                   :: Color{200, 162, 200, 255}",
+                                            "doc":  "",
+                                            "line":  237,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "RUBY",
+                                            "signature":  "RUBY                    :: Color{224, 17, 95, 255}",
+                                            "doc":  "",
+                                            "line":  238,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SAPPHIRE",
+                                            "signature":  "SAPPHIRE                :: Color{15, 82, 186, 255}",
+                                            "doc":  "",
+                                            "line":  239,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "JADE",
+                                            "signature":  "JADE                    :: Color{0, 168, 107, 255}",
+                                            "doc":  "",
+                                            "line":  240,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "OCHRE",
+                                            "signature":  "OCHRE                   :: Color{204, 119, 34, 255}",
+                                            "doc":  "",
+                                            "line":  241,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SEPIA",
+                                            "signature":  "SEPIA                   :: Color{112, 66, 20, 255}",
+                                            "doc":  "",
+                                            "line":  242,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "BURGUNDY",
+                                            "signature":  "BURGUNDY                :: Color{128, 0, 32, 255}",
+                                            "doc":  "",
+                                            "line":  243,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CERULEAN",
+                                            "signature":  "CERULEAN                :: Color{0, 123, 167, 255}",
+                                            "doc":  "",
+                                            "line":  244,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "PERIWINKLE",
+                                            "signature":  "PERIWINKLE              :: Color{204, 204, 255, 255}",
+                                            "doc":  "",
+                                            "line":  245,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "CHARTREUSE_BRIGHT",
+                                            "signature":  "CHARTREUSE_BRIGHT       :: Color{223, 255, 0, 255}",
+                                            "doc":  "",
+                                            "line":  246,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ELECTRIC_BLUE",
+                                            "signature":  "ELECTRIC_BLUE           :: Color{125, 249, 255, 255}",
+                                            "doc":  "",
+                                            "line":  247,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "NEON_GREEN",
+                                            "signature":  "NEON_GREEN              :: Color{57, 255, 20, 255}",
+                                            "doc":  "",
+                                            "line":  248,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "NEON_PINK",
+                                            "signature":  "NEON_PINK               :: Color{255, 16, 240, 255}",
+                                            "doc":  "",
+                                            "line":  249,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "NEON_PURPLE",
+                                            "signature":  "NEON_PURPLE             :: Color{176, 38, 255, 255}",
+                                            "doc":  "",
+                                            "line":  250,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SUNSET_ORANGE",
+                                            "signature":  "SUNSET_ORANGE           :: Color{253, 94, 83, 255}",
+                                            "doc":  "",
+                                            "line":  251,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MONO_ORANGE",
+                                            "signature":  "MONO_ORANGE             :: Color{231, 60, 0, 255}",
+                                            "doc":  "",
+                                            "line":  252,
+                                            "kind":  "const",
+                                            "file":  "color.odin"
+                                        }
+                                    ],
+                        "title":  "Colors \u0026 Named Palette",
+                        "files":  [
+                                      "color.odin"
+                                  ],
+                        "id":  "colors",
+                        "desc":  "RGBA Color type, hex/float/lighten/darken helpers, and 175+ standard XNA/MonoGame/CSS3/X11 and game-dev named color constants."
+                    },
+                    {
+                        "symbols":  [
+                                        {
+                                            "body":  "",
                                             "name":  "Vec2",
                                             "signature":  "Vec2 :: [2]f32",
                                             "doc":  "Convenience non-distinct alias for 2D floating-point vectors.\nFully interchangeable with [2]f32 and core:math/linalg operations.",
@@ -7200,7 +8848,7 @@
                         "desc":  "Zero-dependency LDtk 1.5.x (.ldtk / external .ldtkl) JSON loader with deduplicated tileset textures, batched layer drawing, typed entity custom fields, and greedy rectangle-merged collision AABBs."
                     }
                 ],
-    "generatedAt":  "2026-12-04 17:18 UTC",
-    "totalSymbols":  785
+    "generatedAt":  "2026-12-04 17:36 UTC",
+    "totalSymbols":  967
 };
 

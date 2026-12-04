@@ -70,6 +70,12 @@ $ModuleDefs = @(
         files = @('diagnostics.odin', 'inspector.odin')
     }
     @{
+        id    = 'colors'
+        title = 'Colors & Named Palette'
+        desc  = 'RGBA Color type, hex/float/lighten/darken helpers, and 175+ standard XNA/MonoGame/CSS3/X11 and game-dev named color constants.'
+        files = @('color.odin')
+    }
+    @{
         id    = 'math_tween'
         title = '2D Math Helpers & Tweening'
         desc  = 'Game-focused 2D vector, shortest-arc angle, exponential damp, spring, Rect, Color/HSV, and random helpers (math2d.odin) plus zero-allocation value Tween(T) and managed Tween_Group sequences built on core:math/ease (tween.odin).'

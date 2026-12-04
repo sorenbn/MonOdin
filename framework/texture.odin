@@ -4,12 +4,6 @@ import "core:fmt"
 import "core:mem"
 import sdl "vendor:sdl3"
 
-Color :: [4]u8
-
-WHITE :: Color{255, 255, 255, 255}
-BLACK :: Color{0, 0, 0, 255}
-TRANSPARENT :: Color{0, 0, 0, 0}
-
 // Stable generational handle referencing a texture or render target owned by Host.
 // A zero-valued Texture_Handle{} is always invalid.
 Texture_Handle :: struct {

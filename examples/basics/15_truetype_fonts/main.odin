@@ -90,9 +90,9 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 
 draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, frame: framework.Frame) -> bool {
 	_ = frame
-	shadow := framework.Color{8, 10, 18, 220}
+	shadow := framework.color_with_alpha(framework.BLACK, 220)
 
-	if !framework.begin_world_pass(target, state.camera, {20, 24, 34, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 	if !framework.end_world_pass(target) {
@@ -103,29 +103,29 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 
-	_ = framework.draw_text(target, state.font_title, {36, 28}, "15 TrueType Fonts & Kerning", {color = {97, 175, 239, 255}, shadow_color = shadow, shadow_offset = {2, 2}})
-	_ = framework.draw_text(target, state.font_mono, {36, 86}, "Space: Toggle measure_text bounding boxes | Esc: Quit", {color = {148, 163, 184, 255}})
+	_ = framework.draw_text(target, state.font_title, {36, 28}, "15 TrueType Fonts & Kerning", {color = framework.CORNFLOWER_BLUE, shadow_color = shadow, shadow_offset = {2, 2}})
+	_ = framework.draw_text(target, state.font_mono, {36, 86}, "Space: Toggle measure_text bounding boxes | Esc: Quit", {color = framework.LIGHT_SLATE_GRAY})
 
 	// Showcase kerning pairs + Latin-1 accented glyphs.
 	samples := [?]struct{ font: framework.Font_Handle, pos: [2]f32, text: string, color: framework.Color }{
-		{state.font_title, {36, 138}, "AVATAR · WAVE · To · We · Ty", {229, 192, 123, 255}},
-		{state.font_body,  {36, 204}, "Latin-1 Supplement: Café · Ångström · Über · Señor · ±90° · © MonOdin", {152, 195, 121, 255}},
-		{state.font_body,  {36, 256}, "Multi-line TrueType text shares the exact same\nmeasure_text() and draw_text() API as pixel .font assets.", {226, 232, 240, 255}},
+		{state.font_title, {36, 138}, "AVATAR · WAVE · To · We · Ty", framework.GOLD},
+		{state.font_body,  {36, 204}, "Latin-1 Supplement: Café · Ångström · Über · Señor · ±90° · © MonOdin", framework.EMERALD},
+		{state.font_body,  {36, 256}, "Multi-line TrueType text shares the exact same\nmeasure_text() and draw_text() API as pixel .font assets.", framework.ALICE_BLUE},
 	}
 
 	for s in samples {
 		if state.show_bounds {
 			sz := framework.measure_text(host, s.font, s.text, 1.0, 4.0)
-			_ = framework.draw_rect_outline(target, {s.pos[0], s.pos[1], sz[0], sz[1]}, {198, 120, 221, 180})
+			_ = framework.draw_rect_outline(target, {s.pos[0], s.pos[1], sz[0], sz[1]}, framework.color_with_alpha(framework.MEDIUM_ORCHID, 180))
 		}
 		_ = framework.draw_text(target, s.font, s.pos, s.text, {color = s.color, line_spacing = 4.0, shadow_color = shadow})
 	}
 
 	// Alignment showcase.
-	_ = framework.draw_line(target, {VIEW_W * 0.5, 344}, {VIEW_W * 0.5, 456}, {68, 76, 92, 255})
-	_ = framework.draw_text(target, state.font_body, {VIEW_W * 0.5, 350}, "Left-aligned at center guide", {color = {97, 175, 239, 255}, align = .Left})
-	_ = framework.draw_text(target, state.font_body, {VIEW_W * 0.5, 384}, "Centered on guide", {color = {229, 192, 123, 255}, align = .Center})
-	_ = framework.draw_text(target, state.font_body, {VIEW_W * 0.5, 418}, "Right-aligned at center guide", {color = {224, 108, 117, 255}, align = .Right})
+	_ = framework.draw_line(target, {VIEW_W * 0.5, 344}, {VIEW_W * 0.5, 456}, framework.DIM_GRAY)
+	_ = framework.draw_text(target, state.font_body, {VIEW_W * 0.5, 350}, "Left-aligned at center guide", {color = framework.CORNFLOWER_BLUE, align = .Left})
+	_ = framework.draw_text(target, state.font_body, {VIEW_W * 0.5, 384}, "Centered on guide", {color = framework.GOLD, align = .Center})
+	_ = framework.draw_text(target, state.font_body, {VIEW_W * 0.5, 418}, "Right-aligned at center guide", {color = framework.CORAL, align = .Right})
 
 	ti, _ := framework.font_info(host, state.font_title)
 	bi, _ := framework.font_info(host, state.font_body)
@@ -134,7 +134,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		state.font_mono,
 		{36, VIEW_H - 36},
 		fmt.tprintf("Title atlas: %d glyphs (line_h=%.1f) | Body atlas: %d glyphs (line_h=%.1f) | 2x oversampled", ti.glyph_count, ti.line_height, bi.glyph_count, bi.line_height),
-		{color = {148, 163, 184, 255}},
+		{color = framework.LIGHT_SLATE_GRAY},
 	)
 
 	return framework.end_screen_pass(target)

@@ -61,7 +61,7 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 		host,
 		framework.Config_Desc(Orbit_Config){
 			path        = resolve_local(host, "orbit.cfg"),
-			defaults    = {orbit_speed = 1.6, orbit_radius = 78, box_size = 26, orbiter_count = 5, show_trails = true, tint = {97, 175, 239, 255}, label = "Live Tunable"},
+			defaults    = {orbit_speed = 1.6, orbit_radius = 78, box_size = 26, orbiter_count = 5, show_trails = true, tint = framework.CORNFLOWER_BLUE, label = "Live Tunable"},
 			policy      = .Immediate,
 			constraints = constraints[:],
 			watch       = true,
@@ -124,20 +124,20 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	c, rev, _ := framework.config_get(host, state.cfg)
 	center := [2]f32{220, 195}
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
 	if c.show_trails {
-		_ = framework.draw_rect_outline(target, framework.rect_from_center(center, {c.orbit_radius * 2, c.orbit_radius * 2}), {48, 56, 74, 255})
+		_ = framework.draw_rect_outline(target, framework.rect_from_center(center, {c.orbit_radius * 2, c.orbit_radius * 2}), framework.CHARCOAL)
 	}
-	_ = framework.draw_solid_rect(target, framework.rect_from_center(center, {8, 8}), {229, 192, 123, 255})
+	_ = framework.draw_solid_rect(target, framework.rect_from_center(center, {8, 8}), framework.GOLD)
 
 	for i in 0 ..< c.orbiter_count {
 		a := state.angle + f32(i) * (math.TAU / f32(max(c.orbiter_count, 1)))
 		p := center + framework.vec2_from_angle(a) * c.orbit_radius
 		if c.show_trails {
-			_ = framework.draw_line(target, center, p, {72, 82, 102, 160})
+			_ = framework.draw_line(target, center, p, framework.color_with_alpha(framework.SLATE_GRAY, 160))
 		}
 		box := framework.rect_from_center(p, {c.box_size, c.box_size})
 		_ = framework.draw_solid_rect(target, box, c.tint)
@@ -151,9 +151,9 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	if !framework.begin_screen_pass(target, .Logical_Viewport) {
 		return false
 	}
-	_ = framework.draw_text(target, font, {16, 12}, "08 CONFIGS & INSPECTOR", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "Drag sliders & click Save in the F4 panel | F4: Toggle Inspector | F5: Reload | Esc: Quit", {color = {180, 192, 210, 255}})
-	_ = framework.draw_text(target, font, {16, VIEW_H - 18}, fmt.tprintf("Config '%s' rev %d | Note: Inspector compiles out in pure Release (use -DevTools)", c.label, rev), {color = {152, 195, 121, 255}})
+	_ = framework.draw_text(target, font, {16, 12}, "08 CONFIGS & INSPECTOR", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "Drag sliders & click Save in the F4 panel | F4: Toggle Inspector | F5: Reload | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
+	_ = framework.draw_text(target, font, {16, VIEW_H - 18}, fmt.tprintf("Config '%s' rev %d | Note: Inspector compiles out in pure Release (use -DevTools)", c.label, rev), {color = framework.EMERALD})
 	return framework.end_screen_pass(target)
 }
 

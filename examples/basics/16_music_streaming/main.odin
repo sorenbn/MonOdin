@@ -134,27 +134,27 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	font := framework.host_default_font(host)
 	info := framework.music_info(host)
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
 	// Draw live streaming playback progress bar.
 	bar := framework.Rect{64, 178, VIEW_W - 128, 26}
 	frac := clamp(info.position_seconds / max(info.duration_seconds, f32(0.001)), f32(0), f32(1))
-	_ = framework.draw_solid_rect(target, bar, {32, 38, 52, 255})
-	_ = framework.draw_solid_rect(target, {bar.x, bar.y, bar.w * frac, bar.h}, {97, 175, 239, 255} if info.state == .Playing else {229, 192, 123, 255})
-	_ = framework.draw_rect_outline(target, bar, {110, 125, 152, 255})
+	_ = framework.draw_solid_rect(target, bar, framework.CHARCOAL)
+	_ = framework.draw_solid_rect(target, {bar.x, bar.y, bar.w * frac, bar.h}, framework.CORNFLOWER_BLUE if info.state == .Playing else framework.GOLD)
+	_ = framework.draw_rect_outline(target, bar, framework.SLATE_GRAY)
 
 	// Fade envelope meter + Ducking meter bars.
 	fbar := framework.Rect{64, 224, 220, 14}
-	_ = framework.draw_solid_rect(target, fbar, {32, 38, 52, 255})
-	_ = framework.draw_solid_rect(target, {fbar.x, fbar.y, fbar.w * clamp(info.fade_gain, f32(0), f32(1)), fbar.h}, {97, 175, 239, 255})
-	_ = framework.draw_rect_outline(target, fbar, {110, 125, 152, 255})
+	_ = framework.draw_solid_rect(target, fbar, framework.CHARCOAL)
+	_ = framework.draw_solid_rect(target, {fbar.x, fbar.y, fbar.w * clamp(info.fade_gain, f32(0), f32(1)), fbar.h}, framework.CORNFLOWER_BLUE)
+	_ = framework.draw_rect_outline(target, fbar, framework.SLATE_GRAY)
 
 	dbar := framework.Rect{64, 248, 220, 14}
-	_ = framework.draw_solid_rect(target, dbar, {32, 38, 52, 255})
-	_ = framework.draw_solid_rect(target, {dbar.x, dbar.y, dbar.w * clamp(info.duck_multiplier, f32(0), f32(1)), dbar.h}, {152, 195, 121, 255})
-	_ = framework.draw_rect_outline(target, dbar, {110, 125, 152, 255})
+	_ = framework.draw_solid_rect(target, dbar, framework.CHARCOAL)
+	_ = framework.draw_solid_rect(target, {dbar.x, dbar.y, dbar.w * clamp(info.duck_multiplier, f32(0), f32(1)), dbar.h}, framework.EMERALD)
+	_ = framework.draw_rect_outline(target, dbar, framework.SLATE_GRAY)
 
 	if !framework.end_world_pass(target) {
 		return false
@@ -168,36 +168,36 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	track_name := filepath.base(info.path) if len(info.path) > 0 else "None"
 	vol_pct := int(math.round(framework.audio_group_volume(host, .Music) * 100))
 
-	_ = framework.draw_text(target, font, {16, 12}, "16 STREAMING MUSIC (.OGG + .WAV)", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "1/2: Crossfade | Space: Pause/Play | S: Fade Out/In | D: Duck | Left/Right: Seek | [/]: Vol", {color = {180, 192, 210, 255}})
-	_ = framework.draw_text(target, font, {VIEW_W * 0.5, 118}, state.last_msg, {scale = 1.15, color = {229, 192, 123, 255}, align = .Center})
+	_ = framework.draw_text(target, font, {16, 12}, "16 STREAMING MUSIC (.OGG + .WAV)", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "1/2: Crossfade | Space: Pause/Play | S: Fade Out/In | D: Duck | Left/Right: Seek | [/]: Vol", {color = framework.LIGHT_STEEL_BLUE})
+	_ = framework.draw_text(target, font, {VIEW_W * 0.5, 118}, state.last_msg, {scale = 1.15, color = framework.GOLD, align = .Center})
 	_ = framework.draw_text(
 		target,
 		font,
 		{64, 156},
 		fmt.tprintf("Track: %s [%s | %s | %d Hz %dch]", track_name, codec_str, state_str, info.sample_rate, info.channels),
-		{color = {226, 232, 240, 255}},
+		{color = framework.ALICE_BLUE},
 	)
 	_ = framework.draw_text(
 		target,
 		font,
 		{VIEW_W - 64, 156},
 		fmt.tprintf("%.2f / %.2f s", info.position_seconds, info.duration_seconds),
-		{color = {152, 195, 121, 255}, align = .Right},
+		{color = framework.EMERALD, align = .Right},
 	)
 	_ = framework.draw_text(
 		target,
 		font,
 		{296, 226},
 		fmt.tprintf("Fade: %.0f%% | Crossfade: %v", info.fade_gain * 100, info.crossfading),
-		{color = {97, 175, 239, 255}},
+		{color = framework.CORNFLOWER_BLUE},
 	)
 	_ = framework.draw_text(
 		target,
 		font,
 		{296, 250},
 		fmt.tprintf("Duck: %.0f%% | Music Vol: %d%%", info.duck_multiplier * 100, vol_pct),
-		{color = {180, 192, 210, 255}},
+		{color = framework.LIGHT_STEEL_BLUE},
 	)
 	return framework.end_screen_pass(target)
 }

@@ -115,7 +115,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	diag := framework.host_diagnostics(host)
 	au := diag.audio
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
@@ -123,9 +123,9 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	for i in 0 ..< au.voice_capacity {
 		x := f32(64 + i * 16)
 		active := i < au.active_voices
-		col := framework.Color{229, 192, 123, 255} if (active && state.paused) else (framework.Color{152, 195, 121, 255} if active else framework.Color{38, 44, 60, 255})
+		col := framework.GOLD if (active && state.paused) else (framework.EMERALD if active else framework.CHARCOAL)
 		_ = framework.draw_solid_rect(target, {x, 165, 12, 48}, col)
-		_ = framework.draw_rect_outline(target, {x, 165, 12, 48}, {72, 82, 102, 255})
+		_ = framework.draw_rect_outline(target, {x, 165, 12, 48}, framework.SLATE_GRAY)
 	}
 
 	if !framework.end_world_pass(target) {
@@ -136,15 +136,15 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 	vol_pct := int(math.round(framework.audio_group_volume(host, .SFX) * 100))
-	_ = framework.draw_text(target, font, {16, 12}, "11 AUDIO & VOICE POOL", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "1-4: Play WAVs | B: 8x Pitch Burst | P: Pause/Resume | S: Stop | [/]: SFX Volume | Esc: Quit", {color = {180, 192, 210, 255}})
-	_ = framework.draw_text(target, font, {VIEW_W * 0.5, 125}, state.last_msg, {scale = 1.25, color = {229, 192, 123, 255}, align = .Center})
+	_ = framework.draw_text(target, font, {16, 12}, "11 AUDIO & VOICE POOL", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "1-4: Play WAVs | B: 8x Pitch Burst | P: Pause/Resume | S: Stop | [/]: SFX Volume | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
+	_ = framework.draw_text(target, font, {VIEW_W * 0.5, 125}, state.last_msg, {scale = 1.25, color = framework.GOLD, align = .Center})
 	_ = framework.draw_text(
 		target,
 		font,
 		{VIEW_W * 0.5, 235},
 		fmt.tprintf("Device: %s | Active Voices: %d/%d | SFX Group Volume: %d%%", framework.audio_device_name(host), au.active_voices, au.voice_capacity, vol_pct),
-		{color = {152, 195, 121, 255}, align = .Center},
+		{color = framework.EMERALD, align = .Center},
 	)
 	return framework.end_screen_pass(target)
 }

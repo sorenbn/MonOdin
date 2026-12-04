@@ -95,7 +95,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = frame
 	font := framework.host_default_font(host)
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
@@ -104,14 +104,14 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		switch s in col.shape {
 		case framework.AABB:
 			r := framework.aabb_to_rect(s)
-			_ = framework.draw_solid_rect(target, r, {42, 52, 72, 255})
-			_ = framework.draw_rect_outline(target, r, {110, 130, 165, 255})
+			_ = framework.draw_solid_rect(target, r, framework.SLATE_DARK)
+			_ = framework.draw_rect_outline(target, r, framework.LIGHT_SLATE_GRAY)
 		case framework.Circle:
 			r := framework.rect_from_center(s.center, {s.radius * 2, s.radius * 2})
-			_ = framework.draw_solid_rect(target, r, {48, 62, 78, 220})
-			_ = framework.draw_rect_outline(target, r, {86, 182, 194, 255})
+			_ = framework.draw_solid_rect(target, r, framework.color_with_alpha(framework.DARK_SLATE_GRAY, 220))
+			_ = framework.draw_rect_outline(target, r, framework.TURQUOISE)
 		case framework.Segment:
-			_ = framework.draw_line(target, s.a, s.b, {229, 192, 123, 255})
+			_ = framework.draw_line(target, s.a, s.b, framework.GOLD)
 		}
 	}
 
@@ -128,30 +128,30 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		radius := f32(12)
 		hit, has_hit = framework.world_sweep_circle(source, {center = state.origin, radius = radius}, delta, counters = &state.counters)
 		end_pos := state.origin + delta * (hit.t if has_hit else 1)
-		_ = framework.draw_line(target, state.origin, state.target_pt, {72, 82, 102, 160})
-		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.origin, {radius * 2, radius * 2}), {97, 175, 239, 255})
-		_ = framework.draw_solid_rect(target, framework.rect_from_center(end_pos, {radius * 2, radius * 2}), {224, 108, 117, 200} if has_hit else {152, 195, 121, 200})
+		_ = framework.draw_line(target, state.origin, state.target_pt, framework.color_with_alpha(framework.SLATE_GRAY, 160))
+		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.origin, {radius * 2, radius * 2}), framework.CORNFLOWER_BLUE)
+		_ = framework.draw_solid_rect(target, framework.rect_from_center(end_pos, {radius * 2, radius * 2}), framework.color_with_alpha(framework.CORAL if has_hit else framework.EMERALD, 200))
 	case .Raycast:
 		dist := framework.vec2_length(delta)
 		if dist > 1e-4 {
 			hit, has_hit = framework.world_raycast(source, {origin = state.origin, direction = framework.vec2_normalize(delta), max_distance = dist}, counters = &state.counters)
 		}
 		end_pt := hit.point if has_hit else state.target_pt
-		_ = framework.draw_line(target, state.origin, end_pt, {224, 108, 117, 255} if has_hit else {152, 195, 121, 255})
+		_ = framework.draw_line(target, state.origin, end_pt, framework.CORAL if has_hit else framework.EMERALD)
 	case .Sweep_AABB:
 		half := framework.Vec2{14, 10}
 		box := framework.AABB{min = state.origin - half, max = state.origin + half}
 		hit, has_hit = framework.world_sweep_aabb(source, box, delta, counters = &state.counters)
 		end_pos := state.origin + delta * (hit.t if has_hit else 1)
-		_ = framework.draw_line(target, state.origin, state.target_pt, {72, 82, 102, 160})
-		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.origin, half * 2), {97, 175, 239, 255})
-		_ = framework.draw_solid_rect(target, framework.rect_from_center(end_pos, half * 2), {224, 108, 117, 200} if has_hit else {152, 195, 121, 200})
+		_ = framework.draw_line(target, state.origin, state.target_pt, framework.color_with_alpha(framework.SLATE_GRAY, 160))
+		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.origin, half * 2), framework.CORNFLOWER_BLUE)
+		_ = framework.draw_solid_rect(target, framework.rect_from_center(end_pos, half * 2), framework.color_with_alpha(framework.CORAL if has_hit else framework.EMERALD, 200))
 	}
 
 	// Visualize contact point and surface normal arrow.
 	if has_hit {
-		_ = framework.draw_solid_rect(target, framework.rect_from_center(hit.point, {6, 6}), {229, 192, 123, 255})
-		_ = framework.draw_line(target, hit.point, hit.point + hit.normal * 24, {229, 192, 123, 255})
+		_ = framework.draw_solid_rect(target, framework.rect_from_center(hit.point, {6, 6}), framework.GOLD)
+		_ = framework.draw_line(target, hit.point, hit.point + hit.normal * 24, framework.GOLD)
 	}
 
 	if !framework.end_world_pass(target) {
@@ -163,15 +163,15 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 	mode_name := "Sweep Circle" if state.mode == .Sweep_Circle else ("Raycast" if state.mode == .Raycast else "Sweep AABB")
 	broad := "SpatialGrid(48)" if state.use_grid else "Linear"
-	_ = framework.draw_text(target, font, {16, 12}, "10 2D COLLISION PLAYGROUND", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "Move Mouse to aim | 1: Sweep Circle | 2: Raycast | 3: Sweep AABB | G: Toggle Grid/Linear | Esc: Quit", {color = {180, 192, 210, 255}})
+	_ = framework.draw_text(target, font, {16, 12}, "10 2D COLLISION PLAYGROUND", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "Move Mouse to aim | 1: Sweep Circle | 2: Raycast | 3: Sweep AABB | G: Toggle Grid/Linear | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
 	_ = framework.draw_text(
 		target,
 		font,
 		{16, VIEW_H - 18},
 		fmt.tprintf("Mode: %s | Broad-phase: %s | Candidates: %d | Narrow: %d | Hit: %v (t=%.2f)",
 			mode_name, broad, state.counters.candidates_checked, state.counters.narrow_phase_tests, has_hit, hit.t if has_hit else 1),
-		{color = {152, 195, 121, 255}},
+		{color = framework.EMERALD},
 	)
 	return framework.end_screen_pass(target)
 }

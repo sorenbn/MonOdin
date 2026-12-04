@@ -122,7 +122,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = frame
 	font := framework.host_default_font(host)
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
@@ -148,11 +148,11 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	if !framework.begin_screen_pass(target, .Logical_Viewport) {
 		return false
 	}
-	_ = framework.draw_text(target, font, {16, 12}, "07 SHADERS & MATERIALS", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "Space: Toggle Material | F5: Reload wave.hlsl (edits auto-reload in Debug) | Esc: Quit", {color = {180, 192, 210, 255}})
-	_ = framework.draw_text(target, font, {190, 290}, "Default Sprite Shader", {color = {180, 192, 210, 255}, align = .Center})
+	_ = framework.draw_text(target, font, {16, 12}, "07 SHADERS & MATERIALS", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "Space: Toggle Material | F5: Reload wave.hlsl (edits auto-reload in Debug) | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
+	_ = framework.draw_text(target, font, {190, 290}, "Default Sprite Shader", {color = framework.LIGHT_STEEL_BLUE, align = .Center})
 	sh_info, _ := framework.shader_info(host, state.shader)
-	_ = framework.draw_text(target, font, {450, 290}, fmt.tprintf("Custom HLSL (rev %d, on=%v)", sh_info.revision, state.shader_enabled), {color = {152, 195, 121, 255}, align = .Center})
+	_ = framework.draw_text(target, font, {450, 290}, fmt.tprintf("Custom HLSL (rev %d, on=%v)", sh_info.revision, state.shader_enabled), {color = framework.EMERALD, align = .Center})
 	return framework.end_screen_pass(target)
 }
 

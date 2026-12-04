@@ -86,29 +86,29 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = frame
 	font := framework.host_default_font(host)
 
-	if !framework.begin_world_pass(target, state.camera, {16, 20, 30, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
 	// World-space coordinate grid around origin (0, 0).
 	for i := -8; i <= 8; i += 1 {
 		v := f32(i * 32)
-		col := framework.Color{64, 78, 102, 255} if i == 0 else framework.Color{32, 38, 52, 255}
+		col := framework.DIM_GRAY if i == 0 else framework.SLATE_DARK
 		_ = framework.draw_line(target, {v, -256}, {v, 256}, col)
 		_ = framework.draw_line(target, {-256, v}, {256, v}, col)
 	}
 
 	// Landmarks at world coordinates.
-	_ = framework.draw_solid_rect(target, {-24, -24, 48, 48}, {97, 175, 239, 255})
-	_ = framework.draw_solid_rect(target, {96, -48, 40, 40}, {152, 195, 121, 255})
-	_ = framework.draw_solid_rect(target, {-140, 40, 56, 36}, {224, 108, 117, 255})
+	_ = framework.draw_solid_rect(target, {-24, -24, 48, 48}, framework.CORNFLOWER_BLUE)
+	_ = framework.draw_solid_rect(target, {96, -48, 40, 40}, framework.EMERALD)
+	_ = framework.draw_solid_rect(target, {-140, 40, 56, 36}, framework.CORAL)
 	_ = framework.draw_text(target, font, {-22, 28}, "(0, 0)", {color = framework.WHITE})
 
 	// World-space cursor crosshair mapped through pointer_world_position.
 	if state.pointer_in {
 		p := state.pointer_world
-		_ = framework.draw_line(target, {p[0] - 8, p[1]}, {p[0] + 8, p[1]}, {229, 192, 123, 255})
-		_ = framework.draw_line(target, {p[0], p[1] - 8}, {p[0], p[1] + 8}, {229, 192, 123, 255})
+		_ = framework.draw_line(target, {p[0] - 8, p[1]}, {p[0] + 8, p[1]}, framework.GOLD)
+		_ = framework.draw_line(target, {p[0], p[1] - 8}, {p[0], p[1] + 8}, framework.GOLD)
 	}
 
 	if !framework.end_world_pass(target) {
@@ -120,9 +120,9 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 
 	mode := "Canvas" if framework.host_render_mode(host) == .Canvas else "Direct"
-	_ = framework.draw_solid_rect(target, {0, 0, VIEW_W, 38}, {10, 14, 22, 195})
-	_ = framework.draw_text(target, font, {8, 6}, "03 CAMERA & SCALING", {color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {8, 18}, "WASD:Pan | Q/E:Zoom | Z/X:Rotate | S:Snap | M:Mode | I:IntScale | R:Reset", {color = {180, 192, 210, 255}})
+	_ = framework.draw_solid_rect(target, {0, 0, VIEW_W, 38}, framework.color_with_alpha(framework.BLACK, 195))
+	_ = framework.draw_text(target, font, {8, 6}, "03 CAMERA & SCALING", {color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {8, 18}, "WASD:Pan | Q/E:Zoom | Z/X:Rotate | S:Snap | M:Mode | I:IntScale | R:Reset", {color = framework.LIGHT_STEEL_BLUE})
 	_ = framework.draw_text(
 		target,
 		font,
@@ -131,7 +131,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 			state.camera.position[0], state.camera.position[1], framework.camera_zoom(state.camera),
 			math.to_degrees(state.camera.rotation), state.camera.snap_pixel, mode, framework.host_integer_scale(host),
 			state.pointer_world[0], state.pointer_world[1]),
-		{color = {152, 195, 121, 255}},
+		{color = framework.EMERALD},
 	)
 	return framework.end_screen_pass(target)
 }

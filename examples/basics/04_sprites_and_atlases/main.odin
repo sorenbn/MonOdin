@@ -49,7 +49,7 @@ create_world_checker :: proc(host: ^framework.Host) -> (framework.Texture_Handle
 	for y in 0 ..< 16 {
 		for x in 0 ..< 16 {
 			dark := ((x / 4) + (y / 4)) % 2 == 0
-			pixels[y * 16 + x] = {56, 189, 248, 255} if dark else {30, 58, 92, 255}
+			pixels[y * 16 + x] = framework.DEEP_SKY_BLUE if dark else framework.MIDNIGHT_BLUE
 		}
 	}
 	return framework.create_texture_rgba(host, 16, 16, pixels[:], .Nearest, .Alpha, .World)
@@ -103,7 +103,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	brick_sp, _ := framework.atlas_region_sprite(host, state.brick_region)
 	ball_sp, _ := framework.atlas_region_sprite(host, state.ball_region)
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
@@ -116,12 +116,12 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = framework.draw_sprite(target, {
 		region    = paddle_sp,
 		transform = {position = {130, 175}, scale = {2, 2}, rotation = state.time * 1.4},
-		tint      = {97, 175, 239, 255},
+		tint      = framework.CORNFLOWER_BLUE,
 		flip      = flip,
 	})
 
 	// 2. Tinted + scaled brick row sharing the same atlas (1 GPU batch!).
-	tints := [?]framework.Color{{248, 113, 113, 255}, {251, 191, 36, 255}, {52, 211, 153, 255}, {198, 120, 221, 255}}
+	tints := [?]framework.Color{framework.CORAL, framework.AMBER, framework.EMERALD, framework.MEDIUM_ORCHID}
 	for col, i in tints {
 		s := f32(1.4) + math.sin(state.time * 3 + f32(i)) * 0.25
 		_ = framework.draw_sprite(target, {
@@ -135,7 +135,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	// 3. Ball sprite orbiting its center.
 	_ = framework.draw_sprite(target, {
 		region    = ball_sp,
-		transform = {position = {130 + math.cos(state.time * 2) * 55, 175 + math.sin(state.time * 2) * 55}, scale = {2.5, 2.5}},
+		transform = {position = {130, 175} + framework.vec2_from_angle(state.time * 2) * 55, scale = {2.5, 2.5}},
 		tint      = framework.WHITE,
 	})
 
@@ -154,11 +154,11 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	if !framework.begin_screen_pass(target, .Logical_Viewport) {
 		return false
 	}
-	_ = framework.draw_text(target, font, {16, 12}, "04 SPRITES, ATLASES & SCOPES", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "Space: Toggle Horizontal Flip | R: Release & Recreate World-Scoped Texture | Esc: Quit", {color = {180, 192, 210, 255}})
-	_ = framework.draw_text(target, font, {130, 255}, "Atlas + Rotation", {color = {152, 195, 121, 255}, align = .Center})
-	_ = framework.draw_text(target, font, {368, 255}, "Same Atlas (Batched Tints)", {color = {152, 195, 121, 255}, align = .Center})
-	_ = framework.draw_text(target, font, {560, 255}, fmt.tprintf("World Scope (r%d)", state.reset_count), {color = {229, 192, 123, 255}, align = .Center})
+	_ = framework.draw_text(target, font, {16, 12}, "04 SPRITES, ATLASES & SCOPES", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "Space: Toggle Horizontal Flip | R: Release & Recreate World-Scoped Texture | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
+	_ = framework.draw_text(target, font, {130, 255}, "Atlas + Rotation", {color = framework.EMERALD, align = .Center})
+	_ = framework.draw_text(target, font, {368, 255}, "Same Atlas (Batched Tints)", {color = framework.EMERALD, align = .Center})
+	_ = framework.draw_text(target, font, {560, 255}, fmt.tprintf("World Scope (r%d)", state.reset_count), {color = framework.GOLD, align = .Center})
 	return framework.end_screen_pass(target)
 }
 

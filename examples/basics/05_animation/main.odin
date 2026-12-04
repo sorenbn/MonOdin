@@ -106,7 +106,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = frame
 	font := framework.host_default_font(host)
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
@@ -125,8 +125,9 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		cx := f32(200 + i * 80)
 		cy := f32(280)
 		active := i == state.player.frame_index
-		_ = framework.draw_solid_rect(target, {cx - 24, cy - 24, 48, 48}, {36, 46, 66, 255} if active else {26, 30, 42, 255})
-		_ = framework.draw_rect_outline(target, {cx - 24, cy - 24, 48, 48}, {152, 195, 121, 255} if active else {68, 76, 92, 255})
+		slot := framework.rect_from_center({cx, cy}, {48, 48})
+		_ = framework.draw_solid_rect(target, slot, framework.SLATE_DARK if active else framework.CHARCOAL)
+		_ = framework.draw_rect_outline(target, slot, framework.EMERALD if active else framework.DIM_GRAY)
 		if sp, ok := framework.atlas_region_sprite(host, af.region); ok {
 			_ = framework.draw_sprite(target, {region = sp, transform = {position = {cx, cy}, scale = {3, 3}}, tint = framework.WHITE})
 		}
@@ -140,15 +141,15 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 	mode := "Looping" if state.looping else "One-Shot"
-	_ = framework.draw_text(target, font, {16, 12}, "05 FRAME ANIMATION", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "1: Loop | 2: One-Shot | Space: Pause | [/]: Speed | R: Restart | Esc: Quit", {color = {180, 192, 210, 255}})
+	_ = framework.draw_text(target, font, {16, 12}, "05 FRAME ANIMATION", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "1: Loop | 2: One-Shot | Space: Pause | [/]: Speed | R: Restart | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
 	_ = framework.draw_text(
 		target,
 		font,
 		{VIEW_W * 0.5, 224},
 		fmt.tprintf("Mode: %s | Frame: %d/%d | Speed: %.2fx | Playing: %v | Finished: %v | Loops: %d",
 			mode, state.player.frame_index + 1, len(state.frames), state.player.speed, state.player.playing, state.player.finished, state.completions),
-		{color = {229, 192, 123, 255}, align = .Center},
+		{color = framework.GOLD, align = .Center},
 	)
 	return framework.end_screen_pass(target)
 }

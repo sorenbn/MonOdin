@@ -232,7 +232,7 @@ reset_world :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 				}
 			case "Coin":
 				pts := int(framework.ldtk_field_int(&e, "points", 100))
-				tint := framework.ldtk_field_color(&e, "tint", {56, 189, 248, 255})
+				tint := framework.ldtk_field_color(&e, "tint", framework.DEEP_SKY_BLUE)
 				_ = framework.spawn_entity(
 					&world.entities,
 					World_Entity{
@@ -773,25 +773,26 @@ draw :: proc(
 		return false
 	}
 
-	shadow := framework.Color{8, 10, 18, 220}
+	shadow := framework.color_with_alpha(framework.BLACK, 220)
+	hud_bg := framework.color_with_alpha(framework.BLACK, 180)
 	hud_left := fmt.tprintf("SCORE %04d  GEMS %d/%d", world.score, world.coins_collected, world.coins_total)
 	hud_right := fmt.tprintf("AABB:%d+%d  F3:Stats  F4:Inspect", world.solid_count, world.one_way_count)
 	controls := "AD/Arrows:Move  Space:Jump  Down+Space:Drop  R:Reset"
 
-	if !framework.draw_solid_rect(target, {0, 0, VIEW_W, 18}, {10, 14, 22, 180}) ||
-	   !framework.draw_solid_rect(target, {0, VIEW_H - 15, VIEW_W, 15}, {10, 14, 22, 175}) ||
-	   !framework.draw_text(target, state.ui_font, {8, 5}, hud_left, {scale = 1, color = {152, 195, 121, 255}, shadow_color = shadow}) ||
-	   !framework.draw_text(target, state.ui_font, {VIEW_W - 8, 5}, hud_right, {scale = 1, color = {148, 163, 184, 255}, align = .Right, shadow_color = shadow}) ||
-	   !framework.draw_text(target, state.ui_font, {8, VIEW_H - 11}, controls, {scale = 1, color = {190, 204, 222, 235}, shadow_color = shadow}) {
+	if !framework.draw_solid_rect(target, {0, 0, VIEW_W, 18}, hud_bg) ||
+	   !framework.draw_solid_rect(target, {0, VIEW_H - 15, VIEW_W, 15}, hud_bg) ||
+	   !framework.draw_text(target, state.ui_font, {8, 5}, hud_left, {scale = 1, color = framework.EMERALD, shadow_color = shadow}) ||
+	   !framework.draw_text(target, state.ui_font, {VIEW_W - 8, 5}, hud_right, {scale = 1, color = framework.LIGHT_SLATE_GRAY, align = .Right, shadow_color = shadow}) ||
+	   !framework.draw_text(target, state.ui_font, {8, VIEW_H - 11}, controls, {scale = 1, color = framework.LIGHT_STEEL_BLUE, shadow_color = shadow}) {
 		return false
 	}
 
 	if world.won {
-		card := framework.Rect{VIEW_W * 0.5 - 92, VIEW_H * 0.5 - 24, 184, 48}
-		if !framework.draw_solid_rect(target, card, {12, 24, 22, 232}) ||
-		   !framework.draw_rect_outline(target, card, {52, 211, 153, 255}) ||
-		   !framework.draw_text(target, state.ui_font, {VIEW_W * 0.5, VIEW_H * 0.5 - 12}, world.win_banner, {scale = 1.25, color = {52, 211, 153, 255}, align = .Center, shadow_color = shadow}) ||
-		   !framework.draw_text(target, state.ui_font, {VIEW_W * 0.5, VIEW_H * 0.5 + 8}, "PRESS R TO PLAY AGAIN", {scale = 1, color = {203, 213, 225, 255}, align = .Center}) {
+		card := framework.rect_from_center({VIEW_W * 0.5, VIEW_H * 0.5}, {184, 48})
+		if !framework.draw_solid_rect(target, card, framework.color_with_alpha(framework.color_darken(framework.DARK_GREEN, 0.72), 232)) ||
+		   !framework.draw_rect_outline(target, card, framework.EMERALD) ||
+		   !framework.draw_text(target, state.ui_font, {VIEW_W * 0.5, VIEW_H * 0.5 - 12}, world.win_banner, {scale = 1.25, color = framework.EMERALD, align = .Center, shadow_color = shadow}) ||
+		   !framework.draw_text(target, state.ui_font, {VIEW_W * 0.5, VIEW_H * 0.5 + 8}, "PRESS R TO PLAY AGAIN", {scale = 1, color = framework.ALICE_BLUE, align = .Center}) {
 			return false
 		}
 	}

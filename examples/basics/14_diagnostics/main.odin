@@ -44,8 +44,8 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 	state.sprite_count = 200
 
 	ok: bool
-	if state.tex_a, ok = make_solid_tex(host, {97, 175, 239, 255}); !ok { return false }
-	if state.tex_b, ok = make_solid_tex(host, {229, 192, 123, 255}); !ok { return false }
+	if state.tex_a, ok = make_solid_tex(host, framework.CORNFLOWER_BLUE); !ok { return false }
+	if state.tex_b, ok = make_solid_tex(host, framework.GOLD); !ok { return false }
 	return true
 }
 
@@ -74,7 +74,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = frame
 	font := framework.host_default_font(host)
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
@@ -110,8 +110,8 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 	mode := "Sorted by Texture (2 batches!)" if state.sort_by_texture else "Interleaved (1 batch per sprite!)"
-	_ = framework.draw_text(target, font, {16, VIEW_H - 34}, fmt.tprintf("14 DIAGNOSTICS | Sprites: %d | Order: %s", state.sprite_count, mode), {color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, VIEW_H - 18}, "Space: Toggle Batch Sorting | [/]: -/+ 100 Sprites | F3: Toggle Overlay | Esc: Quit", {color = {180, 192, 210, 255}})
+	_ = framework.draw_text(target, font, {16, VIEW_H - 34}, fmt.tprintf("14 DIAGNOSTICS | Sprites: %d | Order: %s", state.sprite_count, mode), {color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, VIEW_H - 18}, "Space: Toggle Batch Sorting | [/]: -/+ 100 Sprites | F3: Toggle Overlay | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
 	return framework.end_screen_pass(target)
 }
 

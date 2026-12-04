@@ -112,10 +112,10 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		// Overlay greedy rectangle-merged AABBs (green = solid, gold = one-way).
 		if state.show_colliders {
 			for b in state.solid_aabbs {
-				_ = framework.draw_rect_outline(target, {b.min[0], b.min[1], b.max[0] - b.min[0], b.max[1] - b.min[1]}, {152, 195, 121, 255})
+				_ = framework.draw_rect_outline(target, framework.aabb_to_rect(b), framework.EMERALD)
 			}
 			for b in state.one_way_aabbs {
-				_ = framework.draw_rect_outline(target, {b.min[0], b.min[1], b.max[0] - b.min[0], 6}, {229, 192, 123, 255})
+				_ = framework.draw_rect_outline(target, {b.min[0], b.min[1], b.max[0] - b.min[0], 6}, framework.GOLD)
 			}
 		}
 
@@ -123,12 +123,12 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		if state.show_entities {
 			if ent_layer, has_ent := framework.ldtk_find_layer(lvl, "Entities"); has_ent {
 				for &e in ent_layer.entities {
-					_ = framework.draw_rect_outline(target, {e.position[0], e.position[1], e.size[0], e.size[1]}, {97, 175, 239, 255})
+					_ = framework.draw_rect_outline(target, {e.position[0], e.position[1], e.size[0], e.size[1]}, framework.CORNFLOWER_BLUE)
 					label := e.identifier
 					if e.identifier == "Coin" {
 						label = fmt.tprintf("Coin:%d", framework.ldtk_field_int(&e, "points"))
 					}
-					_ = framework.draw_text(target, font, {e.position[0], e.position[1] - 10}, label, {color = {125, 211, 252, 255}})
+					_ = framework.draw_text(target, font, {e.position[0], e.position[1] - 10}, label, {color = framework.LIGHT_SKY_BLUE})
 				}
 			}
 		}
@@ -141,16 +141,17 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	if !framework.begin_screen_pass(target, .Logical_Viewport) {
 		return false
 	}
-	_ = framework.draw_solid_rect(target, {0, 0, VIEW_W, 30}, {10, 14, 22, 195})
-	_ = framework.draw_text(target, font, {8, 5}, "13 LDTK TILEMAP & MERGED COLLIDERS", {color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {8, 17}, "WASD/Arrows: Pan | C: Toggle AABBs | E: Toggle Entities | Esc: Quit", {color = {180, 192, 210, 255}})
-	_ = framework.draw_solid_rect(target, {0, VIEW_H - 16, VIEW_W, 16}, {10, 14, 22, 195})
+	hud_bg := framework.color_with_alpha(framework.BLACK, 195)
+	_ = framework.draw_solid_rect(target, {0, 0, VIEW_W, 30}, hud_bg)
+	_ = framework.draw_text(target, font, {8, 5}, "13 LDTK TILEMAP & MERGED COLLIDERS", {color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {8, 17}, "WASD/Arrows: Pan | C: Toggle AABBs | E: Toggle Entities | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
+	_ = framework.draw_solid_rect(target, {0, VIEW_H - 16, VIEW_W, 16}, hud_bg)
 	_ = framework.draw_text(
 		target,
 		font,
 		{8, VIEW_H - 12},
 		fmt.tprintf("Greedy Merge: %d solid tiles -> %d AABBs (+%d one-way)", state.raw_solid_cnt, len(state.solid_aabbs), len(state.one_way_aabbs)),
-		{color = {152, 195, 121, 255}},
+		{color = framework.EMERALD},
 	)
 	return framework.end_screen_pass(target)
 }

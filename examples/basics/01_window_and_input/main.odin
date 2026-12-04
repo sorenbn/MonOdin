@@ -80,21 +80,21 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = frame
 	font := framework.host_default_font(host)
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
 	if state.pointer_in {
-		_ = framework.draw_line(target, state.pos, state.pointer, {97, 175, 239, 140})
-		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.pointer, {12, 12}), {229, 192, 123, 255})
+		_ = framework.draw_line(target, state.pos, state.pointer, framework.color_with_alpha(framework.CORNFLOWER_BLUE, 140))
+		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.pointer, {12, 12}), framework.GOLD)
 	}
 
 	if state.pulse_radius > 0 {
 		d := state.pulse_radius * 2
-		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.pulse_origin, {d, d}), {152, 195, 121, 220})
+		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.pulse_origin, {d, d}), framework.color_with_alpha(framework.EMERALD, 220))
 	}
 
-	box_col := framework.Color{229, 192, 123, 255} if state.boost_held else framework.Color{97, 175, 239, 255}
+	box_col := framework.AMBER if state.boost_held else framework.CORNFLOWER_BLUE
 	player_rect := framework.rect_from_center(state.pos, {28, 28})
 	_ = framework.draw_solid_rect(target, player_rect, box_col)
 	_ = framework.draw_rect_outline(target, player_rect, framework.WHITE)
@@ -106,14 +106,14 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	if !framework.begin_screen_pass(target, .Logical_Viewport) {
 		return false
 	}
-	_ = framework.draw_text(target, font, {16, 12}, "01 WINDOW & INPUT", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "WASD/Arrows/Stick: Move | Shift: Boost | Space/Click: Pulse | Esc: Quit", {color = {180, 192, 210, 255}})
+	_ = framework.draw_text(target, font, {16, 12}, "01 WINDOW & INPUT", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "WASD/Arrows/Stick: Move | Shift: Boost | Space/Click: Pulse | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
 	_ = framework.draw_text(
 		target,
 		font,
 		{16, VIEW_H - 18},
 		fmt.tprintf("Pos (%.0f, %.0f) | Pointer (%.0f, %.0f) in=%v | Pulses: %d", state.pos[0], state.pos[1], state.pointer[0], state.pointer[1], state.pointer_in, state.press_count),
-		{color = {152, 195, 121, 255}},
+		{color = framework.EMERALD},
 	)
 	return framework.end_screen_pass(target)
 }

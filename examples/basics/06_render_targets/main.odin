@@ -52,30 +52,28 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 			framework.action_value(tick.input, framework.Action_Id(Action.Up)),
 	}
 	state.player_pos += move * 180 * tick.dt
-	state.player_pos[0] = clamp(state.player_pos[0], -300, 300)
-	state.player_pos[1] = clamp(state.player_pos[1], -170, 170)
-	state.main_cam.position += (state.player_pos - state.main_cam.position) * min(8 * tick.dt, 1)
+	state.player_pos = framework.rect_clamp_point({-300, -170, 600, 340}, state.player_pos)
+	state.main_cam.position = framework.damp(state.main_cam.position, state.player_pos, 8.0, tick.dt)
 	state.time += tick.dt
 	return true
 }
 
 draw_scene_geometry :: proc(target: ^framework.Draw, state: ^State) {
 	// Arena boundary and landmarks.
-	_ = framework.draw_rect_outline(target, {-320, -190, 640, 380}, {72, 82, 102, 255})
-	_ = framework.draw_solid_rect(target, {-220, -120, 72, 48}, {224, 108, 117, 255})
-	_ = framework.draw_solid_rect(target, {140, -100, 80, 64}, {152, 195, 121, 255})
-	_ = framework.draw_solid_rect(target, {-160, 70, 90, 50}, {198, 120, 221, 255})
-	_ = framework.draw_solid_rect(target, {120, 80, 60, 60}, {229, 192, 123, 255})
+	_ = framework.draw_rect_outline(target, {-320, -190, 640, 380}, framework.SLATE_GRAY)
+	_ = framework.draw_solid_rect(target, {-220, -120, 72, 48}, framework.CORAL)
+	_ = framework.draw_solid_rect(target, {140, -100, 80, 64}, framework.EMERALD)
+	_ = framework.draw_solid_rect(target, {-160, 70, 90, 50}, framework.MEDIUM_ORCHID)
+	_ = framework.draw_solid_rect(target, {120, 80, 60, 60}, framework.GOLD)
 
 	// Orbiting beacon.
-	bx := math.cos(state.time * 1.4) * 100
-	by := math.sin(state.time * 1.4) * 70
-	_ = framework.draw_solid_rect(target, {bx - 10, by - 10, 20, 20}, {86, 182, 194, 255})
+	beacon := framework.Vec2{math.cos(state.time * 1.4) * 100, math.sin(state.time * 1.4) * 70}
+	_ = framework.draw_solid_rect(target, framework.rect_from_center(beacon, {20, 20}), framework.TURQUOISE)
 
 	// Player marker.
-	p := state.player_pos
-	_ = framework.draw_solid_rect(target, {p[0] - 12, p[1] - 12, 24, 24}, {97, 175, 239, 255})
-	_ = framework.draw_rect_outline(target, {p[0] - 12, p[1] - 12, 24, 24}, framework.WHITE)
+	player_rect := framework.rect_from_center(state.player_pos, {24, 24})
+	_ = framework.draw_solid_rect(target, player_rect, framework.CORNFLOWER_BLUE)
+	_ = framework.draw_rect_outline(target, player_rect, framework.WHITE)
 }
 
 draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, frame: framework.Frame) -> bool {
@@ -83,7 +81,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	font := framework.host_default_font(host)
 
 	// 1. Render zoomed-out overview into the offscreen minimap texture.
-	if !framework.begin_target_pass(target, state.minimap_tex, framework.Color{12, 16, 24, 255}, state.minimap_cam, true) {
+	if !framework.begin_target_pass(target, state.minimap_tex, framework.color_darken(framework.OBSIDIAN, 0.35), state.minimap_cam, true) {
 		return false
 	}
 	draw_scene_geometry(target, state)
@@ -92,7 +90,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 
 	// 2. Render main camera view into the window.
-	if !framework.begin_world_pass(target, state.main_cam, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.main_cam, framework.OBSIDIAN) {
 		return false
 	}
 	draw_scene_geometry(target, state)
@@ -104,8 +102,8 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	if !framework.begin_screen_pass(target, .Logical_Viewport) {
 		return false
 	}
-	_ = framework.draw_text(target, font, {16, 12}, "06 OFFSCREEN RENDER TARGETS", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "WASD/Arrows: Move across the world and watch the offscreen minimap update live | Esc: Quit", {color = {180, 192, 210, 255}})
+	_ = framework.draw_text(target, font, {16, 12}, "06 OFFSCREEN RENDER TARGETS", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "WASD/Arrows: Move across the world and watch the offscreen minimap update live | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
 
 	map_rect := framework.Rect{VIEW_W - MINIMAP_W - 14, 48, MINIMAP_W, MINIMAP_H}
 	_ = framework.draw_sprite(target, {
@@ -113,8 +111,8 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		transform = {position = {map_rect.x, map_rect.y}, scale = {1, 1}},
 		tint      = framework.WHITE,
 	})
-	_ = framework.draw_rect_outline(target, map_rect, {97, 175, 239, 255})
-	_ = framework.draw_text(target, font, {map_rect.x + 4, map_rect.y + MINIMAP_H + 4}, "Offscreen Target (160x90)", {color = {229, 192, 123, 255}})
+	_ = framework.draw_rect_outline(target, map_rect, framework.CORNFLOWER_BLUE)
+	_ = framework.draw_text(target, font, {map_rect.x + 4, map_rect.y + MINIMAP_H + 4}, "Offscreen Target (160x90)", {color = framework.GOLD})
 	return framework.end_screen_pass(target)
 }
 

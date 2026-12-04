@@ -40,7 +40,7 @@ draw :: proc(
 ) -> bool {
 	_ = frame
 
-	if !framework.begin_world_pass(target, state.camera, {17, 24, 39, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
@@ -55,14 +55,11 @@ draw :: proc(
 	}
 
 	font := framework.host_default_font(host)
-	accent := framework.Color{97, 218, 199, 255}
-	ink := framework.Color{216, 228, 244, 255}
-	muted := framework.Color{148, 163, 184, 255}
-	shadow := framework.Color{8, 12, 20, 220}
+	shadow := framework.color_with_alpha(framework.BLACK, 220)
 
-	if !framework.draw_text(target, font, {LOGICAL_WIDTH * 0.5, 140}, "MONODIN", {scale = 3.0, color = accent, align = .Center, shadow_color = shadow}) ||
-	   !framework.draw_text(target, font, {LOGICAL_WIDTH * 0.5, 182}, "Starter template ready. Edit game/game.odin to begin.", {scale = 1.25, color = ink, align = .Center}) ||
-	   !framework.draw_text(target, font, {LOGICAL_WIDTH * 0.5, 204}, "F3: Toggle Diagnostics   |   Esc: Quit", {scale = 1.0, color = muted, align = .Center}) {
+	if !framework.draw_text(target, font, {LOGICAL_WIDTH * 0.5, 140}, "MONODIN", {scale = 3.0, color = framework.TURQUOISE, align = .Center, shadow_color = shadow}) ||
+	   !framework.draw_text(target, font, {LOGICAL_WIDTH * 0.5, 182}, "Starter template ready. Edit game/game.odin to begin.", {scale = 1.25, color = framework.ALICE_BLUE, align = .Center}) ||
+	   !framework.draw_text(target, font, {LOGICAL_WIDTH * 0.5, 204}, "F3: Toggle Diagnostics   |   Esc: Quit", {scale = 1.0, color = framework.LIGHT_SLATE_GRAY, align = .Center}) {
 		return false
 	}
 

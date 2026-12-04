@@ -116,7 +116,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = frame
 	font := framework.host_default_font(host)
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
@@ -124,31 +124,31 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	zone := framework.Rect{430, 140, 150, 130}
 	cursor_box := framework.rect_from_center(state.target, {52, 38})
 	inside_zone := framework.rect_contains(zone, state.target)
-	_ = framework.draw_solid_rect(target, zone, {34, 48, 68, 255} if inside_zone else {26, 32, 46, 255})
-	_ = framework.draw_rect_outline(target, zone, {97, 175, 239, 255})
-	_ = framework.draw_rect_outline(target, cursor_box, {229, 192, 123, 220})
+	_ = framework.draw_solid_rect(target, zone, framework.SLATE_DARK if inside_zone else framework.CHARCOAL)
+	_ = framework.draw_rect_outline(target, zone, framework.CORNFLOWER_BLUE)
+	_ = framework.draw_rect_outline(target, cursor_box, framework.color_with_alpha(framework.GOLD, 220))
 	if inter, hit := framework.rect_intersection(zone, cursor_box); hit {
-		_ = framework.draw_solid_rect(target, inter, {224, 108, 117, 145})
-		_ = framework.draw_rect_outline(target, inter, {255, 160, 165, 255})
+		_ = framework.draw_solid_rect(target, inter, framework.color_with_alpha(framework.CRIMSON, 150))
+		_ = framework.draw_rect_outline(target, inter, framework.LIGHT_PINK)
 	}
 
 	// Turret with shortest-arc angle rotation + perpendicular barrel wings.
 	turret_pos := framework.Vec2{110, 215}
 	fwd := framework.vec2_from_angle(state.turret_angle)
 	perp := framework.vec2_perp(fwd)
-	_ = framework.draw_solid_rect(target, framework.rect_from_center(turret_pos, {26, 26}), {44, 54, 72, 255})
-	_ = framework.draw_rect_outline(target, framework.rect_from_center(turret_pos, {26, 26}), {152, 195, 121, 255})
-	_ = framework.draw_line(target, turret_pos, turret_pos + fwd * 44, {152, 195, 121, 255})
-	_ = framework.draw_line(target, turret_pos + fwd * 22 - perp * 9, turret_pos + fwd * 22 + perp * 9, {97, 175, 239, 255})
-	_ = framework.draw_line(target, turret_pos, state.target, {72, 84, 108, 120})
+	_ = framework.draw_solid_rect(target, framework.rect_from_center(turret_pos, {26, 26}), framework.SLATE_DARK)
+	_ = framework.draw_rect_outline(target, framework.rect_from_center(turret_pos, {26, 26}), framework.EMERALD)
+	_ = framework.draw_line(target, turret_pos, turret_pos + fwd * 44, framework.EMERALD)
+	_ = framework.draw_line(target, turret_pos + fwd * 22 - perp * 9, turret_pos + fwd * 22 + perp * 9, framework.CORNFLOWER_BLUE)
+	_ = framework.draw_line(target, turret_pos, state.target, framework.color_with_alpha(framework.SLATE_GRAY, 120))
 
-	// Followers: damped (cyan), spring (HSV rainbow), linear (gold).
-	_ = framework.draw_line(target, state.damped_pos, state.target, {97, 175, 239, 90})
-	_ = framework.draw_line(target, state.spring_pos, state.target, {198, 120, 221, 90})
-	_ = framework.draw_line(target, state.linear_pos, state.target, {229, 192, 123, 90})
+	// Followers: damped (cornflower blue), spring (HSV rainbow), linear (gold).
+	_ = framework.draw_line(target, state.damped_pos, state.target, framework.color_with_alpha(framework.CORNFLOWER_BLUE, 90))
+	_ = framework.draw_line(target, state.spring_pos, state.target, framework.color_with_alpha(framework.MEDIUM_ORCHID, 90))
+	_ = framework.draw_line(target, state.linear_pos, state.target, framework.color_with_alpha(framework.GOLD, 90))
 
-	_ = framework.draw_solid_rect(target, framework.rect_from_center(state.linear_pos, {14, 14}), {229, 192, 123, 255})
-	_ = framework.draw_solid_rect(target, framework.rect_from_center(state.damped_pos, {16, 16}), {97, 175, 239, 255})
+	_ = framework.draw_solid_rect(target, framework.rect_from_center(state.linear_pos, {14, 14}), framework.GOLD)
+	_ = framework.draw_solid_rect(target, framework.rect_from_center(state.damped_pos, {16, 16}), framework.CORNFLOWER_BLUE)
 	spring_col := framework.color_from_hsv(state.hue, 0.75, 0.98)
 	_ = framework.draw_solid_rect(target, framework.rect_from_center(state.spring_pos, {18, 18}), spring_col)
 	_ = framework.draw_rect_outline(target, framework.rect_from_center(state.spring_pos, {18, 18}), framework.WHITE)
@@ -170,16 +170,16 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 	spring_mode := "Bouncy (damping=9.5)" if state.bouncy else "Crisp (damping=29)"
-	_ = framework.draw_text(target, font, {16, 12}, "17 2D MATH HELPERS", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "Move Mouse: Aim & Follow | Click/Space: Spark Burst | S: Spring Damping | F3: Stats | Esc: Quit", {color = {180, 192, 210, 255}})
-	_ = framework.draw_text(target, font, {110, 258}, fmt.tprintf("Turret %.0f deg", math.to_degrees(state.turret_angle)), {color = {152, 195, 121, 255}, align = .Center})
-	_ = framework.draw_text(target, font, {505, 126}, "rect_intersection zone", {color = {97, 175, 239, 255}, align = .Center})
+	_ = framework.draw_text(target, font, {16, 12}, "17 2D MATH HELPERS", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "Move Mouse: Aim & Follow | Click/Space: Spark Burst | S: Spring Damping | F3: Stats | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
+	_ = framework.draw_text(target, font, {110, 258}, fmt.tprintf("Turret %.0f deg", math.to_degrees(state.turret_angle)), {color = framework.EMERALD, align = .Center})
+	_ = framework.draw_text(target, font, {505, 126}, "rect_intersection zone", {color = framework.CORNFLOWER_BLUE, align = .Center})
 	_ = framework.draw_text(
 		target,
 		font,
 		{16, VIEW_H - 18},
-		fmt.tprintf("Cyan: damp() | Rainbow: spring_step() [%s] | Gold: move_toward()", spring_mode),
-		{color = {203, 213, 225, 255}},
+		fmt.tprintf("Blue: damp() | Rainbow: spring_step() [%s] | Gold: move_toward()", spring_mode),
+		{color = framework.ALICE_BLUE},
 	)
 	return framework.end_screen_pass(target)
 }

@@ -41,11 +41,11 @@ spawn_one :: proc(w: ^World) -> framework.Entity_Id {
 	w.spawn_seq += 1
 	angle := f32(w.spawn_seq) * 0.73
 	palette := [?]framework.Color{
-		{97, 175, 239, 255},
-		{152, 195, 121, 255},
-		{229, 192, 123, 255},
-		{198, 120, 221, 255},
-		{224, 108, 117, 255},
+		framework.CORNFLOWER_BLUE,
+		framework.EMERALD,
+		framework.GOLD,
+		framework.MEDIUM_ORCHID,
+		framework.CORAL,
 	}
 	return framework.spawn_entity(&w.pool, Bouncer{
 		pos   = {VIEW_W * 0.5, VIEW_H * 0.5},
@@ -116,11 +116,11 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	font := framework.host_default_font(host)
 	w := state.world
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
-	_ = framework.draw_rect_outline(target, {16, 48, VIEW_W - 32, VIEW_H - 72}, {68, 76, 92, 255})
+	_ = framework.draw_rect_outline(target, {16, 48, VIEW_W - 32, VIEW_H - 72}, framework.DIM_GRAY)
 	for b in framework.entity_dense_slice(&w.pool) {
 		r := framework.rect_from_center(b.pos, {16, 16})
 		_ = framework.draw_solid_rect(target, r, b.color)
@@ -138,8 +138,8 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 	tracked_alive := framework.entity_get(&w.pool, w.tracked_id) != nil
 	diag := framework.host_diagnostics(host)
-	_ = framework.draw_text(target, font, {16, 12}, "09 ENTITIES & WORLD MEMORY", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "Space: Spawn +8 | X: Destroy Tracked (white outline) | R: O(1) Reset World Arena | Esc: Quit", {color = {180, 192, 210, 255}})
+	_ = framework.draw_text(target, font, {16, 12}, "09 ENTITIES & WORLD MEMORY", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "Space: Spawn +8 | X: Destroy Tracked (white outline) | R: O(1) Reset World Arena | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
 	_ = framework.draw_text(
 		target,
 		font,
@@ -147,7 +147,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		fmt.tprintf("Live: %d | Tracked #%d:%d alive=%v | World Arena: %d B | Resets: %d",
 			framework.entity_count(&w.pool), w.tracked_id.index, w.tracked_id.generation, tracked_alive,
 			diag.memory.world_arena_used, state.reset_count),
-		{color = {152, 195, 121, 255}},
+		{color = framework.EMERALD},
 	)
 	return framework.end_screen_pass(target)
 }

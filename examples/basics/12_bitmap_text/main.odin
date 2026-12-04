@@ -60,10 +60,10 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, frame: framework.Frame) -> bool {
 	_ = frame
 	builtin := framework.host_default_font(host)
-	shadow := framework.Color{8, 10, 18, 220}
+	shadow := framework.color_with_alpha(framework.BLACK, 220)
 
 	// 1. World-space bitmap text (moves with camera & world coordinates).
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
@@ -71,14 +71,14 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	world_msg := "WORLD-SPACE LABEL\nMOVES WITH CAMERA"
 	wsz := framework.measure_text(host, state.custom_font, world_msg, 1.25, 3)
 	box := framework.Rect{VIEW_W * 0.5 - wsz[0] * 0.5 - 10, 235 + bob - 8, wsz[0] + 20, wsz[1] + 16}
-	_ = framework.draw_solid_rect(target, box, {28, 36, 52, 255})
-	_ = framework.draw_rect_outline(target, box, {97, 175, 239, 255})
+	_ = framework.draw_solid_rect(target, box, framework.SLATE_DARK)
+	_ = framework.draw_rect_outline(target, box, framework.CORNFLOWER_BLUE)
 	_ = framework.draw_text(
 		target,
 		state.custom_font,
 		{VIEW_W * 0.5, 235 + bob},
 		world_msg,
-		{scale = 1.25, color = {125, 211, 252, 255}, align = .Center, line_spacing = 3, shadow_color = shadow},
+		{scale = 1.25, color = framework.LIGHT_SKY_BLUE, align = .Center, line_spacing = 3, shadow_color = shadow},
 	)
 
 	if !framework.end_world_pass(target) {
@@ -90,22 +90,22 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 
-	_ = framework.draw_text(target, state.custom_font, {16, 12}, "12 BITMAP FONTS & TEXT", {scale = 1.5, color = {97, 175, 239, 255}, shadow_color = shadow})
-	_ = framework.draw_text(target, builtin, {16, 32}, "Built-in 8x8 font vs custom ui_font.font + PNG | Esc: Quit", {color = {180, 192, 210, 255}})
+	_ = framework.draw_text(target, state.custom_font, {16, 12}, "12 BITMAP FONTS & TEXT", {scale = 1.5, color = framework.CORNFLOWER_BLUE, shadow_color = shadow})
+	_ = framework.draw_text(target, builtin, {16, 32}, "Built-in 8x8 font vs custom ui_font.font + PNG | Esc: Quit", {color = framework.LIGHT_STEEL_BLUE})
 
 	// Left, Center, Right alignment anchored to vertical guide lines.
-	_ = framework.draw_line(target, {320, 62}, {320, 195}, {56, 66, 86, 255})
-	_ = framework.draw_text(target, state.custom_font, {320, 72}, "LEFT ALIGNED (.Left)", {scale = 1.25, color = {152, 195, 121, 255}, align = .Left, shadow_color = shadow})
-	_ = framework.draw_text(target, state.custom_font, {320, 102}, "CENTER ALIGNED (.Center)", {scale = 1.25, color = {229, 192, 123, 255}, align = .Center, shadow_color = shadow})
-	_ = framework.draw_text(target, state.custom_font, {320, 132}, "RIGHT ALIGNED (.Right)", {scale = 1.25, color = {224, 108, 117, 255}, align = .Right, shadow_color = shadow})
+	_ = framework.draw_line(target, {320, 62}, {320, 195}, framework.DIM_GRAY)
+	_ = framework.draw_text(target, state.custom_font, {320, 72}, "LEFT ALIGNED (.Left)", {scale = 1.25, color = framework.EMERALD, align = .Left, shadow_color = shadow})
+	_ = framework.draw_text(target, state.custom_font, {320, 102}, "CENTER ALIGNED (.Center)", {scale = 1.25, color = framework.GOLD, align = .Center, shadow_color = shadow})
+	_ = framework.draw_text(target, state.custom_font, {320, 132}, "RIGHT ALIGNED (.Right)", {scale = 1.25, color = framework.CORAL, align = .Right, shadow_color = shadow})
 
 	// Exact measure_text box visualization.
 	sample := "MEASURED\nMULTILINE"
 	msz := framework.measure_text(host, builtin, sample, 1.5, 4)
 	mr := framework.Rect{36, 92, msz[0], msz[1]}
-	_ = framework.draw_rect_outline(target, mr, {198, 120, 221, 255})
+	_ = framework.draw_rect_outline(target, mr, framework.MEDIUM_ORCHID)
 	_ = framework.draw_text(target, builtin, {mr.x, mr.y}, sample, {scale = 1.5, color = framework.WHITE, line_spacing = 4})
-	_ = framework.draw_text(target, builtin, {mr.x, mr.y + mr.h + 6}, fmt.tprintf("measure_text: %.0fx%.0f", msz[0], msz[1]), {color = {198, 120, 221, 255}})
+	_ = framework.draw_text(target, builtin, {mr.x, mr.y + mr.h + 6}, fmt.tprintf("measure_text: %.0fx%.0f", msz[0], msz[1]), {color = framework.MEDIUM_ORCHID})
 
 	return framework.end_screen_pass(target)
 }

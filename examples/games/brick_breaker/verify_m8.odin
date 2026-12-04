@@ -350,7 +350,7 @@ verify_m8_init :: proc(v: ^Verify_M8_State, host: ^framework.Host) -> bool {
 
 	// Leave world in active playing state with sparks for render-pass verification (.Direct + .Canvas).
 	launch_ball(state.world, host, state.audio, ball_cfg)
-	spawn_hit_sparks(state.world, {320, 180}, {0, -1}, {248, 113, 113, 255}, 6)
+	spawn_hit_sparks(state.world, {320, 180}, {0, -1}, framework.CORAL, 6)
 	framework.flush_entity_pool(&state.world.entities)
 	return true
 }

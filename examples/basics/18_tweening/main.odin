@@ -49,12 +49,12 @@ reset_tracks :: proc(state: ^State) {
 		c0:   framework.Color,
 		c1:   framework.Color,
 	}{
-		{"Linear", .Linear, {97, 175, 239, 255}, {229, 192, 123, 255}},
-		{"Cubic_Out", .Cubic_Out, {86, 182, 194, 255}, {152, 195, 121, 255}},
-		{"Sine_In_Out", .Sine_In_Out, {198, 120, 221, 255}, {97, 175, 239, 255}},
-		{"Back_Out", .Back_Out, {224, 108, 117, 255}, {229, 192, 123, 255}},
-		{"Elastic_Out", .Elastic_Out, {152, 195, 121, 255}, {86, 182, 194, 255}},
-		{"Bounce_Out", .Bounce_Out, {229, 192, 123, 255}, {224, 108, 117, 255}},
+		{"Linear", .Linear, framework.CORNFLOWER_BLUE, framework.GOLD},
+		{"Cubic_Out", .Cubic_Out, framework.TURQUOISE, framework.EMERALD},
+		{"Sine_In_Out", .Sine_In_Out, framework.MEDIUM_ORCHID, framework.CORNFLOWER_BLUE},
+		{"Back_Out", .Back_Out, framework.CORAL, framework.GOLD},
+		{"Elastic_Out", .Elastic_Out, framework.EMERALD, framework.TURQUOISE},
+		{"Bounce_Out", .Bounce_Out, framework.GOLD, framework.CORAL},
 	}
 
 	for spec, i in curves {
@@ -99,13 +99,13 @@ start_card_sequence :: proc(state: ^State) {
 
 	state.card_color = framework.tween_start_color(
 		&state.group,
-		{97, 175, 239, 255},
-		{152, 195, 121, 255},
+		framework.CORNFLOWER_BLUE,
+		framework.EMERALD,
 		duration = 0.6,
 		ease_kind = .Sine_In_Out,
 		owner = CARD_OWNER,
 	)
-	_ = framework.tween_then_color(&state.group, state.card_color, {198, 120, 221, 255}, 0.7, .Cubic_In_Out)
+	_ = framework.tween_then_color(&state.group, state.card_color, framework.MEDIUM_ORCHID, 0.7, .Cubic_In_Out)
 }
 
 init :: proc(state: ^State, host: ^framework.Host) -> bool {
@@ -171,27 +171,27 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = frame
 	font := framework.host_default_font(host)
 
-	if !framework.begin_world_pass(target, state.camera, {18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
 
 	// Left panel: Inline value-type Tween(f32) + Tween(Color) tracks.
-	_ = framework.draw_solid_rect(target, {16, 62, 336, 254}, {24, 30, 44, 255})
-	_ = framework.draw_rect_outline(target, {16, 62, 336, 254}, {56, 68, 92, 255})
+	_ = framework.draw_solid_rect(target, {16, 62, 336, 254}, framework.CHARCOAL)
+	_ = framework.draw_rect_outline(target, {16, 62, 336, 254}, framework.DIM_GRAY)
 
 	for tr, i in state.tracks {
 		y := f32(94 + i * 38)
 		x := framework.tween_value(tr.pos)
 		col := framework.tween_value(tr.tint)
 
-		_ = framework.draw_line(target, {105, y}, {315, y}, {52, 62, 84, 255})
+		_ = framework.draw_line(target, {105, y}, {315, y}, framework.SLATE_GRAY)
 		_ = framework.draw_solid_rect(target, framework.rect_from_center({x, y}, {16, 16}), col)
 		_ = framework.draw_rect_outline(target, framework.rect_from_center({x, y}, {16, 16}), framework.WHITE)
 	}
 
 	// Right panel: Managed Tween_Group sequence (Vec2 + Rect + Color).
-	_ = framework.draw_solid_rect(target, {368, 62, 256, 254}, {24, 30, 44, 255})
-	_ = framework.draw_rect_outline(target, {368, 62, 256, 254}, {56, 68, 92, 255})
+	_ = framework.draw_solid_rect(target, {368, 62, 256, 254}, framework.CHARCOAL)
+	_ = framework.draw_rect_outline(target, {368, 62, 256, 254}, framework.DIM_GRAY)
 
 	pos, pos_ok := framework.tween_get_vec2(&state.group, state.card_pos)
 	sz_r, sz_ok := framework.tween_get_rect(&state.group, state.card_rect)
@@ -210,22 +210,22 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 	mode_str := "Once" if state.loop_mode == .Once else ("Loop" if state.loop_mode == .Loop else "Ping_Pong")
-	_ = framework.draw_text(target, font, {16, 12}, "18 TWEENING & SEQUENCES", {scale = 1.5, color = {97, 175, 239, 255}})
-	_ = framework.draw_text(target, font, {16, 30}, "Space: Replay | R: Reverse | M: Loop Mode | P: Pause | T/Click: Sequence | C: Cancel Owner", {color = {180, 192, 210, 255}})
-	_ = framework.draw_text(target, font, {26, 68}, fmt.tprintf("Value Tweens [%s | paused=%v]", mode_str, state.paused), {color = {229, 192, 123, 255}})
-	_ = framework.draw_text(target, font, {378, 68}, fmt.tprintf("Tween_Group Sequence (active=%d)", framework.tween_group_active_count(&state.group)), {color = {152, 195, 121, 255}})
+	_ = framework.draw_text(target, font, {16, 12}, "18 TWEENING & SEQUENCES", {scale = 1.5, color = framework.CORNFLOWER_BLUE})
+	_ = framework.draw_text(target, font, {16, 30}, "Space: Replay | R: Reverse | M: Loop Mode | P: Pause | T/Click: Sequence | C: Cancel Owner", {color = framework.LIGHT_STEEL_BLUE})
+	_ = framework.draw_text(target, font, {26, 68}, fmt.tprintf("Value Tweens [%s | paused=%v]", mode_str, state.paused), {color = framework.GOLD})
+	_ = framework.draw_text(target, font, {378, 68}, fmt.tprintf("Tween_Group Sequence (active=%d)", framework.tween_group_active_count(&state.group)), {color = framework.EMERALD})
 
 	for tr, i in state.tracks {
 		y := f32(89 + i * 38)
-		_ = framework.draw_text(target, font, {24, y}, tr.label, {color = {203, 213, 225, 255}})
+		_ = framework.draw_text(target, font, {24, y}, tr.label, {color = framework.ALICE_BLUE})
 	}
 
 	if pos_ok {
-		_ = framework.draw_text(target, font, {pos[0], pos[1] - 4}, fmt.tprintf("SEQ #%d", state.seq_runs), {color = {18, 22, 32, 255}, align = .Center})
+		_ = framework.draw_text(target, font, {pos[0], pos[1] - 4}, fmt.tprintf("SEQ #%d", state.seq_runs), {color = framework.OBSIDIAN, align = .Center})
 	} else {
-		_ = framework.draw_text(target, font, {496, 184}, "Cancelled! Press T or Click", {color = {224, 108, 117, 255}, align = .Center})
+		_ = framework.draw_text(target, font, {496, 184}, "Cancelled! Press T or Click", {color = framework.CORAL, align = .Center})
 	}
-	_ = framework.draw_text(target, font, {16, VIEW_H - 18}, "Built on core:math/ease (31 curves) | Zero raw pointers | F3: Built-in Diagnostics", {color = {148, 163, 184, 255}})
+	_ = framework.draw_text(target, font, {16, VIEW_H - 18}, "Built on core:math/ease (31 curves) | Zero raw pointers | F3: Built-in Diagnostics", {color = framework.LIGHT_SLATE_GRAY})
 	return framework.end_screen_pass(target)
 }
 

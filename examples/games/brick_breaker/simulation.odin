@@ -445,7 +445,7 @@ step_ball_sweeps :: proc(
 			if host != nil && (iter == 0 || hit.t > 1e-3) {
 				_ = framework.play_sound(host, audio.wall_hit, .SFX, 0.55)
 			}
-			spawn_hit_sparks(world, hit.point, hit.normal, {148, 163, 184, 255}, 2)
+			spawn_hit_sparks(world, hit.point, hit.normal, framework.LIGHT_SLATE_GRAY, 2)
 		}
 
 		// Safe fallback: stop iterating if repeated zero-time hits occur; never move unchecked.

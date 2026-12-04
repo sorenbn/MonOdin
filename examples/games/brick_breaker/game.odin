@@ -256,10 +256,10 @@ register_showcase_configs :: proc(host: ^framework.Host) -> (Game_Configs, bool)
 				rows       = 4,
 				gap_x      = 4,
 				gap_y      = 4,
-				row_0_tint = {248, 113, 113, 255},
-				row_1_tint = {251, 191, 36, 255},
-				row_2_tint = {52, 211, 153, 255},
-				row_3_tint = {96, 165, 250, 255},
+				row_0_tint = framework.CORAL,
+				row_1_tint = framework.AMBER,
+				row_2_tint = framework.EMERALD,
+				row_3_tint = framework.CORNFLOWER_BLUE,
 			},
 			policy      = .On_Reset,
 			constraints = brick_constraints[:],
@@ -278,8 +278,8 @@ register_showcase_configs :: proc(host: ^framework.Host) -> (Game_Configs, bool)
 			defaults = {
 				render_mode      = .Direct,
 				integer_scale    = false,
-				background_color = {17, 24, 39, 255},
-				wall_color       = {51, 65, 85, 255},
+				background_color = framework.OBSIDIAN,
+				wall_color       = framework.SLATE_DARK,
 			},
 			policy = .Immediate,
 			watch  = true,
@@ -920,10 +920,10 @@ draw :: proc(
 		return false
 	}
 
-	ink := framework.Color{216, 228, 244, 255}
-	muted := framework.Color{148, 163, 184, 255}
-	accent := framework.Color{97, 218, 199, 255}
-	shadow := framework.Color{8, 12, 20, 220}
+	ink := framework.ALICE_BLUE
+	muted := framework.LIGHT_SLATE_GRAY
+	accent := framework.TURQUOISE
+	shadow := framework.color_with_alpha(framework.BLACK, 220)
 
 	mode_label := "Canvas" if framework.host_render_mode(host) == .Canvas else "Direct"
 	scale_label := "Integer" if framework.host_integer_scale(host) else "Fit"
@@ -936,7 +936,7 @@ draw :: proc(
 	if !framework.draw_line(target, {ARENA_MARGIN_X, 50}, {f32(GAME_WIDTH) - ARENA_MARGIN_X, 50}, accent) ||
 	   !framework.draw_text(target, state.ui_font, {ARENA_MARGIN_X, 8}, "BRICK BREAKER", {scale = 1.5, color = accent, shadow_color = shadow}) ||
 	   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, 10}, score_str, {scale = 1.25, color = ink, align = .Center, shadow_color = shadow}) ||
-	   !framework.draw_text(target, state.ui_font, {f32(GAME_WIDTH) - ARENA_MARGIN_X, 10}, lives_str, {scale = 1.25, color = {251, 191, 36, 255}, align = .Right, shadow_color = shadow}) ||
+	   !framework.draw_text(target, state.ui_font, {f32(GAME_WIDTH) - ARENA_MARGIN_X, 10}, lives_str, {scale = 1.25, color = framework.AMBER, align = .Right, shadow_color = shadow}) ||
 	   !framework.draw_text(target, state.ui_font, {ARENA_MARGIN_X, 26}, controls_str, {scale = 1.0, color = muted}) ||
 	   !framework.draw_text(target, state.ui_font, {ARENA_MARGIN_X, 37}, status_str, {scale = 1.0, color = muted}) {
 		return false
@@ -944,9 +944,9 @@ draw :: proc(
 
 	// State-specific HUD overlays (Ready, Paused/Suspended, Won, Lost).
 	if state.paused || frame.suspended {
-		card := framework.Rect{GAME_WIDTH * 0.5 - 120, GAME_HEIGHT * 0.5 - 26, 240, 56}
+		card := framework.rect_from_center({GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 2}, {240, 56})
 		label := "PAUSED" if state.paused else "SUSPENDED"
-		if !framework.draw_solid_rect(target, card, {10, 15, 28, 220}) ||
+		if !framework.draw_solid_rect(target, card, framework.color_with_alpha(framework.OBSIDIAN, 224)) ||
 		   !framework.draw_rect_outline(target, card, accent) ||
 		   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 - 14}, label, {scale = 2.0, color = ink, align = .Center, shadow_color = shadow}) ||
 		   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 12}, "P: RESUME   R: RESTART   ESC: QUIT", {scale = 1.0, color = muted, align = .Center}) {
@@ -960,21 +960,21 @@ draw :: proc(
 			}
 		case .Playing:
 		case .Won:
-			card := framework.Rect{GAME_WIDTH * 0.5 - 140, GAME_HEIGHT * 0.5 - 38, 280, 78}
+			card := framework.rect_from_center({GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 1}, {280, 78})
 			final_str := fmt.tprintf("FINAL SCORE: %05d", world.score)
-			if !framework.draw_solid_rect(target, card, {10, 26, 24, 232}) ||
-			   !framework.draw_rect_outline(target, card, {52, 211, 153, 255}) ||
-			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 - 26}, "VICTORY!", {scale = 2.0, color = {52, 211, 153, 255}, align = .Center, shadow_color = shadow}) ||
+			if !framework.draw_solid_rect(target, card, framework.color_with_alpha(framework.color_darken(framework.DARK_GREEN, 0.7), 232)) ||
+			   !framework.draw_rect_outline(target, card, framework.EMERALD) ||
+			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 - 26}, "VICTORY!", {scale = 2.0, color = framework.EMERALD, align = .Center, shadow_color = shadow}) ||
 			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 2}, final_str, {scale = 1.25, color = ink, align = .Center, shadow_color = shadow}) ||
 			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 22}, "PRESS SPACE OR R TO PLAY AGAIN", {scale = 1.0, color = muted, align = .Center}) {
 				return false
 			}
 		case .Lost:
-			card := framework.Rect{GAME_WIDTH * 0.5 - 140, GAME_HEIGHT * 0.5 - 38, 280, 78}
+			card := framework.rect_from_center({GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 1}, {280, 78})
 			final_str := fmt.tprintf("FINAL SCORE: %05d", world.score)
-			if !framework.draw_solid_rect(target, card, {34, 12, 18, 232}) ||
-			   !framework.draw_rect_outline(target, card, {248, 113, 113, 255}) ||
-			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 - 26}, "GAME OVER", {scale = 2.0, color = {248, 113, 113, 255}, align = .Center, shadow_color = shadow}) ||
+			if !framework.draw_solid_rect(target, card, framework.color_with_alpha(framework.color_darken(framework.DARK_RED, 0.72), 232)) ||
+			   !framework.draw_rect_outline(target, card, framework.CORAL) ||
+			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 - 26}, "GAME OVER", {scale = 2.0, color = framework.CORAL, align = .Center, shadow_color = shadow}) ||
 			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 2}, final_str, {scale = 1.25, color = ink, align = .Center, shadow_color = shadow}) ||
 			   !framework.draw_text(target, state.ui_font, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5 + 22}, "PRESS SPACE OR R TO RETRY", {scale = 1.0, color = muted, align = .Center}) {
 				return false
