@@ -69,7 +69,7 @@ Entity :: struct {
 
 // Interpolate entity's render position between previous_position and position by alpha.
 entity_interpolated_position :: proc(e: Entity, alpha: f32) -> [2]f32 {
-	return e.previous_position + (e.position - e.previous_position) * alpha
+	return framework.vec2_lerp(e.previous_position, e.position, alpha)
 }
 
 // Build a framework.Collider from a live entity's current position and shape payload.

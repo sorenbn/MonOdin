@@ -38,7 +38,6 @@ Action :: enum {
 	Vol_Up,
 	Toggle_Mode,
 	Toggle_Scale,
-	Toggle_Diagnostics,
 	Quit,
 }
 
@@ -65,10 +64,9 @@ Audio_Text_State :: struct {
 	sfx_wall:         framework.Sound_Handle,
 	sfx_win:          framework.Sound_Handle,
 	world_sfx:        framework.Sound_Handle,
-	world_font:       framework.Font_Handle,
-	paused_audio:     bool,
-	show_diagnostics: bool,
-	elapsed_time:     f32,
+	world_font:   framework.Font_Handle,
+	paused_audio: bool,
+	elapsed_time: f32,
 	burst_count:      int,
 }
 
@@ -114,7 +112,8 @@ count_non_bg_pixels :: proc(pixels: []framework.Color, width, height: i32, bg: f
 
 demo_init :: proc(state: ^Audio_Text_State, host: ^framework.Host) -> bool {
 	state.camera = framework.Camera{}
-	state.show_diagnostics = true
+	framework.set_diagnostics_anchor(host, {12, 130})
+	framework.set_diagnostics_visible(host, true)
 
 	font, font_ok := framework.load_bitmap_font(host, resolve_repo_file(host, "examples/games/brick_breaker/assets/fonts/ui_font.font"), {scope = .Application, filter = .Nearest})
 	if !font_ok {
@@ -491,9 +490,6 @@ demo_update :: proc(state: ^Audio_Text_State, host: ^framework.Host, tick: frame
 		framework.request_quit(host)
 		return true
 	}
-	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
-		state.show_diagnostics = !state.show_diagnostics
-	}
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Mode)) {
 		next := framework.Render_Mode.Canvas if framework.host_render_mode(host) == .Direct else .Direct
 		if !framework.set_render_mode(host, next) {
@@ -591,11 +587,10 @@ demo_draw :: proc(state: ^Audio_Text_State, host: ^framework.Host, target: ^fram
 		return false
 	}
 
-	if !framework.draw_reload_error_banner(target, host) {
-		return false
-	}
-
-	if state.show_diagnostics {
+	if state.verify_mode {
+		if !framework.draw_reload_error_banner(target, host) {
+			return false
+		}
 		if !framework.draw_diagnostics_overlay(target, host, {12, 130}) {
 			return false
 		}
@@ -753,7 +748,6 @@ main :: proc() {
 		{framework.Action_Id(Action.Vol_Up), .Key_Right_Bracket},
 		{framework.Action_Id(Action.Toggle_Mode), .Key_M},
 		{framework.Action_Id(Action.Toggle_Scale), .Key_I},
-		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 

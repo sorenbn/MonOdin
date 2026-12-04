@@ -2,7 +2,6 @@ package main
 
 import "../../../framework"
 import "core:fmt"
-import "core:math"
 import "core:os"
 
 // Example 01: Window & Input
@@ -52,16 +51,12 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		framework.action_value(tick.input, framework.Action_Id(Action.Down)) -
 			framework.action_value(tick.input, framework.Action_Id(Action.Up)),
 	}
-	mag := math.hypot(move[0], move[1])
-	if mag > 1 {
-		move /= mag
-	}
+	move = framework.vec2_clamp_length(move, 1.0)
 
 	state.boost_held = framework.action_value(tick.input, framework.Action_Id(Action.Boost)) > 0
 	speed := f32(280) if state.boost_held else f32(150)
 	state.pos += move * speed * tick.dt
-	state.pos[0] = clamp(state.pos[0], 24, VIEW_W - 24)
-	state.pos[1] = clamp(state.pos[1], 56, VIEW_H - 24)
+	state.pos = framework.rect_clamp_point({24, 56, VIEW_W - 48, VIEW_H - 80}, state.pos)
 
 	state.pointer = tick.input.pointer.position
 	state.pointer_in = tick.input.pointer.inside
@@ -91,21 +86,18 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 
 	if state.pointer_in {
 		_ = framework.draw_line(target, state.pos, state.pointer, {97, 175, 239, 140})
-		_ = framework.draw_rect_outline(target, {state.pointer[0] - 6, state.pointer[1] - 6, 12, 12}, {229, 192, 123, 255})
+		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.pointer, {12, 12}), {229, 192, 123, 255})
 	}
 
 	if state.pulse_radius > 0 {
-		r := state.pulse_radius
-		_ = framework.draw_rect_outline(
-			target,
-			{state.pulse_origin[0] - r, state.pulse_origin[1] - r, r * 2, r * 2},
-			{152, 195, 121, 220},
-		)
+		d := state.pulse_radius * 2
+		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.pulse_origin, {d, d}), {152, 195, 121, 220})
 	}
 
 	box_col := framework.Color{229, 192, 123, 255} if state.boost_held else framework.Color{97, 175, 239, 255}
-	_ = framework.draw_solid_rect(target, {state.pos[0] - 14, state.pos[1] - 14, 28, 28}, box_col)
-	_ = framework.draw_rect_outline(target, {state.pos[0] - 14, state.pos[1] - 14, 28, 28}, framework.WHITE)
+	player_rect := framework.rect_from_center(state.pos, {28, 28})
+	_ = framework.draw_solid_rect(target, player_rect, box_col)
+	_ = framework.draw_rect_outline(target, player_rect, framework.WHITE)
 
 	if !framework.end_world_pass(target) {
 		return false

@@ -66,8 +66,14 @@ $ModuleDefs = @(
     @{
         id    = 'diagnostics'
         title = 'Diagnostics, Profiler & Inspector'
-        desc  = 'Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, F3 overlay, reload-error banners, and the pure-Odin F4 config/entity inspector.'
+        desc  = 'Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, Host-owned F3 overlay & reload banners, and the pure-Odin F4 config/entity inspector.'
         files = @('diagnostics.odin', 'inspector.odin')
+    }
+    @{
+        id    = 'math_tween'
+        title = '2D Math Helpers & Tweening'
+        desc  = 'Game-focused 2D vector, shortest-arc angle, exponential damp, spring, Rect, Color/HSV, and random helpers (math2d.odin) plus zero-allocation value Tween(T) and managed Tween_Group sequences built on core:math/ease (tween.odin).'
+        files = @('math2d.odin', 'tween.odin')
     }
     @{
         id    = 'ldtk'
@@ -114,7 +120,7 @@ function Parse-OdinFile {
             $sig = ''
             $body = ''
 
-            if ($rhs -match '^proc\b') {
+            if ($rhs -match '^(#force_inline\s+)?proc\b') {
                 $kind = 'proc'
                 $sigLines = [System.Collections.Generic.List[string]]::new()
                 $j = $i

@@ -2,7 +2,6 @@ package main
 
 import "../../../framework"
 import "core:math"
-import "core:math/linalg"
 
 ARENA_INNER_LEFT :: ARENA_MARGIN_X + WALL_THICKNESS
 ARENA_INNER_RIGHT :: f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS
@@ -24,10 +23,9 @@ enforce_ball_velocity :: proc(vel: [2]f32, cfg: Ball_Config) -> [2]f32 {
 	speed := max(cfg.speed, 10.0)
 	min_vy := clamp(cfg.minimum_vertical_speed, 1.0, speed * 0.95)
 
-	len_sq := linalg.dot(vel, vel)
-	dir := [2]f32{0.35, -0.9367}
-	if len_sq > 1e-6 {
-		dir = vel / math.sqrt(len_sq)
+	dir := framework.vec2_normalize(vel)
+	if framework.vec2_length_sq(dir) == 0 {
+		dir = {0.35, -0.9367}
 	}
 
 	out := dir * speed
@@ -96,14 +94,14 @@ spawn_hit_sparks :: proc(
 	tint: framework.Color,
 	count: int,
 ) {
-	base_angle := math.atan2(normal[1], normal[0])
+	base_angle := framework.vec2_angle(normal)
 	spread := f32(1.7)
 
 	for i in 0 ..< count {
 		frac := (f32(i) / f32(max(count - 1, 1))) - 0.5 if count > 1 else 0.0
 		angle := base_angle + frac * spread + f32((i % 3) - 1) * 0.14
 		spd := f32(75.0 + f32((i * 37) % 65))
-		vel := [2]f32{math.cos(angle) * spd, math.sin(angle) * spd}
+		vel := framework.vec2_from_angle(angle) * spd
 		sz := f32(3.0 + f32(i % 2))
 		life := f32(0.24 + f32(i % 3) * 0.07)
 
@@ -194,8 +192,7 @@ step_paddle_with_sweep :: proc(
 		// Bound pointer-driven paddle speed so rapid mouse flicks move continuously
 		// instead of teleporting across the arena or launching the ball unboundedly.
 		max_step := max(paddle_cfg.speed * PADDLE_MOUSE_SPEED_MULT, PADDLE_MOUSE_MIN_CAP) * dt
-		delta := clamp(pointer_world_x - old_x, -max_step, max_step)
-		desired_x = old_x + delta
+		desired_x = framework.move_toward(old_x, pointer_world_x, max_step)
 	} else {
 		desired_x = old_x + move_axis * paddle_cfg.speed * dt
 	}
@@ -309,9 +306,8 @@ resolve_ball_initial_overlaps :: proc(
 
 			ball.position += push_n * push_dist
 			ball.position = clamp_ball_inside_walls(ball.position, radius)
-			if linalg.dot(ball.velocity, push_n) < 0 {
-				reflected := ball.velocity - push_n * (2.0 * linalg.dot(ball.velocity, push_n))
-				ball.velocity = enforce_ball_velocity(reflected, ball_cfg)
+			if framework.vec2_dot(ball.velocity, push_n) < 0 {
+				ball.velocity = enforce_ball_velocity(framework.vec2_reflect(ball.velocity, push_n), ball_cfg)
 			}
 		}
 	}
@@ -391,9 +387,8 @@ step_ball_sweeps :: proc(
 
 			if hit.normal[1] < -0.45 {
 				ball.velocity = compute_paddle_bounce_velocity(hit.position[0], paddle_x, paddle_half_w, ball_cfg)
-			} else if linalg.dot(ball.velocity, hit.normal) < 0 {
-				reflected := ball.velocity - hit.normal * (2.0 * linalg.dot(ball.velocity, hit.normal))
-				ball.velocity = enforce_ball_velocity(reflected, ball_cfg)
+			} else if framework.vec2_dot(ball.velocity, hit.normal) < 0 {
+				ball.velocity = enforce_ball_velocity(framework.vec2_reflect(ball.velocity, hit.normal), ball_cfg)
 			}
 
 			world.combo = 0
@@ -407,9 +402,8 @@ step_ball_sweeps :: proc(
 			// in one tick can never double-score or double-destroy the same brick.
 			brick := framework.entity_get(&world.entities, hit.entity)
 			if brick != nil {
-				if linalg.dot(ball.velocity, hit.normal) < 0 {
-					reflected := ball.velocity - hit.normal * (2.0 * linalg.dot(ball.velocity, hit.normal))
-					ball.velocity = enforce_ball_velocity(reflected, ball_cfg)
+				if framework.vec2_dot(ball.velocity, hit.normal) < 0 {
+					ball.velocity = enforce_ball_velocity(framework.vec2_reflect(ball.velocity, hit.normal), ball_cfg)
 				}
 
 				if br_data, is_brick := &brick.kind.(Brick_Data); is_brick {
@@ -445,9 +439,8 @@ step_ball_sweeps :: proc(
 			}
 
 		case LAYER_WALL:
-			if linalg.dot(ball.velocity, hit.normal) < 0 {
-				reflected := ball.velocity - hit.normal * (2.0 * linalg.dot(ball.velocity, hit.normal))
-				ball.velocity = enforce_ball_velocity(reflected, ball_cfg)
+			if framework.vec2_dot(ball.velocity, hit.normal) < 0 {
+				ball.velocity = enforce_ball_velocity(framework.vec2_reflect(ball.velocity, hit.normal), ball_cfg)
 			}
 			if host != nil && (iter == 0 || hit.t > 1e-3) {
 				_ = framework.play_sound(host, audio.wall_hit, .SFX, 0.55)
@@ -509,11 +502,11 @@ step_effects :: proc(world: ^World_State, dt: f32) {
 
 		e.previous_position = e.position
 		e.velocity[1] += 180.0 * dt
-		e.velocity *= max(1.0 - 2.2 * dt, 0.0)
+		e.velocity = framework.damp(e.velocity, framework.Vec2{}, 2.2, dt)
 		e.position += e.velocity * dt
 
 		life_left := clamp(1.0 - eff.age / max(eff.lifetime, 1e-4), 0.0, 1.0)
 		e.size = eff.start_size * (0.35 + 0.65 * life_left)
-		e.tint[3] = u8(clamp(life_left * 255.0, 0.0, 255.0))
+		e.tint = framework.color_with_alpha(e.tint, u8(clamp(life_left * 255.0, 0.0, 255.0)))
 	}
 }

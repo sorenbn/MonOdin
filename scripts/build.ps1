@@ -115,7 +115,16 @@ if ($DevTools) {
 
 Invoke-Checked $compiler $arguments
 if (-not $quickPlay) {
-    Copy-Item -LiteralPath $tools.Sdl -Destination (Join-Path $output 'SDL3.dll') -Force
+    $destSdl = Join-Path $output 'SDL3.dll'
+    $needCopy = -not (Test-Path -LiteralPath $destSdl)
+    if (-not $needCopy) {
+        $srcInfo = Get-Item -LiteralPath $tools.Sdl
+        $dstInfo = Get-Item -LiteralPath $destSdl
+        $needCopy = ($srcInfo.Length -ne $dstInfo.Length) -or ($srcInfo.LastWriteTimeUtc -ne $dstInfo.LastWriteTimeUtc)
+    }
+    if ($needCopy) {
+        Copy-Item -LiteralPath $tools.Sdl -Destination $destSdl -Force
+    }
 }
 
 Write-Host "Built $Configuration $Target."

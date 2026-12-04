@@ -56,6 +56,10 @@ Run_Config :: struct {
 	config_debounce_ms:            int, // Debounce window for live config reload in ms (0 selects 75 ms).
 	hidden:                        bool, // Open the window hidden (useful for automated verification).
 	disable_audio_device:          bool, // Force the silent no-op audio backend (useful for headless/fallback verification).
+	disable_builtin_overlays:      bool, // Set true to opt out of Host-owned F3 diagnostics, reload banner, and F4 inspector overlays.
+	diagnostics_hotkey:            Maybe(Control), // Built-in diagnostics overlay hotkey (nil defaults to .Key_F3).
+	inspector_hotkey:              Maybe(Control), // Built-in inspector hotkey when DEV_TOOLS_ENABLED (nil defaults to .Key_F4).
+	diagnostics_anchor:            [2]f32, // Top-left anchor for the built-in diagnostics panel in native pixels ({0, 0} defaults to {10, 10}).
 	tick_hz:                       int, // Zero selects 60.
 	action_count:                  int,
 	bindings:                      []Action_Binding,
@@ -87,9 +91,15 @@ Host :: struct {
 	materials:      Material_Store,
 	clock:          Tick_Clock,
 	input:          Input_State,
-	diagnostics:    Diagnostics_State,
-	inspector:      Inspector_State,
-	last_frame_ns:  u64,
+	diagnostics:         Diagnostics_State,
+	inspector:           Inspector_State,
+	inspector_hooks:     Inspector_Entity_Hooks,
+	overlays_enabled:    bool,
+	diagnostics_visible: bool,
+	diagnostics_anchor:  [2]f32,
+	diagnostics_hotkey:  Control,
+	inspector_hotkey:    Control,
+	last_frame_ns:       u64,
 	show_current:        bool,
 	quit_requested:      bool,
 	draw_active:         bool,
@@ -144,6 +154,9 @@ modal_resize_event_watch :: proc "c" (userdata: rawptr, event: ^sdl.Event) -> bo
 		&draw_ctx,
 		{alpha = 1, suspended = true, dropped_seconds = host.clock.dropped_seconds},
 	)
+	if draw_ok && host.overlays_enabled {
+		draw_ok = host_draw_builtin_overlays(host, &draw_ctx)
+	}
 	host.draw_active = false
 
 	if !draw_ok {
@@ -345,6 +358,10 @@ run_game :: proc(
 	host: Host
 	host.tracking = tracking
 	host.diagnostics.tick_hz = config.tick_hz
+	host.overlays_enabled = !config.disable_builtin_overlays
+	host.diagnostics_hotkey = config.diagnostics_hotkey.? or_else .Key_F3
+	host.inspector_hotkey = config.inspector_hotkey.? or_else .Key_F4
+	host.diagnostics_anchor = config.diagnostics_anchor if (config.diagnostics_anchor[0] != 0 || config.diagnostics_anchor[1] != 0) else [2]f32{10, 10}
 	if !input_init(&host.input, config.action_count, config.bindings, allocator) {
 		fmt.eprintln("Could not allocate input state.")
 		return false
@@ -472,6 +489,17 @@ run_frame :: proc(
 		return .Quit
 	}
 
+	if host.overlays_enabled {
+		if host.diagnostics_hotkey in host.input.control_pressed {
+			host.diagnostics_visible = !host.diagnostics_visible
+		}
+		when DEV_TOOLS_ENABLED {
+			if host.inspector_hotkey in host.input.control_pressed {
+				_ = inspector_toggle(host)
+			}
+		}
+	}
+
 	now := platform_time()
 	elapsed := now - host.last_frame_ns
 	host.last_frame_ns = now
@@ -519,6 +547,9 @@ run_frame :: proc(
 	draw_ctx := draw_context_begin(host, platform_draw_viewport(&host.platform))
 	host.draw_active = true
 	draw_ok := game.draw(state, host, &draw_ctx, frame)
+	if draw_ok && host.overlays_enabled {
+		draw_ok = host_draw_builtin_overlays(host, &draw_ctx)
+	}
 	host.draw_active = false
 
 	if !draw_ok {

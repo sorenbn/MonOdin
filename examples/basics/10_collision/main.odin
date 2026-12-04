@@ -2,7 +2,6 @@ package main
 
 import "../../../framework"
 import "core:fmt"
-import "core:math/linalg"
 import "core:os"
 
 // Example 10: 2D Collision Queries & Spatial Grid
@@ -104,11 +103,11 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	for col in state.colliders {
 		switch s in col.shape {
 		case framework.AABB:
-			r := framework.Rect{s.min[0], s.min[1], s.max[0] - s.min[0], s.max[1] - s.min[1]}
+			r := framework.aabb_to_rect(s)
 			_ = framework.draw_solid_rect(target, r, {42, 52, 72, 255})
 			_ = framework.draw_rect_outline(target, r, {110, 130, 165, 255})
 		case framework.Circle:
-			r := framework.Rect{s.center[0] - s.radius, s.center[1] - s.radius, s.radius * 2, s.radius * 2}
+			r := framework.rect_from_center(s.center, {s.radius * 2, s.radius * 2})
 			_ = framework.draw_solid_rect(target, r, {48, 62, 78, 220})
 			_ = framework.draw_rect_outline(target, r, {86, 182, 194, 255})
 		case framework.Segment:
@@ -130,28 +129,28 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		hit, has_hit = framework.world_sweep_circle(source, {center = state.origin, radius = radius}, delta, counters = &state.counters)
 		end_pos := state.origin + delta * (hit.t if has_hit else 1)
 		_ = framework.draw_line(target, state.origin, state.target_pt, {72, 82, 102, 160})
-		_ = framework.draw_rect_outline(target, {state.origin[0] - radius, state.origin[1] - radius, radius * 2, radius * 2}, {97, 175, 239, 255})
-		_ = framework.draw_solid_rect(target, {end_pos[0] - radius, end_pos[1] - radius, radius * 2, radius * 2}, {224, 108, 117, 200} if has_hit else {152, 195, 121, 200})
+		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.origin, {radius * 2, radius * 2}), {97, 175, 239, 255})
+		_ = framework.draw_solid_rect(target, framework.rect_from_center(end_pos, {radius * 2, radius * 2}), {224, 108, 117, 200} if has_hit else {152, 195, 121, 200})
 	case .Raycast:
-		dist := linalg.length(delta)
+		dist := framework.vec2_length(delta)
 		if dist > 1e-4 {
-			hit, has_hit = framework.world_raycast(source, {origin = state.origin, direction = delta / dist, max_distance = dist}, counters = &state.counters)
+			hit, has_hit = framework.world_raycast(source, {origin = state.origin, direction = framework.vec2_normalize(delta), max_distance = dist}, counters = &state.counters)
 		}
 		end_pt := hit.point if has_hit else state.target_pt
 		_ = framework.draw_line(target, state.origin, end_pt, {224, 108, 117, 255} if has_hit else {152, 195, 121, 255})
 	case .Sweep_AABB:
-		half := [2]f32{14, 10}
+		half := framework.Vec2{14, 10}
 		box := framework.AABB{min = state.origin - half, max = state.origin + half}
 		hit, has_hit = framework.world_sweep_aabb(source, box, delta, counters = &state.counters)
 		end_pos := state.origin + delta * (hit.t if has_hit else 1)
 		_ = framework.draw_line(target, state.origin, state.target_pt, {72, 82, 102, 160})
-		_ = framework.draw_rect_outline(target, {state.origin[0] - half[0], state.origin[1] - half[1], half[0] * 2, half[1] * 2}, {97, 175, 239, 255})
-		_ = framework.draw_solid_rect(target, {end_pos[0] - half[0], end_pos[1] - half[1], half[0] * 2, half[1] * 2}, {224, 108, 117, 200} if has_hit else {152, 195, 121, 200})
+		_ = framework.draw_rect_outline(target, framework.rect_from_center(state.origin, half * 2), {97, 175, 239, 255})
+		_ = framework.draw_solid_rect(target, framework.rect_from_center(end_pos, half * 2), {224, 108, 117, 200} if has_hit else {152, 195, 121, 200})
 	}
 
 	// Visualize contact point and surface normal arrow.
 	if has_hit {
-		_ = framework.draw_solid_rect(target, {hit.point[0] - 3, hit.point[1] - 3, 6, 6}, {229, 192, 123, 255})
+		_ = framework.draw_solid_rect(target, framework.rect_from_center(hit.point, {6, 6}), {229, 192, 123, 255})
 		_ = framework.draw_line(target, hit.point, hit.point + hit.normal * 24, {229, 192, 123, 255})
 	}
 

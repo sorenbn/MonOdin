@@ -15,8 +15,6 @@ package main
 
 import "../../../framework"
 import "core:fmt"
-import "core:math"
-import "core:math/linalg"
 
 Verify_M8_State :: struct {
 	game:   Game_State,
@@ -40,7 +38,7 @@ verify_ball_invariants :: proc(world: ^World_State, ball_cfg: Ball_Config, label
 	}
 
 	if world.play_state == .Playing {
-		spd := math.sqrt(linalg.dot(ball.velocity, ball.velocity))
+		spd := framework.vec2_length(ball.velocity)
 		if abs(spd - ball_cfg.speed) > 1.0 {
 			fmt.eprintf("FAIL [%s]: ball speed %.2f deviated from configured %.2f.\n", label, spd, ball_cfg.speed)
 			return false
@@ -309,14 +307,14 @@ verify_m8_init :: proc(v: ^Verify_M8_State, host: ^framework.Host) -> bool {
 		world := state.world
 		launch_ball(world, host, state.audio, ball_cfg)
 		ball := framework.entity_get(&world.entities, world.ball_id)
-		dir_before := linalg.normalize(ball.velocity)
+		dir_before := framework.vec2_normalize(ball.velocity)
 		faster_cfg := ball_cfg
 		faster_cfg.speed = 360
 		apply_ball_config_revision(world, faster_cfg, world.applied_ball_rev + 1)
-		dir_after := linalg.normalize(ball.velocity)
-		spd_after := math.sqrt(linalg.dot(ball.velocity, ball.velocity))
-		if abs(spd_after - 360) > 1.0 || linalg.dot(dir_before, dir_after) < 0.999 {
-			fmt.eprintf("FAIL [ball-speed-rev]: speed=%.2f dir_dot=%.5f.\n", spd_after, linalg.dot(dir_before, dir_after))
+		dir_after := framework.vec2_normalize(ball.velocity)
+		spd_after := framework.vec2_length(ball.velocity)
+		if abs(spd_after - 360) > 1.0 || framework.vec2_dot(dir_before, dir_after) < 0.999 {
+			fmt.eprintf("FAIL [ball-speed-rev]: speed=%.2f dir_dot=%.5f.\n", spd_after, framework.vec2_dot(dir_before, dir_after))
 			v.failed = true
 			return true
 		}

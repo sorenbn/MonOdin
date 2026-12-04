@@ -34,8 +34,6 @@ main :: proc() {
 		{framework.Action_Id(Action.Reset), .Pad_Back},
 		{framework.Action_Id(Action.Toggle_Render_Mode), .Key_M},
 		{framework.Action_Id(Action.Toggle_Integer_Scale), .Key_I},
-		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
-		{framework.Action_Id(Action.Toggle_Inspector), .Key_F4},
 		{framework.Action_Id(Action.Reload_All), .Key_F5},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}

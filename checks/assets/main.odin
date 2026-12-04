@@ -33,7 +33,6 @@ Sprite_Tint_Params :: struct {
 Action :: enum {
 	Reload_Now,
 	Reset_World,
-	Toggle_Diagnostics,
 	Quit,
 }
 
@@ -75,10 +74,9 @@ State :: struct {
 	player:           framework.Animation_Player,
 
 	world_tex:        framework.Texture_Handle,
-	world_atlas:      framework.Atlas_Handle,
-	world_resets:     int,
-	show_diagnostics: bool,
-	verify_passed:    bool,
+	world_atlas:   framework.Atlas_Handle,
+	world_resets:  int,
+	verify_passed: bool,
 }
 
 // M4 acceptance check: verify multi-frame animation stepping and once-only completion events.
@@ -416,9 +414,6 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 			framework.release_world_assets(host)
 			framework.reset_world_memory(framework.host_allocators(host))
 			state.world_resets += 1
-		}
-		if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
-			state.show_diagnostics = !state.show_diagnostics
 		}
 		_ = framework.advance_animation(host, &state.player, tick.dt)
 		return true
@@ -766,12 +761,6 @@ draw :: proc(
 		if !framework.end_screen_pass(target) {
 			return false
 		}
-
-		if state.show_diagnostics {
-			if !framework.draw_diagnostics_overlay(target, host, {10, 40}) {
-				return false
-			}
-		}
 	}
 
 	if state.verify_mode {
@@ -822,7 +811,6 @@ main :: proc() {
 	bindings := [?]framework.Action_Binding {
 		{framework.Action_Id(Action.Reload_Now), .Key_F5},
 		{framework.Action_Id(Action.Reset_World), .Key_R},
-		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 

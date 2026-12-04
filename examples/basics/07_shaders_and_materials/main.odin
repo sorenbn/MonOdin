@@ -153,11 +153,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = framework.draw_text(target, font, {190, 290}, "Default Sprite Shader", {color = {180, 192, 210, 255}, align = .Center})
 	sh_info, _ := framework.shader_info(host, state.shader)
 	_ = framework.draw_text(target, font, {450, 290}, fmt.tprintf("Custom HLSL (rev %d, on=%v)", sh_info.revision, state.shader_enabled), {color = {152, 195, 121, 255}, align = .Center})
-	if !framework.end_screen_pass(target) {
-		return false
-	}
-
-	return framework.draw_reload_error_banner(target, host)
+	return framework.end_screen_pass(target)
 }
 
 shutdown :: proc(state: ^State, host: ^framework.Host) {

@@ -90,7 +90,7 @@
 ├── scripts/            # build.ps1, run.ps1, test.ps1, package.ps1, generate-docs.ps1
 ├── checks/             # Automated framework regression checks (run via test.ps1 -All)
 └── examples/           # Delete this folder anytime!
-    ├── basics/         # 16 focused single-feature examples (01_window_and_input .. 16_music_streaming)
+    ├── basics/         # 18 focused single-feature examples (01_window_and_input .. 18_tweening)
     └── games/          # Playable game samples (brick_breaker, platformer)</code></pre>
 
         <h2>Architecture Overview</h2>
@@ -368,6 +368,8 @@ return framework.draw_inspector(target, host)</code></pre>
             <tr><td><code>14_diagnostics</code></td><td><code>.\scripts\run.ps1 -Target 14_diagnostics</code></td><td>Live <code>F3</code> profiler overlay, <code>host_set_world_diagnostics</code>, and sorted vs interleaved sprite batching comparison</td></tr>
             <tr><td><code>15_truetype_fonts</code></td><td><code>.\scripts\run.ps1 -Target 15_truetype_fonts</code></td><td>Dynamic TrueType <code>.ttf</code>/<code>.otf</code> baking (<code>load_truetype_font</code>), 2× oversampling, Latin-1 Unicode range, pair kerning, and <code>measure_text</code></td></tr>
             <tr><td><code>16_music_streaming</code></td><td><code>.\scripts\run.ps1 -Target 16_music_streaming</code></td><td>Chunked <code>.ogg</code> Vorbis &amp; <code>.wav</code> music streaming (<code>play_music</code>), dual-deck crossfade, seek, pause/resume, smooth ducking, and fade-out</td></tr>
+            <tr><td><code>17_math_helpers</code></td><td><code>.\scripts\run.ps1 -Target 17_math_helpers</code></td><td>2D game math helpers (<code>damp</code>, <code>spring_step</code>, <code>move_toward</code>, shortest-arc <code>angle_move_toward</code>, <code>rect_intersection</code>, <code>color_from_hsv</code>, and random circle bursts)</td></tr>
+            <tr><td><code>18_tweening</code></td><td><code>.\scripts\run.ps1 -Target 18_tweening</code></td><td>General-purpose tweening on <code>core:math/ease</code>: value-type <code>Tween(T)</code> curves, ping-pong/reverse, and managed <code>Tween_Group</code> sequences with <code>Entity_Id</code> owner cancellation</td></tr>
           </tbody>
         </table>
 

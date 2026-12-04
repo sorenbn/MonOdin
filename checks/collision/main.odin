@@ -41,7 +41,6 @@ Action :: enum {
 	Launch_Ball,
 	Toggle_Response,
 	Reset,
-	Toggle_Diagnostics,
 	Quit,
 }
 
@@ -95,9 +94,8 @@ Sandbox_State :: struct {
 	probe_hit:        framework.World_Hit,
 	probe_has_hit:    bool,
 	response_mode:    Response_Mode,
-	ball_id:          framework.Entity_Id,
-	last_counters:    framework.Collision_Counters,
-	show_diagnostics: bool,
+	ball_id:       framework.Entity_Id,
+	last_counters: framework.Collision_Counters,
 }
 
 approx_eq :: proc(a, b: f32, eps: f32 = 1e-3) -> bool {
@@ -609,6 +607,99 @@ verify_1000_entity_fixture :: proc() -> bool {
 	return true
 }
 
+verify_math2d_and_tweens :: proc() -> bool {
+	// 1. 2D vector, shortest-arc angle, damp, spring, rect, and color helpers.
+	rot := framework.vec2_rotate({1, 0}, math.PI * 0.5)
+	if abs(rot[0]) > 1e-4 || abs(rot[1] - 1) > 1e-4 {
+		fmt.eprintf("FAIL: vec2_rotate({1,0}, PI/2) = %v\n", rot)
+		return false
+	}
+	delta := framework.angle_delta(math.PI * 0.9, -math.PI * 0.9)
+	if abs(delta - math.PI * 0.2) > 1e-3 {
+		fmt.eprintf("FAIL: angle_delta across +/-PI seam = %f\n", delta)
+		return false
+	}
+	damped := framework.damp(framework.Vec2{0, 0}, {100, 0}, 10.0, 0.1)
+	if damped[0] <= 50 || damped[0] >= 75 {
+		fmt.eprintf("FAIL: damp returned unexpected value %v\n", damped)
+		return false
+	}
+	sv := framework.Vec2{0, 0}
+	svel := framework.Vec2{0, 0}
+	for _ in 0 ..< 120 {
+		framework.spring_step(&sv, &svel, {100, 50}, 200, 28, 1.0 / 60.0)
+	}
+	if framework.vec2_distance(sv, {100, 50}) > 0.5 {
+		fmt.eprintf("FAIL: spring_step did not settle near target: %v\n", sv)
+		return false
+	}
+	inter, hit := framework.rect_intersection({0, 0, 20, 20}, {10, 10, 30, 30})
+	if !hit || inter != {10, 10, 10, 10} {
+		fmt.eprintf("FAIL: rect_intersection = %v (hit=%v)\n", inter, hit)
+		return false
+	}
+	hsv_red := framework.color_from_hsv(0, 1, 1)
+	if hsv_red != {255, 0, 0, 255} {
+		fmt.eprintf("FAIL: color_from_hsv(0,1,1) = %v\n", hsv_red)
+		return false
+	}
+
+	// 2. Value-type Tween(f32) + Reverse.
+	tw := framework.tween_make(f32(0), f32(100), duration = 0.5, ease_kind = .Linear, delay = 0.1)
+	v0, done0 := framework.tween_step(&tw, 0.05)
+	if done0 || v0 != 0 {
+		fmt.eprintf("FAIL: delayed tween moved early: v=%f done=%v\n", v0, done0)
+		return false
+	}
+	v1, done1 := framework.tween_step(&tw, 0.30)
+	if done1 || abs(v1 - 50) > 1e-2 {
+		fmt.eprintf("FAIL: delayed tween midpoint mismatch: v=%f done=%v\n", v1, done1)
+		return false
+	}
+	v2, done2 := framework.tween_step(&tw, 0.30)
+	if !done2 || abs(v2 - 100) > 1e-3 {
+		fmt.eprintf("FAIL: tween did not finish at target: v=%f done=%v\n", v2, done2)
+		return false
+	}
+	framework.tween_reverse(&tw)
+	v3, done3 := framework.tween_step(&tw, 0.5)
+	if !done3 || abs(v3 - 0) > 1e-3 {
+		fmt.eprintf("FAIL: reversed tween did not return to start: v=%f done=%v\n", v3, done3)
+		return false
+	}
+
+	// 3. Managed Tween_Group sequences (Vec2 + wait + Vec2) and owner cancellation.
+	group: framework.Tween_Group
+	framework.tween_group_init(&group, context.allocator, 8)
+	defer framework.tween_group_destroy(&group)
+
+	owner := framework.Entity_Id{index = 12, generation = 1}
+	h := framework.tween_start_vec2(&group, {0, 0}, {100, 0}, 0.2, .Linear, owner = owner)
+	if !framework.tween_then_wait(&group, h, 0.1) || !framework.tween_then_vec2(&group, h, {100, 50}, 0.2, .Linear) {
+		fmt.eprintln("FAIL: tween_then_* chain failed.")
+		return false
+	}
+	framework.tween_group_update(&group, 0.25)
+	mid_pos, mid_ok := framework.tween_get_vec2(&group, h)
+	if !mid_ok || framework.vec2_distance(mid_pos, {100, 0}) > 1e-2 {
+		fmt.eprintf("FAIL: sequence wait hold position = %v (ok=%v)\n", mid_pos, mid_ok)
+		return false
+	}
+	framework.tween_group_update(&group, 0.30)
+	end_pos, end_ok := framework.tween_get_vec2(&group, h)
+	if !end_ok || !framework.tween_is_finished(&group, h) || framework.vec2_distance(end_pos, {100, 50}) > 1e-2 {
+		fmt.eprintf("FAIL: sequence final position = %v (ok=%v finished=%v)\n", end_pos, end_ok, framework.tween_is_finished(&group, h))
+		return false
+	}
+	framework.tween_cancel_owner(&group, owner)
+	if _, still_ok := framework.tween_get_vec2(&group, h); still_ok {
+		fmt.eprintln("FAIL: tween_cancel_owner did not invalidate handle.")
+		return false
+	}
+
+	return true
+}
+
 run_verify :: proc() -> int {
 	tracking: mem.Tracking_Allocator
 	mem.tracking_allocator_init(&tracking, context.allocator)
@@ -629,6 +720,7 @@ run_verify :: proc() -> int {
 	ok = verify_rounded_minkowski_and_seams() && ok
 	ok = verify_fast_movement_and_query_matrix() && ok
 	ok = verify_1000_entity_fixture() && ok
+	ok = verify_math2d_and_tweens() && ok
 
 	free_all(context.temp_allocator)
 
@@ -764,9 +856,6 @@ sandbox_update :: proc(state: ^Sandbox_State, host: ^framework.Host, tick: frame
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Quit)) {
 		framework.request_quit(host)
 		return true
-	}
-	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
-		state.show_diagnostics = !state.show_diagnostics
 	}
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Response)) {
 		state.response_mode = .Slide if state.response_mode == .Bounce else .Bounce
@@ -957,15 +1046,7 @@ sandbox_draw :: proc(state: ^Sandbox_State, host: ^framework.Host, target: ^fram
 		return false
 	}
 
-	if !framework.end_screen_pass(target) {
-		return false
-	}
-
-	if state.show_diagnostics {
-		return framework.draw_diagnostics_overlay(target, host)
-	}
-
-	return true
+	return framework.end_screen_pass(target)
 }
 
 sandbox_shutdown :: proc(state: ^Sandbox_State, host: ^framework.Host) {
@@ -993,7 +1074,6 @@ main :: proc() {
 		{framework.Action_Id(Action.Launch_Ball), .Key_Space},
 		{framework.Action_Id(Action.Toggle_Response), .Key_M},
 		{framework.Action_Id(Action.Reset), .Key_R},
-		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 

@@ -48,7 +48,7 @@
                                             "file":  "runtime.odin"
                                         },
                                         {
-                                            "body":  "Run_Config :: struct {\n\ttitle:                         string,\n\twidth, height:                 i32, // Initial window size or requested exclusive resolution.\n\tlogical_width, logical_height: i32, // Game coordinate space. Both zero use width and height.\n\twindow_mode:                   Window_Mode, // Defaults to Windowed.\n\trender_mode:                   Render_Mode, // Defaults to Direct.\n\tinteger_scale:                 bool, // Use whole-number presentation scaling when it fits.\n\tdefault_filter:                Filter_Mode, // Application default texture filter (defaults to Linear).\n\tcanvas_filter:                 Texture_Filter, // Canvas blit filter override (.Default uses Nearest when integer_scale else default_filter).\n\tshader_debounce_ms:            int, // Debounce window for live shader reload in ms (0 selects 75 ms).\n\tasset_debounce_ms:             int, // Debounce window for live texture/atlas reload in ms (0 selects 75 ms).\n\tconfig_debounce_ms:            int, // Debounce window for live config reload in ms (0 selects 75 ms).\n\thidden:                        bool, // Open the window hidden (useful for automated verification).\n\tdisable_audio_device:          bool, // Force the silent no-op audio backend (useful for headless/fallback verification).\n\ttick_hz:                       int, // Zero selects 60.\n\taction_count:                  int,\n\tbindings:                      []Action_Binding,\n}",
+                                            "body":  "Run_Config :: struct {\n\ttitle:                         string,\n\twidth, height:                 i32, // Initial window size or requested exclusive resolution.\n\tlogical_width, logical_height: i32, // Game coordinate space. Both zero use width and height.\n\twindow_mode:                   Window_Mode, // Defaults to Windowed.\n\trender_mode:                   Render_Mode, // Defaults to Direct.\n\tinteger_scale:                 bool, // Use whole-number presentation scaling when it fits.\n\tdefault_filter:                Filter_Mode, // Application default texture filter (defaults to Linear).\n\tcanvas_filter:                 Texture_Filter, // Canvas blit filter override (.Default uses Nearest when integer_scale else default_filter).\n\tshader_debounce_ms:            int, // Debounce window for live shader reload in ms (0 selects 75 ms).\n\tasset_debounce_ms:             int, // Debounce window for live texture/atlas reload in ms (0 selects 75 ms).\n\tconfig_debounce_ms:            int, // Debounce window for live config reload in ms (0 selects 75 ms).\n\thidden:                        bool, // Open the window hidden (useful for automated verification).\n\tdisable_audio_device:          bool, // Force the silent no-op audio backend (useful for headless/fallback verification).\n\tdisable_builtin_overlays:      bool, // Set true to opt out of Host-owned F3 diagnostics, reload banner, and F4 inspector overlays.\n\tdiagnostics_hotkey:            Maybe(Control), // Built-in diagnostics overlay hotkey (nil defaults to .Key_F3).\n\tinspector_hotkey:              Maybe(Control), // Built-in inspector hotkey when DEV_TOOLS_ENABLED (nil defaults to .Key_F4).\n\tdiagnostics_anchor:            [2]f32, // Top-left anchor for the built-in diagnostics panel in native pixels ({0, 0} defaults to {10, 10}).\n\ttick_hz:                       int, // Zero selects 60.\n\taction_count:                  int,\n\tbindings:                      []Action_Binding,\n}",
                                             "name":  "Run_Config",
                                             "signature":  "Run_Config :: struct {",
                                             "doc":  "",
@@ -61,7 +61,7 @@
                                             "name":  "Tick",
                                             "signature":  "Tick :: struct {",
                                             "doc":  "",
-                                            "line":  64,
+                                            "line":  68,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -70,16 +70,16 @@
                                             "name":  "Frame",
                                             "signature":  "Frame :: struct {",
                                             "doc":  "",
-                                            "line":  69,
+                                            "line":  73,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
                                         {
-                                            "body":  "Host :: struct {\n\tallocators:     Game_Allocators,\n\tworld_arena:    ^mem_virtual.Arena,\n\ttracking:       ^mem.Tracking_Allocator,\n\tplatform:       Platform,\n\ttextures:       Texture_Store,\n\tfonts:          Font_Store,\n\taudio:          Audio_Store,\n\tassets:         Asset_Store,\n\tconfigs:        Config_Store,\n\tmaterials:      Material_Store,\n\tclock:          Tick_Clock,\n\tinput:          Input_State,\n\tdiagnostics:    Diagnostics_State,\n\tinspector:      Inspector_State,\n\tlast_frame_ns:  u64,\n\tshow_current:        bool,\n\tquit_requested:      bool,\n\tdraw_active:         bool,\n\tmodal_redraw_active: bool,\n}",
+                                            "body":  "Host :: struct {\n\tallocators:     Game_Allocators,\n\tworld_arena:    ^mem_virtual.Arena,\n\ttracking:       ^mem.Tracking_Allocator,\n\tplatform:       Platform,\n\ttextures:       Texture_Store,\n\tfonts:          Font_Store,\n\taudio:          Audio_Store,\n\tassets:         Asset_Store,\n\tconfigs:        Config_Store,\n\tmaterials:      Material_Store,\n\tclock:          Tick_Clock,\n\tinput:          Input_State,\n\tdiagnostics:         Diagnostics_State,\n\tinspector:           Inspector_State,\n\tinspector_hooks:     Inspector_Entity_Hooks,\n\toverlays_enabled:    bool,\n\tdiagnostics_visible: bool,\n\tdiagnostics_anchor:  [2]f32,\n\tdiagnostics_hotkey:  Control,\n\tinspector_hotkey:    Control,\n\tlast_frame_ns:       u64,\n\tshow_current:        bool,\n\tquit_requested:      bool,\n\tdraw_active:         bool,\n\tmodal_redraw_active: bool,\n}",
                                             "name":  "Host",
                                             "signature":  "Host :: struct {",
                                             "doc":  "Host owns the platform window, renderer, input, clocks, allocators, and GPU resources.\nBorrowed by game callbacks; do not store pointers to Host past shutdown.",
-                                            "line":  77,
+                                            "line":  81,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -88,7 +88,7 @@
                                             "name":  "Modal_Draw_Thunk",
                                             "signature":  "Modal_Draw_Thunk :: #type proc(fn: rawptr, state: rawptr, host: ^Host, draw: ^Draw, frame: Frame) -\u003e bool",
                                             "doc":  "",
-                                            "line":  99,
+                                            "line":  109,
                                             "kind":  "const",
                                             "file":  "runtime.odin"
                                         },
@@ -97,7 +97,7 @@
                                             "name":  "Modal_Redraw_Context",
                                             "signature":  "Modal_Redraw_Context :: struct {",
                                             "doc":  "",
-                                            "line":  101,
+                                            "line":  111,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -106,7 +106,7 @@
                                             "name":  "modal_resize_event_watch",
                                             "signature":  "modal_resize_event_watch :: proc \"c\" (userdata: rawptr, event: ^sdl.Event) -\u003e bool",
                                             "doc":  "SDL event watcher that redraws the current frame (without advancing simulation) on\nWINDOW_EXPOSED events delivered during Win32\u0027s modal drag/resize loop.",
-                                            "line":  111,
+                                            "line":  121,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -115,7 +115,7 @@
                                             "name":  "request_quit",
                                             "signature":  "request_quit :: proc(host: ^Host)",
                                             "doc":  "Request a clean exit from host\u0027s active run loop.\nThe current game callback continues until it returns.",
-                                            "line":  163,
+                                            "line":  176,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -124,7 +124,7 @@
                                             "name":  "host_allocators",
                                             "signature":  "host_allocators :: proc(host: ^Host) -\u003e ^Game_Allocators",
                                             "doc":  "Return the persistent and world allocators owned by host.",
-                                            "line":  170,
+                                            "line":  183,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -133,7 +133,7 @@
                                             "name":  "host_viewport",
                                             "signature":  "host_viewport :: proc(host: ^Host) -\u003e Presentation_Viewport",
                                             "doc":  "Return the current presentation viewport in drawable window pixels.",
-                                            "line":  175,
+                                            "line":  188,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -142,7 +142,7 @@
                                             "name":  "host_logical_size",
                                             "signature":  "host_logical_size :: proc(host: ^Host) -\u003e [2]i32",
                                             "doc":  "Return the active logical coordinate dimensions {width, height}.",
-                                            "line":  180,
+                                            "line":  193,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -151,7 +151,7 @@
                                             "name":  "host_window_pixels",
                                             "signature":  "host_window_pixels :: proc(host: ^Host) -\u003e [2]i32",
                                             "doc":  "Return the current window drawable size in physical pixels.",
-                                            "line":  185,
+                                            "line":  198,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -160,7 +160,7 @@
                                             "name":  "host_native_mouse",
                                             "signature":  "host_native_mouse :: proc(host: ^Host) -\u003e Native_Mouse",
                                             "doc":  "Return the current frame\u0027s native drawable-pixel mouse state (position, left/right\nbutton edges, and vertical wheel delta) matching .Native_Pixels screen passes.",
-                                            "line":  191,
+                                            "line":  204,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -169,7 +169,7 @@
                                             "name":  "host_render_mode",
                                             "signature":  "host_render_mode :: proc(host: ^Host) -\u003e Render_Mode",
                                             "doc":  "Return the currently configured render mode (.Direct or .Canvas).",
-                                            "line":  196,
+                                            "line":  209,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -178,7 +178,7 @@
                                             "name":  "host_integer_scale",
                                             "signature":  "host_integer_scale :: proc(host: ^Host) -\u003e bool",
                                             "doc":  "Return whether integer scaling is currently enabled on host.",
-                                            "line":  201,
+                                            "line":  214,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -187,7 +187,7 @@
                                             "name":  "host_base_path",
                                             "signature":  "host_base_path :: proc(host: ^Host) -\u003e string",
                                             "doc":  "Return the directory containing the running executable (with a trailing separator),\nuseful for locating packaged shaders or assets regardless of the working directory.",
-                                            "line":  207,
+                                            "line":  220,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -196,7 +196,7 @@
                                             "name":  "host_window_mode",
                                             "signature":  "host_window_mode :: proc(host: ^Host) -\u003e Window_Mode",
                                             "doc":  "Return the currently configured window mode.",
-                                            "line":  213,
+                                            "line":  226,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -205,7 +205,7 @@
                                             "name":  "set_render_mode",
                                             "signature":  "set_render_mode :: proc(host: ^Host, mode: Render_Mode) -\u003e bool",
                                             "doc":  "Switch host\u0027s render mode (.Direct or .Canvas) outside an active draw callback.\nReturns false if called during draw or if the canvas texture cannot be created.",
-                                            "line":  219,
+                                            "line":  232,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -214,7 +214,7 @@
                                             "name":  "set_integer_scale",
                                             "signature":  "set_integer_scale :: proc(host: ^Host, enabled: bool)",
                                             "doc":  "Enable or disable integer-scale presentation on host and refresh the viewport.",
-                                            "line":  229,
+                                            "line":  242,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -223,7 +223,7 @@
                                             "name":  "set_canvas_filter",
                                             "signature":  "set_canvas_filter :: proc(host: ^Host, filter: Texture_Filter) -\u003e bool",
                                             "doc":  "Set the canvas blit filter override on host (.Default, .Nearest, or .Linear).\nReturns false if updating the active canvas texture fails.",
-                                            "line":  235,
+                                            "line":  248,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -232,7 +232,7 @@
                                             "name":  "set_window_mode",
                                             "signature":  "set_window_mode :: proc(host: ^Host, mode: Window_Mode) -\u003e bool",
                                             "doc":  "Switch host\u0027s window mode (.Windowed, .Fullscreen, or .Borderless_Fullscreen).\nReturns false if SDL rejects the display mode transition.",
-                                            "line":  241,
+                                            "line":  254,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -241,7 +241,7 @@
                                             "name":  "Frame_Result",
                                             "signature":  "Frame_Result :: enum {",
                                             "doc":  "",
-                                            "line":  245,
+                                            "line":  258,
                                             "kind":  "enum",
                                             "file":  "runtime.odin"
                                         },
@@ -250,7 +250,7 @@
                                             "name":  "run",
                                             "signature":  "run :: proc(game: Game($State), config: Run_Config) -\u003e bool",
                                             "doc":  "Run game on the main thread with config until the window closes or the game requests quit.\nThe framework allocates a zeroed State and passes it to each callback alongside ^Host.\nOnce init is called, shutdown runs even if init fails. Returns success on a clean exit.\nIn debug builds, returns false if any persistent allocation is leaked or freed invalidly.",
-                                            "line":  255,
+                                            "line":  268,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -259,7 +259,7 @@
                                             "name":  "validate_run",
                                             "signature":  "validate_run :: proc(game: Game($State), config: Run_Config) -\u003e bool",
                                             "doc":  "Check game callbacks plus config dimensions, timing,\nand action indices. Returns false and reports the first invalid setting.",
-                                            "line":  302,
+                                            "line":  315,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -268,7 +268,7 @@
                                             "name":  "run_game",
                                             "signature":  "run_game :: proc(\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tallocator: mem.Allocator,\n\ttracking: ^mem.Tracking_Allocator,\n) -\u003e bool",
                                             "doc":  "Run the validated game with allocator as the default for persistent storage.\nHost owns the platform, texture store, input state, and active world arena.\nReturns false if startup or any frame fails.",
-                                            "line":  336,
+                                            "line":  349,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -277,7 +277,7 @@
                                             "name":  "run_frame",
                                             "signature":  "run_frame :: proc(\n\thost: ^Host,\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tstate: ^State,\n) -\u003e Frame_Result",
                                             "doc":  "Poll host input, advance the game\u0027s fixed updates, and present one frame.\nFrame scratch in context.temp_allocator is reset on return, including when\ndrawing is skipped. Returns whether the main loop should continue, quit, or fail.",
-                                            "line":  458,
+                                            "line":  475,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -286,7 +286,7 @@
                                             "name":  "advance_game",
                                             "signature":  "advance_game :: proc(\n\thost: ^Host,\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tstate: ^State,\n\telapsed: u64,\n\tfocus_changed: bool,\n\tmodal_stall: bool,\n) -\u003e (\n\tFrame,\n\tint,\n\tbool,\n)",
                                             "doc":  "Advance game using the measured elapsed time and host interruption flags.\nResets accumulated wall time on host suspension, focus transitions, or modal\nOS stalls without firing catch-up bursts or recording false dropped time.\nReturns draw interpolation data, executed tick count, and whether updates succeeded.",
-                                            "line":  566,
+                                            "line":  597,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -420,7 +420,7 @@
                                             "file":  "input.odin"
                                         },
                                         {
-                                            "body":  "Input_State :: struct {\n\tcontrols:         [Control]f32,\n\tbindings:         []Action_Binding,\n\tvalues:           []f32,\n\tpending:          [dynamic]Action_Event,\n\tpointer:          Pointer,\n\tconsumed_pointer: Pointer,\n\tnative_mouse:     Native_Mouse,\n}",
+                                            "body":  "Input_State :: struct {\n\tcontrols:         [Control]f32,\n\tcontrol_pressed:  bit_set[Control; [3]u64],\n\tbindings:         []Action_Binding,\n\tvalues:           []f32,\n\tpending:          [dynamic]Action_Event,\n\tpointer:          Pointer,\n\tconsumed_pointer: Pointer,\n\tnative_mouse:     Native_Mouse,\n}",
                                             "name":  "Input_State",
                                             "signature":  "Input_State :: struct {",
                                             "doc":  "",
@@ -433,7 +433,7 @@
                                             "name":  "input_init",
                                             "signature":  "input_init :: proc(\n\tstate: ^Input_State,\n\taction_count: int,\n\tbindings: []Action_Binding,\n\tallocator: mem.Allocator,\n) -\u003e bool",
                                             "doc":  "Allocate action_count values and clone bindings into state using allocator.\nReturns false if allocation fails. The caller must release state with input_destroy.",
-                                            "line":  142,
+                                            "line":  143,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -442,7 +442,7 @@
                                             "name":  "input_destroy",
                                             "signature":  "input_destroy :: proc(state: ^Input_State, allocator: mem.Allocator)",
                                             "doc":  "Release the action values, copied bindings, and event buffer owned by state.",
-                                            "line":  166,
+                                            "line":  167,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -451,7 +451,7 @@
                                             "name":  "input_set_control",
                                             "signature":  "input_set_control :: proc(state: ^Input_State, control: Control, strength: f32)",
                                             "doc":  "Record control strength and queue action edges. Alternate bindings for the\nsame action combine by taking the strongest active control.",
-                                            "line":  175,
+                                            "line":  176,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -460,7 +460,7 @@
                                             "name":  "input_snapshot",
                                             "signature":  "input_snapshot :: proc(state: ^Input_State) -\u003e Input",
                                             "doc":  "Borrow the current values and ordered transitions from state for one update.",
-                                            "line":  207,
+                                            "line":  212,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -469,7 +469,7 @@
                                             "name":  "input_snapshot_for_tick",
                                             "signature":  "input_snapshot_for_tick :: proc(state: ^Input_State, pointer: Pointer) -\u003e Input",
                                             "doc":  "Borrow the current values and ordered transitions from state with an explicit\nper-tick pointer sample (used to subdivide pointer motion across catch-up ticks).",
-                                            "line":  213,
+                                            "line":  218,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -478,7 +478,7 @@
                                             "name":  "input_pointer_for_tick",
                                             "signature":  "input_pointer_for_tick :: proc(state: ^Input_State, tick_index, tick_count: int) -\u003e Pointer",
                                             "doc":  "Compute the pointer sample for tick_index (0-based) within a batch of tick_count\ncatch-up updates so continuous pointer motion does not collapse onto one tick.",
-                                            "line":  219,
+                                            "line":  224,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -487,7 +487,7 @@
                                             "name":  "input_discard_events",
                                             "signature":  "input_discard_events :: proc(state: ^Input_State)",
                                             "doc":  "Clear action edges after a tick or while gameplay input is suspended.",
-                                            "line":  231,
+                                            "line":  236,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -496,7 +496,7 @@
                                             "name":  "input_clear",
                                             "signature":  "input_clear :: proc(state: ^Input_State)",
                                             "doc":  "Forget held controls, queued edges, and pointer focus when the window loses focus.",
-                                            "line":  236,
+                                            "line":  241,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -505,7 +505,7 @@
                                             "name":  "stick_strength",
                                             "signature":  "stick_strength :: proc(sample: i16) -\u003e f32",
                                             "doc":  "Convert a signed stick sample to [-1, 1], with a center dead zone and\nproportional travel outside it.",
-                                            "line":  250,
+                                            "line":  256,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -730,7 +730,7 @@
                                             "name":  "platform_set_focus",
                                             "signature":  "platform_set_focus :: proc(platform: ^Platform, input: ^Input_State, focused: bool)",
                                             "doc":  "Set platform\u0027s focus state. Clear the held controls and queued edges in input\nwhen the window loses focus.",
-                                            "line":  550,
+                                            "line":  551,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -739,7 +739,7 @@
                                             "name":  "platform_update_pointer",
                                             "signature":  "platform_update_pointer :: proc(platform: ^Platform, input: ^Input_State)",
                                             "doc":  "Map the current mouse position to platform\u0027s logical viewport coordinates using\nexplicit Odin viewport math (independent of SDL\u0027s transient render-pass state).",
-                                            "line":  559,
+                                            "line":  560,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -748,7 +748,7 @@
                                             "name":  "platform_open_gamepad",
                                             "signature":  "platform_open_gamepad :: proc(platform: ^Platform, instance: sdl.JoystickID)",
                                             "doc":  "Open instance on platform if it has no active gamepad.",
-                                            "line":  588,
+                                            "line":  589,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -757,7 +757,7 @@
                                             "name":  "platform_find_gamepad",
                                             "signature":  "platform_find_gamepad :: proc(platform: ^Platform)",
                                             "doc":  "Select the first available gamepad when platform has an empty slot.",
-                                            "line":  603,
+                                            "line":  604,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -766,7 +766,7 @@
                                             "name":  "Gamepad_Axis_Controls",
                                             "signature":  "Gamepad_Axis_Controls :: struct {",
                                             "doc":  "",
-                                            "line":  653,
+                                            "line":  654,
                                             "kind":  "struct",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -775,7 +775,7 @@
                                             "name":  "clear_gamepad_input",
                                             "signature":  "clear_gamepad_input :: proc(input: ^Input_State)",
                                             "doc":  "Release every mapped gamepad control in input while keeping keyboard and mouse state.",
-                                            "line":  671,
+                                            "line":  672,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -784,7 +784,7 @@
                                             "name":  "apply_gamepad_axis_sample",
                                             "signature":  "apply_gamepad_axis_sample :: proc(input: ^Input_State, axis: sdl.GamepadAxis, sample: i16)",
                                             "doc":  "Apply an SDL axis sample to input. Sticks use a dead zone and release the\nopposite direction first. Triggers map their unsigned travel to [0, 1].",
-                                            "line":  690,
+                                            "line":  691,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -793,7 +793,7 @@
                                             "name":  "pad_control",
                                             "signature":  "pad_control :: proc(button: sdl.GamepadButton) -\u003e (Control, bool)",
                                             "doc":  "Map an SDL gamepad button to its framework control. The second result reports a match.",
-                                            "line":  718,
+                                            "line":  719,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -802,7 +802,7 @@
                                             "name":  "key_control",
                                             "signature":  "key_control :: proc(key: sdl.Scancode) -\u003e (Control, bool)",
                                             "doc":  "Map an SDL physical key position to its framework control. The second result reports a match.",
-                                            "line":  844,
+                                            "line":  845,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -811,7 +811,7 @@
                                             "name":  "mouse_control",
                                             "signature":  "mouse_control :: proc(button: u8) -\u003e (Control, bool)",
                                             "doc":  "Return the framework control for a supported SDL mouse button.",
-                                            "line":  854,
+                                            "line":  855,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         }
@@ -5695,10 +5695,55 @@
                                         },
                                         {
                                             "body":  "",
+                                            "name":  "set_diagnostics_visible",
+                                            "signature":  "set_diagnostics_visible :: proc(host: ^Host, visible: bool)",
+                                            "doc":  "Show or hide the built-in Host-owned F3 diagnostics overlay.",
+                                            "line":  625,
+                                            "kind":  "proc",
+                                            "file":  "diagnostics.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "diagnostics_visible",
+                                            "signature":  "diagnostics_visible :: proc(host: ^Host) -\u003e bool",
+                                            "doc":  "Return whether the built-in Host-owned F3 diagnostics overlay is currently visible.",
+                                            "line":  632,
+                                            "kind":  "proc",
+                                            "file":  "diagnostics.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "toggle_diagnostics",
+                                            "signature":  "toggle_diagnostics :: proc(host: ^Host) -\u003e bool",
+                                            "doc":  "Toggle the built-in Host-owned F3 diagnostics overlay and return the new visible state.",
+                                            "line":  637,
+                                            "kind":  "proc",
+                                            "file":  "diagnostics.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "set_diagnostics_anchor",
+                                            "signature":  "set_diagnostics_anchor :: proc(host: ^Host, anchor: [2]f32)",
+                                            "doc":  "Set the top-left native-pixel anchor used by the built-in Host-owned F3 diagnostics overlay.",
+                                            "line":  646,
+                                            "kind":  "proc",
+                                            "file":  "diagnostics.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "host_draw_builtin_overlays",
+                                            "signature":  "host_draw_builtin_overlays :: proc(host: ^Host, draw: ^Draw) -\u003e bool",
+                                            "doc":  "Draw all enabled Host-owned debug overlays (reload error banner, F3 diagnostics panel,\nand F4 config/entity inspector) on top of the game\u0027s frame without altering Draw_Stats.",
+                                            "line":  654,
+                                            "kind":  "proc",
+                                            "file":  "diagnostics.odin"
+                                        },
+                                        {
+                                            "body":  "",
                                             "name":  "draw_reload_error_banner",
                                             "signature":  "draw_reload_error_banner :: proc(draw: ^Draw, host: ^Host) -\u003e bool",
                                             "doc":  "Render a compact bottom-of-screen reload-error banner whenever any shader, asset, or\nconfig reload has failed so errors are visible without opening F3 or a debugger.\nDoes nothing when there are no active reload errors and does not alter game draw stats.",
-                                            "line":  627,
+                                            "line":  689,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -5749,10 +5794,19 @@
                                         },
                                         {
                                             "body":  "",
+                                            "name":  "set_inspector_entity_hooks",
+                                            "signature":  "set_inspector_entity_hooks :: proc(host: ^Host, hooks: Inspector_Entity_Hooks)",
+                                            "doc":  "Register optional entity listing and row callbacks used by the Host-owned F4 inspector.\nCall once in init (or pass zeroed hooks to detach). No-op when DEV_TOOLS_ENABLED is false.",
+                                            "line":  65,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
                                             "name":  "inspector_set_open",
                                             "signature":  "inspector_set_open :: proc(host: ^Host, open: bool)",
                                             "doc":  "Open or close the in-game inspector panel. No-op when DEV_TOOLS_ENABLED is false.",
-                                            "line":  64,
+                                            "line":  77,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5761,7 +5815,7 @@
                                             "name":  "inspector_toggle",
                                             "signature":  "inspector_toggle :: proc(host: ^Host) -\u003e bool",
                                             "doc":  "Toggle the in-game inspector open/closed and return the new open state.\nAlways returns false when DEV_TOOLS_ENABLED is false.",
-                                            "line":  83,
+                                            "line":  96,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5770,7 +5824,7 @@
                                             "name":  "inspector_is_open",
                                             "signature":  "inspector_is_open :: proc(host: ^Host) -\u003e bool",
                                             "doc":  "Return whether the in-game inspector is currently open.\nAlways returns false when DEV_TOOLS_ENABLED is false.",
-                                            "line":  98,
+                                            "line":  111,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5779,7 +5833,7 @@
                                             "name":  "inspector_wants_mouse",
                                             "signature":  "inspector_wants_mouse :: proc(host: ^Host) -\u003e bool",
                                             "doc":  "Return whether the inspector currently owns pointer hover or an active drag/slider.\nGame code can check this to avoid triggering world clicks while interacting with the panel.",
-                                            "line":  109,
+                                            "line":  122,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5788,7 +5842,7 @@
                                             "name":  "inspector_select_entity",
                                             "signature":  "inspector_select_entity :: proc(host: ^Host, id: Entity_Id)",
                                             "doc":  "Programmatically select an entity in the inspector\u0027s Entity tab.",
-                                            "line":  119,
+                                            "line":  132,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5797,7 +5851,7 @@
                                             "name":  "inspector_selected_entity",
                                             "signature":  "inspector_selected_entity :: proc(host: ^Host) -\u003e Entity_Id",
                                             "doc":  "Return the currently selected Entity_Id in the inspector (zero if none).",
-                                            "line":  131,
+                                            "line":  144,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5806,7 +5860,7 @@
                                             "name":  "inspector_pick_entity_at",
                                             "signature":  "inspector_pick_entity_at :: proc(\n\thost: ^Host,\n\tworld_pos: [2]f32,\n\thooks: Inspector_Entity_Hooks,\n) -\u003e (\n\tEntity_Id,\n\tbool,\n)",
                                             "doc":  "Pick the topmost entity whose {position, size} AABB contains world_pos (using hooks.list_entities),\nselect it in the inspector, and switch to the Entities tab if found.",
-                                            "line":  145,
+                                            "line":  158,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5815,7 +5869,7 @@
                                             "name":  "inspector_set_status",
                                             "signature":  "inspector_set_status :: proc(\n\tst: ^Inspector_State,\n\tmsg: string,\n\tis_error: bool,\n\tconflict: bool,\n\tduration_ns: u64 = 4_000_000_000,\n)",
                                             "doc":  "Internal helper: store a short status toast message inside Inspector_State without heap allocation.",
-                                            "line":  184,
+                                            "line":  197,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5824,7 +5878,7 @@
                                             "name":  "inspector_pt_in_rect",
                                             "signature":  "inspector_pt_in_rect :: proc(pt: [2]f32, r: Rect) -\u003e bool",
                                             "doc":  "Internal helper: return whether point lies inside rect.",
-                                            "line":  202,
+                                            "line":  215,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5833,7 +5887,7 @@
                                             "name":  "inspector_widget_id",
                                             "signature":  "inspector_widget_id :: proc(config_idx, field_idx, sub_idx: int) -\u003e u64",
                                             "doc":  "Internal helper: build a stable widget ID from config index, field index, and sub-element index.",
-                                            "line":  207,
+                                            "line":  220,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5842,7 +5896,7 @@
                                             "name":  "inspector_write_scalar_f64",
                                             "signature":  "inspector_write_scalar_f64 :: proc(ptr: rawptr, kind: Config_Field_Kind, size: int, val: f64) -\u003e bool",
                                             "doc":  "Internal helper: write a scalar numeric value back into a candidate config field pointer.",
-                                            "line":  212,
+                                            "line":  225,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5851,7 +5905,7 @@
                                             "name":  "inspector_read_array_elem_f64",
                                             "signature":  "inspector_read_array_elem_f64 :: proc(ptr: rawptr, f: Config_Field_Meta, comp_idx: int) -\u003e f64",
                                             "doc":  "Internal helper: read a single numeric array component at index comp_idx as f64.",
-                                            "line":  261,
+                                            "line":  274,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5860,7 +5914,7 @@
                                             "name":  "inspector_write_array_elem_f64",
                                             "signature":  "inspector_write_array_elem_f64 :: proc(ptr: rawptr, f: Config_Field_Meta, comp_idx: int, val: f64)",
                                             "doc":  "Internal helper: write a single numeric array component at index comp_idx.",
-                                            "line":  295,
+                                            "line":  308,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5869,7 +5923,7 @@
                                             "name":  "inspector_button",
                                             "signature":  "inspector_button :: proc(\n\tdraw: ^Draw,\n\tfont: Font_Handle,\n\trect: Rect,\n\tlabel: string,\n\tmouse: Native_Mouse,\n\tscale: f32,\n\tclip: Maybe(Rect),\n\tbg: Color,\n\tbg_hover: Color,\n\tborder: Color,\n\tfg: Color,\n) -\u003e (\n\tclicked: bool,\n\tok: bool,\n)",
                                             "doc":  "Internal helper: draw a compact clickable button in native window pixels and return true on click.",
-                                            "line":  314,
+                                            "line":  327,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5878,7 +5932,7 @@
                                             "name":  "inspector_commit_candidate",
                                             "signature":  "inspector_commit_candidate :: proc(host: ^Host, id: Config_Id, cand: []u8)",
                                             "doc":  "Internal helper: apply a mutated candidate buffer through config_apply_bytes and surface any error.",
-                                            "line":  351,
+                                            "line":  364,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5887,7 +5941,7 @@
                                             "name":  "inspector_step_enum",
                                             "signature":  "inspector_step_enum :: proc(ptr: rawptr, f: Config_Field_Meta, delta: int) -\u003e bool",
                                             "doc":  "Internal helper: step an enum field forward or backward by delta (+1 or -1).",
-                                            "line":  359,
+                                            "line":  372,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5896,7 +5950,7 @@
                                             "name":  "inspector_policy_label",
                                             "signature":  "inspector_policy_label :: proc(policy: Config_Reload_Policy) -\u003e string",
                                             "doc":  "Internal helper: return display label for one Config_Reload_Policy.",
-                                            "line":  405,
+                                            "line":  418,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5905,7 +5959,7 @@
                                             "name":  "inspector_default_step",
                                             "signature":  "inspector_default_step :: proc(kind: Config_Field_Kind, cur: f64) -\u003e f64",
                                             "doc":  "Internal helper: pick a comfortable stepper increment for a numeric field without slider bounds.",
-                                            "line":  418,
+                                            "line":  431,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5914,7 +5968,7 @@
                                             "name":  "draw_inspector",
                                             "signature":  "draw_inspector :: proc(\n\tdraw: ^Draw,\n\thost: ^Host,\n\tentities: Inspector_Entity_Hooks =",
                                             "doc":  "Draw and update the built-in pure-Odin in-game Config \u0026 Entity Inspector panel in crisp\nnative window pixels. Compiles out to a zero-cost no-op when DEV_TOOLS_ENABLED is false\n(default in Release builds; opt in with `-define:MONODIN_DEV_TOOLS=true` / `-DevTools`).\n\nSafe to call at the end of draw() after gameplay and HUD passes. Suppresses draw stats\nautomatically so dev UI never skews gameplay batch or submission counters.",
-                                            "line":  438,
+                                            "line":  451,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5923,7 +5977,7 @@
                                             "name":  "inspector_draw_configs_tab",
                                             "signature":  "inspector_draw_configs_tab :: proc(\n\tdraw: ^Draw,\n\thost: ^Host,\n\tfont: Font_Handle,\n\tmouse: Native_Mouse,\n\tui_scale, pad, row_h, inner_x, inner_w, start_y: f32,\n\tclip: Rect,\n\tc_btn, c_btn_hover, c_border, c_accent, c_accent_dim: Color,\n\tc_green, c_green_bg, c_green_hover, c_red, c_red_bg, c_red_hover, c_gold, c_text, c_muted: Color,\n) -\u003e (\n\tnext_y: f32,\n\tok: bool,\n)",
                                             "doc":  "Internal helper: draw and handle interaction for the Configs tab inside draw_inspector.",
-                                            "line":  796,
+                                            "line":  809,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5932,7 +5986,7 @@
                                             "name":  "inspector_draw_entities_tab",
                                             "signature":  "inspector_draw_entities_tab :: proc(\n\tdraw: ^Draw,\n\thost: ^Host,\n\tfont: Font_Handle,\n\tmouse: Native_Mouse,\n\thooks: Inspector_Entity_Hooks,\n\tui_scale, pad, row_h, inner_x, inner_w, start_y: f32,\n\tclip: Rect,\n\tc_btn, c_btn_hover, c_border, c_accent, c_accent_dim, c_gold, c_text, c_muted: Color,\n) -\u003e (\n\tnext_y: f32,\n\tok: bool,\n)",
                                             "doc":  "Internal helper: draw and handle interaction for the Entities tab inside draw_inspector.",
-                                            "line":  1270,
+                                            "line":  1283,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         }
@@ -5943,7 +5997,864 @@
                                       "inspector.odin"
                                   ],
                         "id":  "diagnostics",
-                        "desc":  "Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, F3 overlay, reload-error banners, and the pure-Odin F4 config/entity inspector."
+                        "desc":  "Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, Host-owned F3 overlay \u0026 reload banners, and the pure-Odin F4 config/entity inspector."
+                    },
+                    {
+                        "symbols":  [
+                                        {
+                                            "body":  "",
+                                            "name":  "Vec2",
+                                            "signature":  "Vec2 :: [2]f32",
+                                            "doc":  "Convenience non-distinct alias for 2D floating-point vectors.\nFully interchangeable with [2]f32 and core:math/linalg operations.",
+                                            "line":  9,
+                                            "kind":  "const",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_length",
+                                            "signature":  "vec2_length :: #force_inline proc \"contextless\" (v: Vec2) -\u003e f32",
+                                            "doc":  "Return the Euclidean length (magnitude) of v.",
+                                            "line":  12,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_length_sq",
+                                            "signature":  "vec2_length_sq :: #force_inline proc \"contextless\" (v: Vec2) -\u003e f32",
+                                            "doc":  "Return the squared Euclidean length of v (avoids a square root for distance comparisons).",
+                                            "line":  17,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_distance",
+                                            "signature":  "vec2_distance :: #force_inline proc \"contextless\" (a, b: Vec2) -\u003e f32",
+                                            "doc":  "Return the Euclidean distance between points a and b.",
+                                            "line":  22,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_distance_sq",
+                                            "signature":  "vec2_distance_sq :: #force_inline proc \"contextless\" (a, b: Vec2) -\u003e f32",
+                                            "doc":  "Return the squared Euclidean distance between points a and b.",
+                                            "line":  27,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_normalize",
+                                            "signature":  "vec2_normalize :: #force_inline proc \"contextless\" (v: Vec2) -\u003e Vec2",
+                                            "doc":  "Return a unit-length copy of v, or {0, 0} when v has zero length (safe against NaN).",
+                                            "line":  32,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_clamp_length",
+                                            "signature":  "vec2_clamp_length :: #force_inline proc \"contextless\" (v: Vec2, max_length: f32) -\u003e Vec2",
+                                            "doc":  "Clamp the length of v to at most max_length while preserving its direction.",
+                                            "line":  37,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_dot",
+                                            "signature":  "vec2_dot :: #force_inline proc \"contextless\" (a, b: Vec2) -\u003e f32",
+                                            "doc":  "Return the 2D dot product of a and b.",
+                                            "line":  45,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_cross",
+                                            "signature":  "vec2_cross :: #force_inline proc \"contextless\" (a, b: Vec2) -\u003e f32",
+                                            "doc":  "Return the 2D scalar cross product (determinant) a.x * b.y - a.y * b.x.\nPositive when b is clockwise from a in MonOdin\u0027s X-right, Y-down coordinate space.",
+                                            "line":  51,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_perp",
+                                            "signature":  "vec2_perp :: #force_inline proc \"contextless\" (v: Vec2) -\u003e Vec2",
+                                            "doc":  "Return the 90-degree clockwise perpendicular vector {-v.y, v.x} in X-right, Y-down space.",
+                                            "line":  56,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_rotate",
+                                            "signature":  "vec2_rotate :: #force_inline proc \"contextless\" (v: Vec2, radians: f32) -\u003e Vec2",
+                                            "doc":  "Rotate v clockwise by radians in MonOdin\u0027s X-right, Y-down coordinate space.",
+                                            "line":  61,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_from_angle",
+                                            "signature":  "vec2_from_angle :: #force_inline proc \"contextless\" (radians: f32) -\u003e Vec2",
+                                            "doc":  "Return a unit direction vector pointing at radians (0 = +X right, PI/2 = +Y down).",
+                                            "line":  67,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_angle",
+                                            "signature":  "vec2_angle :: #force_inline proc \"contextless\" (v: Vec2) -\u003e f32",
+                                            "doc":  "Return the clockwise angle of v in radians in [-PI, PI] (0 = +X right, PI/2 = +Y down).",
+                                            "line":  73,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_lerp",
+                                            "signature":  "vec2_lerp :: #force_inline proc \"contextless\" (a, b: Vec2, t: f32) -\u003e Vec2",
+                                            "doc":  "Linearly interpolate between vectors a and b by t (0 returns a, 1 returns b).",
+                                            "line":  78,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "vec2_reflect",
+                                            "signature":  "vec2_reflect :: #force_inline proc \"contextless\" (v, normal: Vec2) -\u003e Vec2",
+                                            "doc":  "Reflect velocity or direction v across unit surface normal.",
+                                            "line":  83,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "angle_wrap",
+                                            "signature":  "angle_wrap :: proc \"contextless\" (radians: f32) -\u003e f32",
+                                            "doc":  "Wrap an angle in radians into the canonical range (-PI, PI].",
+                                            "line":  88,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "angle_delta",
+                                            "signature":  "angle_delta :: #force_inline proc \"contextless\" (from, to: f32) -\u003e f32",
+                                            "doc":  "Return the shortest signed angular difference from -\u003e to in radians within (-PI, PI].",
+                                            "line":  97,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "angle_lerp",
+                                            "signature":  "angle_lerp :: #force_inline proc \"contextless\" (from, to, t: f32) -\u003e f32",
+                                            "doc":  "Interpolate along the shortest angular arc from from to to (both in radians) by t.",
+                                            "line":  102,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "angle_move_toward",
+                                            "signature":  "angle_move_toward :: proc \"contextless\" (from, to, max_delta: f32) -\u003e f32",
+                                            "doc":  "Step an angle in radians from from toward to along the shortest arc by at most max_delta.",
+                                            "line":  107,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "damp_f32",
+                                            "signature":  "damp_f32 :: #force_inline proc \"contextless\" (current, target, lambda, dt: f32) -\u003e f32",
+                                            "doc":  "Smoothly approach target from current using frame-rate independent exponential damping.\nlambda controls responsiveness (higher = faster, e.g. 6..18); dt is in seconds.",
+                                            "line":  120,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "damp_vec2",
+                                            "signature":  "damp_vec2 :: #force_inline proc \"contextless\" (current, target: Vec2, lambda, dt: f32) -\u003e Vec2",
+                                            "doc":  "Smoothly approach target vector from current using frame-rate independent exponential damping.\nlambda controls responsiveness (higher = faster); dt is in seconds.",
+                                            "line":  129,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "damp_color",
+                                            "signature":  "damp_color :: #force_inline proc \"contextless\" (current, target: Color, lambda, dt: f32) -\u003e Color",
+                                            "doc":  "Smoothly approach target color from current using frame-rate independent exponential damping.\nlambda controls responsiveness (higher = faster); dt is in seconds.",
+                                            "line":  139,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "damp",
+                                            "signature":  "damp :: proc",
+                                            "doc":  "Frame-rate independent exponential smoothing for f32, Vec2 ([2]f32), and Color.",
+                                            "line":  147,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "move_toward_f32",
+                                            "signature":  "move_toward_f32 :: proc \"contextless\" (current, target, max_delta: f32) -\u003e f32",
+                                            "doc":  "Move scalar current toward target by at most max_delta without overshooting.",
+                                            "line":  154,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "move_toward_vec2",
+                                            "signature":  "move_toward_vec2 :: proc \"contextless\" (current, target: Vec2, max_delta: f32) -\u003e Vec2",
+                                            "doc":  "Move 2D point current toward target by at most max_delta units without overshooting.",
+                                            "line":  166,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "move_toward",
+                                            "signature":  "move_toward :: proc",
+                                            "doc":  "Move current toward target by at most max_delta without overshooting (f32 or Vec2).",
+                                            "line":  179,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "spring_step_f32",
+                                            "signature":  "spring_step_f32 :: proc \"contextless\" (value, velocity: ^f32, target, stiffness, damping, dt: f32)",
+                                            "doc":  "Advance a damped scalar spring by dt seconds using semi-implicit Euler integration.\nstiffness controls pull strength (e.g. 120..400); damping controls settling (e.g. 12..30).",
+                                            "line":  186,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "spring_step_vec2",
+                                            "signature":  "spring_step_vec2 :: proc \"contextless\" (value, velocity: ^Vec2, target: Vec2, stiffness, damping, dt: f32)",
+                                            "doc":  "Advance a damped 2D vector spring by dt seconds using semi-implicit Euler integration.\nstiffness controls pull strength (e.g. 120..400); damping controls settling (e.g. 12..30).",
+                                            "line":  197,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "spring_step",
+                                            "signature":  "spring_step :: proc",
+                                            "doc":  "Advance a damped harmonic spring (f32 or Vec2) toward target by dt seconds.",
+                                            "line":  207,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_from_center",
+                                            "signature":  "rect_from_center :: #force_inline proc \"contextless\" (center, size: Vec2) -\u003e Rect",
+                                            "doc":  "Build a Rect centered at center with width size[0] and height size[1].",
+                                            "line":  213,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_center",
+                                            "signature":  "rect_center :: #force_inline proc \"contextless\" (r: Rect) -\u003e Vec2",
+                                            "doc":  "Return the center point of rectangle r.",
+                                            "line":  223,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_size",
+                                            "signature":  "rect_size :: #force_inline proc \"contextless\" (r: Rect) -\u003e Vec2",
+                                            "doc":  "Return the width and height of rectangle r as a Vec2.",
+                                            "line":  228,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_contains",
+                                            "signature":  "rect_contains :: #force_inline proc \"contextless\" (r: Rect, p: Vec2) -\u003e bool",
+                                            "doc":  "Return whether point p lies inside rectangle r (inclusive left/top, exclusive right/bottom).",
+                                            "line":  233,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_overlaps",
+                                            "signature":  "rect_overlaps :: #force_inline proc \"contextless\" (a, b: Rect) -\u003e bool",
+                                            "doc":  "Return whether rectangles a and b have a non-empty overlapping area.",
+                                            "line":  238,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_intersection",
+                                            "signature":  "rect_intersection :: proc \"contextless\" (a, b: Rect) -\u003e (Rect, bool)",
+                                            "doc":  "Return the overlapping intersection rectangle of a and b and whether they overlap.",
+                                            "line":  243,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_expand",
+                                            "signature":  "rect_expand :: #force_inline proc \"contextless\" (r: Rect, amount: f32) -\u003e Rect",
+                                            "doc":  "Expand rectangle r outward by amount on all four sides (negative values shrink).",
+                                            "line":  255,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_inset",
+                                            "signature":  "rect_inset :: #force_inline proc \"contextless\" (r: Rect, amount: f32) -\u003e Rect",
+                                            "doc":  "Inset rectangle r inward by amount on all four sides, clamping dimensions to \u003e= 0.",
+                                            "line":  262,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_clamp_point",
+                                            "signature":  "rect_clamp_point :: #force_inline proc \"contextless\" (r: Rect, p: Vec2) -\u003e Vec2",
+                                            "doc":  "Clamp point p so it stays within rectangle r\u0027s bounds.",
+                                            "line":  267,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_lerp",
+                                            "signature":  "rect_lerp :: #force_inline proc \"contextless\" (a, b: Rect, t: f32) -\u003e Rect",
+                                            "doc":  "Linearly interpolate between rectangles a and b component-wise by t.",
+                                            "line":  275,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rect_to_aabb",
+                                            "signature":  "rect_to_aabb :: #force_inline proc \"contextless\" (r: Rect) -\u003e AABB",
+                                            "doc":  "Convert a Rect (x, y, w, h) to a collision AABB (min, max).",
+                                            "line":  285,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "aabb_to_rect",
+                                            "signature":  "aabb_to_rect :: #force_inline proc \"contextless\" (box: AABB) -\u003e Rect",
+                                            "doc":  "Convert a collision AABB (min, max) to a Rect (x, y, w, h).",
+                                            "line":  290,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_lerp",
+                                            "signature":  "color_lerp :: #force_inline proc \"contextless\" (a, b: Color, t: f32) -\u003e Color",
+                                            "doc":  "Linearly interpolate between RGBA colors a and b by t (clamped to [0..1]).",
+                                            "line":  295,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_with_alpha",
+                                            "signature":  "color_with_alpha :: #force_inline proc \"contextless\" (c: Color, alpha: u8) -\u003e Color",
+                                            "doc":  "Return a copy of color c with its alpha channel replaced by alpha (0..255).",
+                                            "line":  306,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "color_from_hsv",
+                                            "signature":  "color_from_hsv :: proc \"contextless\" (h_deg, s, v: f32, alpha: u8 = 255) -\u003e Color",
+                                            "doc":  "Convert HSV color coordinates (hue in degrees [0..360), saturation [0..1], value [0..1])\nplus optional alpha (0..255) into an RGBA Color.",
+                                            "line":  312,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rand_range_f32",
+                                            "signature":  "rand_range_f32 :: proc(lo, hi: f32, gen := context.random_generator) -\u003e f32",
+                                            "doc":  "Return a uniform random f32 in [lo, hi] using gen (defaults to context.random_generator).",
+                                            "line":  349,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rand_range_int",
+                                            "signature":  "rand_range_int :: proc(lo, hi: int, gen := context.random_generator) -\u003e int",
+                                            "doc":  "Return a uniform random integer in the inclusive range [lo, hi] using gen.",
+                                            "line":  357,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rand_unit_vec2",
+                                            "signature":  "rand_unit_vec2 :: proc(gen := context.random_generator) -\u003e Vec2",
+                                            "doc":  "Return a uniformly distributed 2D unit direction vector using gen.",
+                                            "line":  365,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "rand_point_in_circle",
+                                            "signature":  "rand_point_in_circle :: proc(radius: f32, gen := context.random_generator) -\u003e Vec2",
+                                            "doc":  "Return a uniformly distributed random point inside a circle of radius centered at {0, 0}.",
+                                            "line":  370,
+                                            "kind":  "proc",
+                                            "file":  "math2d.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "Ease",
+                                            "signature":  "Ease :: ease.Ease",
+                                            "doc":  "Re-export Odin\u0027s 31 standard easing curves (.Linear, .Cubic_Out, .Elastic_Out, .Bounce_Out, etc.).",
+                                            "line":  8,
+                                            "kind":  "const",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "Tween_Loop :: enum {\n\tOnce,      // Run once (or repeat_count times if \u003e 1) and stay at `to`.\n\tLoop,      // Jump back to `from` and replay each cycle.\n\tPing_Pong, // Alternate forward (`from` -\u003e `to`) and backward (`to` -\u003e `from`).\n}",
+                                            "name":  "Tween_Loop",
+                                            "signature":  "Tween_Loop :: enum {",
+                                            "doc":  "Repeat behavior for a tween once its duration finishes.",
+                                            "line":  11,
+                                            "kind":  "enum",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "TWEEN_MAX_CHAIN_STEPS",
+                                            "signature":  "TWEEN_MAX_CHAIN_STEPS :: 8",
+                                            "doc":  "Maximum number of sequential steps stored inline inside one managed Tween_Group slot.",
+                                            "line":  18,
+                                            "kind":  "const",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_eval_ease",
+                                            "signature":  "tween_eval_ease :: proc(kind: Ease, t: f32) -\u003e f32",
+                                            "doc":  "Evaluate easing curve kind at normalized progress t (clamped to [0..1]).\nNote: overshoot curves such as .Back_Out and .Elastic_Out may return values outside [0..1].",
+                                            "line":  22,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_interpolate",
+                                            "signature":  "tween_interpolate :: proc(from, to: $T, t: f32) -\u003e T",
+                                            "doc":  "Interpolate between from and to by eased factor t for f32, Vec2 ([2]f32), Color, or Rect.",
+                                            "line":  28,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "Tween :: struct($T: typeid) {\n\tfrom:         T,\n\tto:           T,\n\tduration:     f32,        // Duration of one cycle in seconds (\u003c= 0 finishes immediately).\n\tdelay:        f32,        // Optional startup delay in seconds before interpolation starts.\n\telapsed:      f32,        // Active elapsed time in seconds (negative while counting down delay).\n\tease_kind:    Ease,       // Easing curve applied to each cycle\u0027s normalized progress.\n\tloop_mode:    Tween_Loop, // .Once, .Loop, or .Ping_Pong.\n\trepeat_count: int,        // For .Loop/.Ping_Pong: 0 = infinite, \u003e 0 = total cycles to play.\n\tcycles_done:  int,        // Number of completed cycles so far.\n\tpaused:       bool,\n\tfinished:     bool,\n\tping_back:    bool,       // Internal direction flag for .Ping_Pong cycles.\n}",
+                                            "name":  "Tween",
+                                            "signature":  "Tween :: struct($T: typeid) {",
+                                            "doc":  "Zero-allocation value-type tween that can be embedded directly in any entity or UI struct.\nSupports f32, Vec2 ([2]f32), Color, and Rect with delay, easing, looping, and ping-pong.",
+                                            "line":  44,
+                                            "kind":  "struct",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_make",
+                                            "signature":  "tween_make :: proc(\n\tfrom, to: $T,\n\tduration: f32,\n\tease_kind: Ease = .Cubic_Out,\n\tdelay: f32 = 0,\n\tloop_mode: Tween_Loop = .Once,\n\trepeat_count: int = 0,\n) -\u003e Tween(T)",
+                                            "doc":  "Construct a value-type Tween(T) from `from` to `to` over `duration` seconds.\nSupported value types: f32, Vec2 ([2]f32), Color, and Rect.",
+                                            "line":  61,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_progress",
+                                            "signature":  "tween_progress :: proc(tw: Tween($T)) -\u003e f32",
+                                            "doc":  "Return the normalized linear progress in [0..1] for tw\u0027s active cycle (0 while in delay).",
+                                            "line":  83,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_value",
+                                            "signature":  "tween_value :: proc(tw: Tween($T)) -\u003e T",
+                                            "doc":  "Evaluate tw\u0027s current eased value without advancing its timer.",
+                                            "line":  98,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_step",
+                                            "signature":  "tween_step :: proc(tw: ^Tween($T), dt: f32) -\u003e (value: T, finished: bool)",
+                                            "doc":  "Advance value-type tween tw by dt seconds and return its current value and finished state.",
+                                            "line":  113,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_reset",
+                                            "signature":  "tween_reset :: proc(tw: ^Tween($T))",
+                                            "doc":  "Reset tw back to its starting state (re-arming any configured delay and clearing finished).",
+                                            "line":  161,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_reverse",
+                                            "signature":  "tween_reverse :: proc(tw: ^Tween($T))",
+                                            "doc":  "Smoothly reverse tw in place from its current progress so it animates back toward `from`.",
+                                            "line":  172,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "Tween_Handle :: struct {\n\tindex:      u32,\n\tgeneration: u32,\n}",
+                                            "name":  "Tween_Handle",
+                                            "signature":  "Tween_Handle :: struct {",
+                                            "doc":  "Generational handle identifying one managed tween or sequence inside a Tween_Group.",
+                                            "line":  191,
+                                            "kind":  "struct",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_handle_valid",
+                                            "signature":  "tween_handle_valid :: proc(handle: Tween_Handle) -\u003e bool",
+                                            "doc":  "Return whether handle refers to a non-zero tween handle.",
+                                            "line":  197,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "Tween_Kind :: enum {\n\tF32,\n\tVec2,\n\tColor,\n\tRect,\n}",
+                                            "name":  "Tween_Kind",
+                                            "signature":  "Tween_Kind :: enum {",
+                                            "doc":  "Supported value kinds inside a managed Tween_Group slot.",
+                                            "line":  202,
+                                            "kind":  "enum",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "Tween_Value :: union {\n\tf32,\n\tVec2,\n\tColor,\n\tRect,\n}",
+                                            "name":  "Tween_Value",
+                                            "signature":  "Tween_Value :: union {",
+                                            "doc":  "Tagged value stored in a managed Tween_Group step or live sample.",
+                                            "line":  210,
+                                            "kind":  "union",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "Tween_Step_Spec :: struct {\n\tis_wait:      bool,\n\tfrom:         Tween_Value,\n\tto:           Tween_Value,\n\tuse_current:  bool, // When true, step starts from the slot\u0027s current value when entered.\n\tduration:     f32,\n\tdelay:        f32,\n\tease_kind:    Ease,\n\tloop_mode:    Tween_Loop,\n\trepeat_count: int,\n}",
+                                            "name":  "Tween_Step_Spec",
+                                            "signature":  "Tween_Step_Spec :: struct {",
+                                            "doc":  "One step inside a managed Tween_Group slot (either an interpolation or a pure wait).",
+                                            "line":  218,
+                                            "kind":  "struct",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "Tween_Slot :: struct {\n\talive:       bool,\n\tgeneration:  u32,\n\towner:       Entity_Id,\n\tkind:        Tween_Kind,\n\tcurrent:     Tween_Value,\n\tsteps:       [TWEEN_MAX_CHAIN_STEPS]Tween_Step_Spec,\n\tstep_count:  int,\n\tactive_step: int,\n\telapsed:     f32,\n\tcycles_done: int,\n\tping_back:   bool,\n\tpaused:      bool,\n\tfinished:    bool,\n\tauto_remove: bool,\n}",
+                                            "name":  "Tween_Slot",
+                                            "signature":  "Tween_Slot :: struct {",
+                                            "doc":  "Pooled slot inside a Tween_Group holding up to TWEEN_MAX_CHAIN_STEPS sequential steps.",
+                                            "line":  231,
+                                            "kind":  "struct",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "Tween_Group :: struct {\n\tslots:     [dynamic]Tween_Slot,\n\tallocator: mem.Allocator,\n}",
+                                            "name":  "Tween_Group",
+                                            "signature":  "Tween_Group :: struct {",
+                                            "doc":  "User-owned runner for handle-based tweens and sequences.\nKeep separate groups for gameplay vs UI so pausing/resetting a level only affects gameplay tweens.",
+                                            "line":  250,
+                                            "kind":  "struct",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_group_init",
+                                            "signature":  "tween_group_init :: proc(group: ^Tween_Group, allocator := context.allocator, initial_capacity := 32)",
+                                            "doc":  "Initialize a Tween_Group using allocator (defaults to context.allocator).\nRelease with tween_group_destroy when backed by a persistent allocator.",
+                                            "line":  257,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_group_destroy",
+                                            "signature":  "tween_group_destroy :: proc(group: ^Tween_Group)",
+                                            "doc":  "Destroy a Tween_Group and free its slot array.",
+                                            "line":  266,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_group_clear",
+                                            "signature":  "tween_group_clear :: proc(group: ^Tween_Group)",
+                                            "doc":  "Cancel every tween in group while preserving allocated slot capacity.",
+                                            "line":  275,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_group_prune_finished",
+                                            "signature":  "tween_group_prune_finished :: proc(group: ^Tween_Group)",
+                                            "doc":  "Remove all finished slots from group, invalidating their handles.",
+                                            "line":  291,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_group_active_count",
+                                            "signature":  "tween_group_active_count :: proc(group: ^Tween_Group) -\u003e int",
+                                            "doc":  "Return the number of live (not cancelled) tweens currently stored in group.",
+                                            "line":  307,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_resolve_slot",
+                                            "signature":  "tween_resolve_slot :: proc(group: ^Tween_Group, handle: Tween_Handle) -\u003e ^Tween_Slot",
+                                            "doc":  "Resolve handle to its live slot pointer in group, or nil if stale or out of range.",
+                                            "line":  321,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_interpolate_value",
+                                            "signature":  "tween_interpolate_value :: proc(from, to: Tween_Value, t: f32) -\u003e Tween_Value",
+                                            "doc":  "Interpolate two Tween_Value payloads of matching type by eased factor t.",
+                                            "line":  333,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_group_alloc_slot",
+                                            "signature":  "tween_group_alloc_slot :: proc(\n\tgroup: ^Tween_Group,\n\tkind: Tween_Kind,\n\tfrom, to: Tween_Value,\n\tduration: f32,\n\tease_kind: Ease,\n\tdelay: f32,\n\tloop_mode: Tween_Loop,\n\trepeat_count: int,\n\towner: Entity_Id,\n\tauto_remove: bool,\n) -\u003e Tween_Handle",
+                                            "doc":  "Allocate or reuse a slot in group and initialize its first step.",
+                                            "line":  352,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_start_f32",
+                                            "signature":  "tween_start_f32 :: proc(\n\tgroup: ^Tween_Group,\n\tfrom, to: f32,\n\tduration: f32,\n\tease_kind: Ease = .Cubic_Out,\n\tdelay: f32 = 0,\n\tloop_mode: Tween_Loop = .Once,\n\trepeat_count: int = 0,\n\towner: Entity_Id =",
+                                            "doc":  "Start a managed f32 tween inside group and return its generational handle.",
+                                            "line":  415,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_start_vec2",
+                                            "signature":  "tween_start_vec2 :: proc(\n\tgroup: ^Tween_Group,\n\tfrom, to: Vec2,\n\tduration: f32,\n\tease_kind: Ease = .Cubic_Out,\n\tdelay: f32 = 0,\n\tloop_mode: Tween_Loop = .Once,\n\trepeat_count: int = 0,\n\towner: Entity_Id =",
+                                            "doc":  "Start a managed Vec2 ([2]f32) tween inside group and return its generational handle.",
+                                            "line":  430,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_start_color",
+                                            "signature":  "tween_start_color :: proc(\n\tgroup: ^Tween_Group,\n\tfrom, to: Color,\n\tduration: f32,\n\tease_kind: Ease = .Cubic_Out,\n\tdelay: f32 = 0,\n\tloop_mode: Tween_Loop = .Once,\n\trepeat_count: int = 0,\n\towner: Entity_Id =",
+                                            "doc":  "Start a managed Color tween inside group and return its generational handle.",
+                                            "line":  445,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_start_rect",
+                                            "signature":  "tween_start_rect :: proc(\n\tgroup: ^Tween_Group,\n\tfrom, to: Rect,\n\tduration: f32,\n\tease_kind: Ease = .Cubic_Out,\n\tdelay: f32 = 0,\n\tloop_mode: Tween_Loop = .Once,\n\trepeat_count: int = 0,\n\towner: Entity_Id =",
+                                            "doc":  "Start a managed Rect tween inside group and return its generational handle.",
+                                            "line":  460,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_then_wait",
+                                            "signature":  "tween_then_wait :: proc(group: ^Tween_Group, handle: Tween_Handle, duration: f32) -\u003e bool",
+                                            "doc":  "Append a hold/wait step of duration seconds onto an existing tween sequence.\nReturns false if handle is invalid or the sequence already holds TWEEN_MAX_CHAIN_STEPS steps.",
+                                            "line":  476,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_then_f32",
+                                            "signature":  "tween_then_f32 :: proc(\n\tgroup: ^Tween_Group,\n\thandle: Tween_Handle,\n\tto: f32,\n\tduration: f32,\n\tease_kind: Ease = .Cubic_Out,\n\tdelay: f32 = 0,\n) -\u003e bool",
+                                            "doc":  "Append a sequential f32 target step onto an existing .F32 tween handle.",
+                                            "line":  491,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_then_vec2",
+                                            "signature":  "tween_then_vec2 :: proc(\n\tgroup: ^Tween_Group,\n\thandle: Tween_Handle,\n\tto: Vec2,\n\tduration: f32,\n\tease_kind: Ease = .Cubic_Out,\n\tdelay: f32 = 0,\n) -\u003e bool",
+                                            "doc":  "Append a sequential Vec2 target step onto an existing .Vec2 tween handle.",
+                                            "line":  517,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_then_color",
+                                            "signature":  "tween_then_color :: proc(\n\tgroup: ^Tween_Group,\n\thandle: Tween_Handle,\n\tto: Color,\n\tduration: f32,\n\tease_kind: Ease = .Cubic_Out,\n\tdelay: f32 = 0,\n) -\u003e bool",
+                                            "doc":  "Append a sequential Color target step onto an existing .Color tween handle.",
+                                            "line":  543,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_then_rect",
+                                            "signature":  "tween_then_rect :: proc(\n\tgroup: ^Tween_Group,\n\thandle: Tween_Handle,\n\tto: Rect,\n\tduration: f32,\n\tease_kind: Ease = .Cubic_Out,\n\tdelay: f32 = 0,\n) -\u003e bool",
+                                            "doc":  "Append a sequential Rect target step onto an existing .Rect tween handle.",
+                                            "line":  569,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_group_update",
+                                            "signature":  "tween_group_update :: proc(group: ^Tween_Group, dt: f32)",
+                                            "doc":  "Advance all active, unpaused tweens and sequences in group by dt seconds.",
+                                            "line":  595,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_get_f32",
+                                            "signature":  "tween_get_f32 :: proc(group: ^Tween_Group, handle: Tween_Handle) -\u003e (f32, bool)",
+                                            "doc":  "Read the current f32 value of handle in group. Returns (0, false) if invalid or wrong type.",
+                                            "line":  716,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_get_vec2",
+                                            "signature":  "tween_get_vec2 :: proc(group: ^Tween_Group, handle: Tween_Handle) -\u003e (Vec2, bool)",
+                                            "doc":  "Read the current Vec2 value of handle in group. Returns ({0, 0}, false) if invalid or wrong type.",
+                                            "line":  726,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_get_color",
+                                            "signature":  "tween_get_color :: proc(group: ^Tween_Group, handle: Tween_Handle) -\u003e (Color, bool)",
+                                            "doc":  "Read the current Color value of handle in group. Returns ({}, false) if invalid or wrong type.",
+                                            "line":  736,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_get_rect",
+                                            "signature":  "tween_get_rect :: proc(group: ^Tween_Group, handle: Tween_Handle) -\u003e (Rect, bool)",
+                                            "doc":  "Read the current Rect value of handle in group. Returns ({}, false) if invalid or wrong type.",
+                                            "line":  746,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_is_active",
+                                            "signature":  "tween_is_active :: proc(group: ^Tween_Group, handle: Tween_Handle) -\u003e bool",
+                                            "doc":  "Return whether handle is alive and still animating (not finished) inside group.",
+                                            "line":  756,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_is_finished",
+                                            "signature":  "tween_is_finished :: proc(group: ^Tween_Group, handle: Tween_Handle) -\u003e bool",
+                                            "doc":  "Return whether handle has finished (or been removed/invalidated).",
+                                            "line":  762,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_set_paused",
+                                            "signature":  "tween_set_paused :: proc(group: ^Tween_Group, handle: Tween_Handle, paused: bool)",
+                                            "doc":  "Pause or resume a single managed tween or sequence in group.",
+                                            "line":  768,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_cancel",
+                                            "signature":  "tween_cancel :: proc(group: ^Tween_Group, handle: Tween_Handle)",
+                                            "doc":  "Cancel and free handle inside group, invalidating the handle immediately.",
+                                            "line":  775,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "tween_cancel_owner",
+                                            "signature":  "tween_cancel_owner :: proc(group: ^Tween_Group, owner: Entity_Id)",
+                                            "doc":  "Cancel all tweens in group associated with owner Entity_Id (safe to call on entity despawn).",
+                                            "line":  786,
+                                            "kind":  "proc",
+                                            "file":  "tween.odin"
+                                        }
+                                    ],
+                        "title":  "2D Math Helpers \u0026 Tweening",
+                        "files":  [
+                                      "math2d.odin",
+                                      "tween.odin"
+                                  ],
+                        "id":  "math_tween",
+                        "desc":  "Game-focused 2D vector, shortest-arc angle, exponential damp, spring, Rect, Color/HSV, and random helpers (math2d.odin) plus zero-allocation value Tween(T) and managed Tween_Group sequences built on core:math/ease (tween.odin)."
                     },
                     {
                         "symbols":  [
@@ -6289,7 +7200,7 @@
                         "desc":  "Zero-dependency LDtk 1.5.x (.ldtk / external .ldtkl) JSON loader with deduplicated tileset textures, batched layer drawing, typed entity custom fields, and greedy rectangle-merged collision AABBs."
                     }
                 ],
-    "generatedAt":  "2026-12-04 15:38 UTC",
-    "totalSymbols":  685
+    "generatedAt":  "2026-12-04 17:18 UTC",
+    "totalSymbols":  785
 };
 

@@ -2,7 +2,6 @@ package main
 
 import "../../../framework"
 import "core:fmt"
-import "core:math"
 import "core:os"
 
 // Example 09: Generational Entity Pool & World Arena Memory
@@ -50,7 +49,7 @@ spawn_one :: proc(w: ^World) -> framework.Entity_Id {
 	}
 	return framework.spawn_entity(&w.pool, Bouncer{
 		pos   = {VIEW_W * 0.5, VIEW_H * 0.5},
-		vel   = {math.cos(angle) * 140, math.sin(angle) * 140},
+		vel   = framework.vec2_from_angle(angle) * 140,
 		color = palette[w.spawn_seq % len(palette)],
 	})
 }
@@ -123,10 +122,10 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 
 	_ = framework.draw_rect_outline(target, {16, 48, VIEW_W - 32, VIEW_H - 72}, {68, 76, 92, 255})
 	for b in framework.entity_dense_slice(&w.pool) {
-		r := framework.Rect{b.pos[0] - 8, b.pos[1] - 8, 16, 16}
+		r := framework.rect_from_center(b.pos, {16, 16})
 		_ = framework.draw_solid_rect(target, r, b.color)
 		if b.id == w.tracked_id {
-			_ = framework.draw_rect_outline(target, {r.x - 3, r.y - 3, r.w + 6, r.h + 6}, framework.WHITE)
+			_ = framework.draw_rect_outline(target, framework.rect_expand(r, 3), framework.WHITE)
 		}
 	}
 

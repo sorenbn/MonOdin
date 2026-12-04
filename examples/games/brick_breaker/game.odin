@@ -34,8 +34,6 @@ Action :: enum {
 	Toggle_Render_Mode,
 	Toggle_Integer_Scale,
 	Toggle_Fullscreen,
-	Toggle_Diagnostics,
-	Toggle_Inspector,
 	Reload_Assets,
 	Quit,
 }
@@ -126,7 +124,6 @@ Game_State :: struct {
 	applied_pres_rev: u32,
 	world:            ^World_State,
 	paused:           bool,
-	show_diagnostics: bool,
 	elapsed_time:     f32,
 }
 
@@ -558,6 +555,11 @@ init :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	state.audio = audio
 
 	state.fog = init_fog_decoration(host)
+	framework.set_inspector_entity_hooks(host, {
+		user_data     = state,
+		list_entities = brick_breaker_list_entities,
+		inspect_rows  = brick_breaker_inspect_entity,
+	})
 	return reset_world(state, host)
 }
 
@@ -697,14 +699,6 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 		if state.fog.available {
 			state.fog.enabled = !state.fog.enabled
 		}
-	}
-
-	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
-		state.show_diagnostics = !state.show_diagnostics
-	}
-
-	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Inspector)) {
-		_ = framework.inspector_toggle(host)
 	}
 
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reload_Assets)) {
@@ -911,12 +905,7 @@ draw :: proc(
 				return false
 			}
 		case Effect_Data:
-			if !framework.draw_solid_rect(
-				target,
-				{pos[0] - e.size[0] * 0.5, pos[1] - e.size[1] * 0.5, e.size[0], e.size[1]},
-				e.tint,
-				white_region,
-			) {
+			if !framework.draw_solid_rect(target, framework.rect_from_center(pos, e.size), e.tint, white_region) {
 				return false
 			}
 		}
@@ -993,34 +982,16 @@ draw :: proc(
 		}
 	}
 
-	if !framework.end_screen_pass(target) {
-		return false
-	}
-
-	if !framework.draw_reload_error_banner(target, host) {
-		return false
-	}
-
-	if state.show_diagnostics {
-		if !framework.draw_diagnostics_overlay(target, host) {
-			return false
-		}
-	}
-
-	hooks := framework.Inspector_Entity_Hooks{
-		user_data     = world,
-		list_entities = brick_breaker_list_entities,
-		inspect_rows  = brick_breaker_inspect_entity,
-	}
-	return framework.draw_inspector(target, host, hooks)
+	return framework.end_screen_pass(target)
 }
 
 // Expose live Brick Breaker entities to the framework's in-game Entity inspector tab.
 brick_breaker_list_entities :: proc(user_data: rawptr, out: ^[dynamic]framework.Inspector_Entity_Entry) {
-	world := (^World_State)(user_data)
-	if world == nil {
+	state := (^Game_State)(user_data)
+	if state == nil || state.world == nil {
 		return
 	}
+	world := state.world
 	for e in framework.entity_dense_slice(&world.entities) {
 		name := "Entity"
 		tag := "other"
@@ -1056,10 +1027,11 @@ brick_breaker_list_entities :: proc(user_data: rawptr, out: ^[dynamic]framework.
 
 // Supply detailed per-entity rows for the selected entity in the in-game Entity inspector tab.
 brick_breaker_inspect_entity :: proc(user_data: rawptr, id: framework.Entity_Id, out: ^[dynamic]framework.Inspector_Row) {
-	world := (^World_State)(user_data)
-	if world == nil {
+	state := (^Game_State)(user_data)
+	if state == nil || state.world == nil {
 		return
 	}
+	world := state.world
 	e := framework.entity_get(&world.entities, id)
 	if e == nil {
 		return

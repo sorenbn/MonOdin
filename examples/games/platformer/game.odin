@@ -28,8 +28,6 @@ Action :: enum {
 	Reset,
 	Toggle_Render_Mode,
 	Toggle_Integer_Scale,
-	Toggle_Diagnostics,
-	Toggle_Inspector,
 	Reload_All,
 	Quit,
 }
@@ -119,10 +117,9 @@ Platformer_State :: struct {
 	tileset_tex:      framework.Texture_Handle,
 	player_cfg:       framework.Config_Handle(Player_Physics_Config),
 	camera_cfg:       framework.Config_Handle(Camera_Config),
-	ui_font:          framework.Font_Handle,
-	world:            ^World_State,
-	show_diagnostics: bool,
-	elapsed_time:     f32,
+	ui_font:      framework.Font_Handle,
+	world:        ^World_State,
+	elapsed_time: f32,
 }
 
 // Resolve a platformer asset/config path from repo root or beside the built executable.
@@ -333,13 +330,7 @@ step_player_controller :: proc(
 	if abs(move_x) < 0.05 && p.grounded {
 		accel = cfg.ground_decel
 	}
-	dv := target_vx - p.velocity[0]
-	max_dv := accel * dt
-	if abs(dv) <= max_dv {
-		p.velocity[0] = target_vx
-	} else {
-		p.velocity[0] += max_dv if dv > 0 else -max_dv
-	}
+	p.velocity[0] = framework.move_toward(p.velocity[0], target_vx, accel * dt)
 
 	// Update coyote, jump-buffer, and drop-through timers.
 	if p.grounded {
@@ -619,6 +610,11 @@ init :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 	}
 	state.camera_cfg = c_cfg
 
+	framework.set_inspector_entity_hooks(host, {
+		user_data     = state,
+		list_entities = platformer_list_entities,
+		inspect_rows  = platformer_inspect_entity,
+	})
 	return reset_world(state, host)
 }
 
@@ -627,12 +623,6 @@ update :: proc(state: ^Platformer_State, host: ^framework.Host, tick: framework.
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Quit)) {
 		framework.request_quit(host)
 		return true
-	}
-	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
-		state.show_diagnostics = !state.show_diagnostics
-	}
-	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Inspector)) {
-		_ = framework.inspector_toggle(host)
 	}
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Render_Mode)) {
 		next := framework.Render_Mode.Canvas if framework.host_render_mode(host) == .Direct else .Direct
@@ -694,8 +684,7 @@ update :: proc(state: ^Platformer_State, host: ^framework.Host, tick: framework.
 	if c_cfg.clamp_to_level {
 		desired = clamp_camera_to_level(desired, world.level_size)
 	}
-	t := 1.0 - math.exp(-max(c_cfg.follow_speed, f32(0.5)) * tick.dt)
-	world.camera.position += (desired - world.camera.position) * t
+	world.camera.position = framework.damp(world.camera.position, desired, max(c_cfg.follow_speed, f32(0.5)), tick.dt)
 
 	framework.host_set_world_diagnostics(host, framework.entity_count(&world.entities) + 1, world.collision_counters)
 	return true
@@ -753,7 +742,7 @@ draw :: proc(
 
 		// Interpolated player sprite.
 		p := world.player
-		interp := p.prev_position + (p.position - p.prev_position) * frame.alpha
+		interp := framework.vec2_lerp(p.prev_position, p.position, frame.alpha)
 		sprite_src := framework.Rect{32, 16, 16, 16}
 		if !p.grounded || int(p.run_anim_time) % 2 == 1 {
 			sprite_src = {48, 16, 16, 16}
@@ -807,36 +796,18 @@ draw :: proc(
 		}
 	}
 
-	if !framework.end_screen_pass(target) {
-		return false
-	}
-
-	if !framework.draw_reload_error_banner(target, host) {
-		return false
-	}
-
-	if state.show_diagnostics {
-		if !framework.draw_diagnostics_overlay(target, host) {
-			return false
-		}
-	}
-
-	hooks := framework.Inspector_Entity_Hooks{
-		user_data     = world,
-		list_entities = platformer_list_entities,
-		inspect_rows  = platformer_inspect_entity,
-	}
-	return framework.draw_inspector(target, host, hooks)
+	return framework.end_screen_pass(target)
 }
 
 PLAYER_INSPECT_ID :: framework.Entity_Id{index = 9999, generation = 1}
 
 // Supply Player + LDtk world entities to the in-game Entity inspector tab.
 platformer_list_entities :: proc(user_data: rawptr, out: ^[dynamic]framework.Inspector_Entity_Entry) {
-	world := (^World_State)(user_data)
-	if world == nil {
+	state := (^Platformer_State)(user_data)
+	if state == nil || state.world == nil {
 		return
 	}
+	world := state.world
 	append(out, framework.Inspector_Entity_Entry{
 		id       = PLAYER_INSPECT_ID,
 		name     = "Player",
@@ -863,10 +834,11 @@ platformer_list_entities :: proc(user_data: rawptr, out: ^[dynamic]framework.Ins
 
 // Supply detailed physics / entity rows for the selected entity in the inspector.
 platformer_inspect_entity :: proc(user_data: rawptr, id: framework.Entity_Id, out: ^[dynamic]framework.Inspector_Row) {
-	world := (^World_State)(user_data)
-	if world == nil {
+	state := (^Platformer_State)(user_data)
+	if state == nil || state.world == nil {
 		return
 	}
+	world := state.world
 	if id == PLAYER_INSPECT_ID {
 		p := world.player
 		append(out, framework.Inspector_Row{label = "velocity", value = fmt.tprintf("(%.1f, %.1f)", p.velocity[0], p.velocity[1])})

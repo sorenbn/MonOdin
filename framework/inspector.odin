@@ -60,6 +60,19 @@ Inspector_State :: struct {
 	status_until_ns:  u64,
 }
 
+// Register optional entity listing and row callbacks used by the Host-owned F4 inspector.
+// Call once in init (or pass zeroed hooks to detach). No-op when DEV_TOOLS_ENABLED is false.
+set_inspector_entity_hooks :: proc(host: ^Host, hooks: Inspector_Entity_Hooks) {
+	when DEV_TOOLS_ENABLED {
+		if host != nil {
+			host.inspector_hooks = hooks
+		}
+	} else {
+		_ = host
+		_ = hooks
+	}
+}
+
 // Open or close the in-game inspector panel. No-op when DEV_TOOLS_ENABLED is false.
 inspector_set_open :: proc(host: ^Host, open: bool) {
 	when DEV_TOOLS_ENABLED {

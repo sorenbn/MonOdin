@@ -6,13 +6,11 @@ LOGICAL_WIDTH :: 640
 LOGICAL_HEIGHT :: 360
 
 Action :: enum {
-	Toggle_Diagnostics,
 	Quit,
 }
 
 Game_State :: struct {
-	camera:           framework.Camera,
-	show_diagnostics: bool,
+	camera: framework.Camera,
 }
 
 // Initialize application state and resources owned across world resets.
@@ -24,13 +22,10 @@ init :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 
 // Advance fixed-step simulation by tick.dt seconds.
 update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) -> bool {
+	_ = state
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Quit)) {
 		framework.request_quit(host)
 		return true
-	}
-
-	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
-		state.show_diagnostics = !state.show_diagnostics
 	}
 
 	return true
@@ -71,19 +66,7 @@ draw :: proc(
 		return false
 	}
 
-	if !framework.end_screen_pass(target) {
-		return false
-	}
-
-	if !framework.draw_reload_error_banner(target, host) {
-		return false
-	}
-
-	if state.show_diagnostics {
-		return framework.draw_diagnostics_overlay(target, host)
-	}
-
-	return true
+	return framework.end_screen_pass(target)
 }
 
 // Release application-owned resources before Host shuts down.

@@ -7,7 +7,6 @@ import "core:os"
 // Delete the `examples/` directory whenever you are ready to build your own game here.
 main :: proc() {
 	bindings := [?]framework.Action_Binding {
-		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 

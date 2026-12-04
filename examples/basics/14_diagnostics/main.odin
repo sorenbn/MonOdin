@@ -6,14 +6,13 @@ import "core:math"
 import "core:os"
 
 // Example 14: Diagnostics Overlay & Batching Profiler
-// Demonstrates draw_diagnostics_overlay (F3), host_set_world_diagnostics, and how
-// sorting sprite draws by texture collapses hundreds of submissions into minimal batches.
+// Demonstrates the built-in Host-owned F3 diagnostics overlay, host_set_world_diagnostics,
+// and how sorting sprite draws by texture collapses hundreds of submissions into minimal batches.
 
 VIEW_W :: 640
 VIEW_H :: 360
 
 Action :: enum {
-	Toggle_Diagnostics,
 	Toggle_Sort,
 	More_Sprites,
 	Fewer_Sprites,
@@ -21,13 +20,12 @@ Action :: enum {
 }
 
 State :: struct {
-	camera:           framework.Camera,
-	tex_a:            framework.Texture_Handle,
-	tex_b:            framework.Texture_Handle,
-	show_diagnostics: bool,
-	sort_by_texture:  bool,
-	sprite_count:     int,
-	time:             f32,
+	camera:          framework.Camera,
+	tex_a:           framework.Texture_Handle,
+	tex_b:           framework.Texture_Handle,
+	sort_by_texture: bool,
+	sprite_count:    int,
+	time:            f32,
 }
 
 make_solid_tex :: proc(host: ^framework.Host, col: framework.Color) -> (framework.Texture_Handle, bool) {
@@ -40,7 +38,8 @@ make_solid_tex :: proc(host: ^framework.Host, col: framework.Color) -> (framewor
 
 init :: proc(state: ^State, host: ^framework.Host) -> bool {
 	state.camera = framework.camera_centered({VIEW_W, VIEW_H}, {VIEW_W * 0.5, VIEW_H * 0.5})
-	state.show_diagnostics = true
+	framework.set_diagnostics_anchor(host, {12, 12})
+	framework.set_diagnostics_visible(host, true)
 	state.sort_by_texture = true
 	state.sprite_count = 200
 
@@ -54,9 +53,6 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Quit)) {
 		framework.request_quit(host)
 		return true
-	}
-	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
-		state.show_diagnostics = !state.show_diagnostics
 	}
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Sort)) {
 		state.sort_by_texture = !state.sort_by_texture
@@ -116,14 +112,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	mode := "Sorted by Texture (2 batches!)" if state.sort_by_texture else "Interleaved (1 batch per sprite!)"
 	_ = framework.draw_text(target, font, {16, VIEW_H - 34}, fmt.tprintf("14 DIAGNOSTICS | Sprites: %d | Order: %s", state.sprite_count, mode), {color = {97, 175, 239, 255}})
 	_ = framework.draw_text(target, font, {16, VIEW_H - 18}, "Space: Toggle Batch Sorting | [/]: -/+ 100 Sprites | F3: Toggle Overlay | Esc: Quit", {color = {180, 192, 210, 255}})
-	if !framework.end_screen_pass(target) {
-		return false
-	}
-
-	if state.show_diagnostics {
-		return framework.draw_diagnostics_overlay(target, host, {12, 12})
-	}
-	return true
+	return framework.end_screen_pass(target)
 }
 
 shutdown :: proc(state: ^State, host: ^framework.Host) {
@@ -133,7 +122,6 @@ shutdown :: proc(state: ^State, host: ^framework.Host) {
 
 main :: proc() {
 	bindings := [?]framework.Action_Binding{
-		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
 		{framework.Action_Id(Action.Toggle_Sort), .Key_Space},
 		{framework.Action_Id(Action.Fewer_Sprites), .Key_Left_Bracket},
 		{framework.Action_Id(Action.More_Sprites), .Key_Right_Bracket},

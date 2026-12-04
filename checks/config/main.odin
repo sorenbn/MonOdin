@@ -56,8 +56,6 @@ Presentation_Config :: struct {
 Action :: enum {
 	Reload_Now,
 	Reset_World,
-	Toggle_Diagnostics,
-	Toggle_Inspector,
 	Quit,
 }
 
@@ -105,9 +103,8 @@ State :: struct {
 	expected_b_rev:   u32,
 	expected_br_rev:  u32,
 
-	world:            ^World,
-	show_diagnostics: bool,
-	verify_passed:    bool,
+	world:         ^World,
+	verify_passed: bool,
 }
 
 validate_ball :: proc(cfg: ^Ball_Config, err: ^strings.Builder) -> bool {
@@ -395,12 +392,6 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		}
 		if framework.action_pressed(tick.input, framework.Action_Id(Action.Reset_World)) {
 			return reset_world(state, host)
-		}
-		if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
-			state.show_diagnostics = !state.show_diagnostics
-		}
-		if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Inspector)) {
-			_ = framework.inspector_toggle(host)
 		}
 
 		// Bounce ball gently inside arena bounds in interactive mode.
@@ -770,21 +761,24 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		if !framework.end_screen_pass(target) {
 			return false
 		}
-
-		if state.show_diagnostics {
-			if !framework.draw_diagnostics_overlay(target, host, {10, 44}) {
-				return false
-			}
-		}
-
-		if !framework.draw_inspector(target, host) {
-			return false
-		}
 	}
 
 	if state.verify_mode {
 		ok := advance_verify_draw(state, host, target)
 		if ok && state.step == .Done {
+			// Verify Host-owned diagnostics overlay toggle works in both Debug and Release.
+			if !framework.toggle_diagnostics(host) || !framework.diagnostics_visible(host) {
+				fmt.eprintln("FAIL: toggle_diagnostics did not enable Host diagnostics overlay.")
+				state.verify_passed = false
+				return false
+			}
+			if !framework.host_draw_builtin_overlays(host, target) {
+				fmt.eprintln("FAIL: host_draw_builtin_overlays returned false.")
+				state.verify_passed = false
+				return false
+			}
+			framework.set_diagnostics_visible(host, false)
+
 			// Verify in-game inspector draw, mouse capture, entity picking, and reset path.
 			when framework.DEV_TOOLS_ENABLED {
 				framework.inspector_set_open(host, true)
@@ -868,8 +862,6 @@ main :: proc() {
 	bindings := [?]framework.Action_Binding {
 		{framework.Action_Id(Action.Reload_Now), .Key_F5},
 		{framework.Action_Id(Action.Reset_World), .Key_R},
-		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
-		{framework.Action_Id(Action.Toggle_Inspector), .Key_F4},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 

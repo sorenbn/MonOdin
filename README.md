@@ -17,7 +17,7 @@ MonOdin/
 ├── scripts/            # build.ps1, run.ps1, test.ps1, shader-build.ps1, package.ps1, generate-docs.ps1
 ├── checks/             # Automated standalone framework regression checks (invoked by scripts/test.ps1 -All)
 └── examples/           # Delete this folder anytime!
-    ├── basics/         # 16 short, single-topic examples (01_window_and_input .. 16_music_streaming)
+    ├── basics/         # 18 short, single-topic examples (01_window_and_input .. 18_tweening)
     └── games/          # Complete playable game samples
         ├── brick_breaker/  # Arcade brick breaker (swept circles, fog shader, audio, configs, inspector)
         └── platformer/     # Side-scroller (LDtk map, merged AABBs, swept controller, one-way platforms, inspector)
@@ -98,6 +98,8 @@ Platformer showcase controls (`-Target Platformer`):
 .\scripts\run.ps1 -Target 14_diagnostics
 .\scripts\run.ps1 -Target 15_truetype_fonts
 .\scripts\run.ps1 -Target 16_music_streaming
+.\scripts\run.ps1 -Target 17_math_helpers
+.\scripts\run.ps1 -Target 18_tweening
 
 # Run M0 renderer pixel check, or -All for every standalone acceptance check (M0, M2–M8)
 .\scripts\test.ps1

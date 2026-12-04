@@ -420,7 +420,8 @@ platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Eve
 	platform.modal_redraw_occurred = false
 	defer platform.in_poll = false
 
-	// Reset per-frame mouse edges and wheel delta before draining SDL events.
+	// Reset per-frame raw control edges, mouse edges, and wheel delta before draining SDL events.
+	input.control_pressed = {}
 	input.native_mouse.left_pressed = false
 	input.native_mouse.left_released = false
 	input.native_mouse.right_pressed = false

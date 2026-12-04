@@ -621,6 +621,68 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 	return true
 }
 
+// Show or hide the built-in Host-owned F3 diagnostics overlay.
+set_diagnostics_visible :: proc(host: ^Host, visible: bool) {
+	if host != nil {
+		host.diagnostics_visible = visible
+	}
+}
+
+// Return whether the built-in Host-owned F3 diagnostics overlay is currently visible.
+diagnostics_visible :: proc(host: ^Host) -> bool {
+	return host != nil && host.diagnostics_visible
+}
+
+// Toggle the built-in Host-owned F3 diagnostics overlay and return the new visible state.
+toggle_diagnostics :: proc(host: ^Host) -> bool {
+	if host == nil {
+		return false
+	}
+	host.diagnostics_visible = !host.diagnostics_visible
+	return host.diagnostics_visible
+}
+
+// Set the top-left native-pixel anchor used by the built-in Host-owned F3 diagnostics overlay.
+set_diagnostics_anchor :: proc(host: ^Host, anchor: [2]f32) {
+	if host != nil {
+		host.diagnostics_anchor = anchor
+	}
+}
+
+// Draw all enabled Host-owned debug overlays (reload error banner, F3 diagnostics panel,
+// and F4 config/entity inspector) on top of the game's frame without altering Draw_Stats.
+host_draw_builtin_overlays :: proc(host: ^Host, draw: ^Draw) -> bool {
+	if host == nil || draw == nil || draw.pass_depth != 0 {
+		return true
+	}
+
+	when LIVE_RELOAD_ENABLED {
+		if !draw_reload_error_banner(draw, host) {
+			return false
+		}
+	}
+
+	if host.diagnostics_visible {
+		anchor := host.diagnostics_anchor
+		if anchor[0] == 0 && anchor[1] == 0 {
+			anchor = {10, 10}
+		}
+		if !draw_diagnostics_overlay(draw, host, anchor) {
+			return false
+		}
+	}
+
+	when DEV_TOOLS_ENABLED {
+		if host.inspector.open {
+			if !draw_inspector(draw, host, host.inspector_hooks) {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
 // Render a compact bottom-of-screen reload-error banner whenever any shader, asset, or
 // config reload has failed so errors are visible without opening F3 or a debugger.
 // Does nothing when there are no active reload errors and does not alter game draw stats.

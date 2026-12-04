@@ -54,7 +54,6 @@ Good_Packed_Struct :: struct {
 
 Action :: enum {
 	Reload_Now,
-	Toggle_Diagnostics,
 	Quit,
 }
 
@@ -89,9 +88,8 @@ State :: struct {
 	fog_left_mat:       framework.Material_Handle,
 	fog_right_mat:      framework.Material_Handle,
 
-	elapsed:          f32,
-	show_diagnostics: bool,
-	verify_passed:    bool,
+	elapsed:       f32,
+	verify_passed: bool,
 }
 
 // Create a 64x64 4-quadrant test sprite atlas (red, green, blue, white).
@@ -471,9 +469,6 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		}
 		if framework.action_pressed(tick.input, framework.Action_Id(Action.Reload_Now)) {
 			_ = framework.reload_shader_now(host, state.fog_shader)
-		}
-		if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
-			state.show_diagnostics = !state.show_diagnostics
 		}
 		state.elapsed += tick.dt
 		return update_fog_uniforms(state, host)
@@ -889,12 +884,6 @@ draw :: proc(
 		if !framework.end_screen_pass(target) {
 			return false
 		}
-
-		if state.show_diagnostics {
-			if !framework.draw_diagnostics_overlay(target, host, {10, 44}) {
-				return false
-			}
-		}
 	}
 
 	if state.verify_mode {
@@ -951,7 +940,6 @@ main :: proc() {
 
 	bindings := [?]framework.Action_Binding {
 		{framework.Action_Id(Action.Reload_Now), .Key_R},
-		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 

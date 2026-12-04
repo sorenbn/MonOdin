@@ -129,6 +129,7 @@ action_released :: proc(input: Input, action: Action_Id) -> bool {
 
 Input_State :: struct {
 	controls:         [Control]f32,
+	control_pressed:  bit_set[Control; [3]u64],
 	bindings:         []Action_Binding,
 	values:           []f32,
 	pending:          [dynamic]Action_Event,
@@ -173,10 +174,14 @@ input_destroy :: proc(state: ^Input_State, allocator: mem.Allocator) {
 // Record control strength and queue action edges. Alternate bindings for the
 // same action combine by taking the strongest active control.
 input_set_control :: proc(state: ^Input_State, control: Control, strength: f32) {
-	if state.controls[control] == strength {
+	prev := state.controls[control]
+	if prev == strength {
 		return
 	}
 
+	if prev <= 0 && strength > 0 {
+		state.control_pressed += {control}
+	}
 	state.controls[control] = strength
 
 	for binding in state.bindings {
@@ -235,6 +240,7 @@ input_discard_events :: proc(state: ^Input_State) {
 // Forget held controls, queued edges, and pointer focus when the window loses focus.
 input_clear :: proc(state: ^Input_State) {
 	state.controls = {}
+	state.control_pressed = {}
 	for &value in state.values {
 		value = 0
 	}

@@ -14,7 +14,6 @@ VIEW_W :: 640
 VIEW_H :: 360
 
 Action :: enum {
-	Toggle_Inspector,
 	Reload_Configs,
 	Quit,
 }
@@ -72,6 +71,7 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 		return false
 	}
 	state.cfg = h
+	framework.set_inspector_entity_hooks(host, {user_data = state, list_entities = list_orbiters, inspect_rows = inspect_orbiter})
 	framework.inspector_set_open(host, true)
 	return true
 }
@@ -80,9 +80,6 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Quit)) {
 		framework.request_quit(host)
 		return true
-	}
-	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Inspector)) {
-		_ = framework.inspector_toggle(host)
 	}
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reload_Configs)) {
 		framework.reload_configs_now(host)
@@ -100,7 +97,7 @@ list_orbiters :: proc(ud: rawptr, out: ^[dynamic]framework.Inspector_Entity_Entr
 	center := [2]f32{220, 195}
 	for i in 0 ..< c.orbiter_count {
 		a := st.angle + f32(i) * (math.TAU / f32(max(c.orbiter_count, 1)))
-		p := center + [2]f32{math.cos(a), math.sin(a)} * c.orbit_radius
+		p := center + framework.vec2_from_angle(a) * c.orbit_radius
 		append(out, framework.Inspector_Entity_Entry{
 			id       = {index = u32(i + 1), generation = 1},
 			name     = fmt.tprintf("Orbiter_%d", i + 1),
@@ -132,20 +129,19 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 
 	if c.show_trails {
-		r := c.orbit_radius
-		_ = framework.draw_rect_outline(target, {center[0] - r, center[1] - r, r * 2, r * 2}, {48, 56, 74, 255})
+		_ = framework.draw_rect_outline(target, framework.rect_from_center(center, {c.orbit_radius * 2, c.orbit_radius * 2}), {48, 56, 74, 255})
 	}
-	_ = framework.draw_solid_rect(target, {center[0] - 4, center[1] - 4, 8, 8}, {229, 192, 123, 255})
+	_ = framework.draw_solid_rect(target, framework.rect_from_center(center, {8, 8}), {229, 192, 123, 255})
 
 	for i in 0 ..< c.orbiter_count {
 		a := state.angle + f32(i) * (math.TAU / f32(max(c.orbiter_count, 1)))
-		p := center + [2]f32{math.cos(a), math.sin(a)} * c.orbit_radius
+		p := center + framework.vec2_from_angle(a) * c.orbit_radius
 		if c.show_trails {
 			_ = framework.draw_line(target, center, p, {72, 82, 102, 160})
 		}
-		half := c.box_size * 0.5
-		_ = framework.draw_solid_rect(target, {p[0] - half, p[1] - half, c.box_size, c.box_size}, c.tint)
-		_ = framework.draw_rect_outline(target, {p[0] - half, p[1] - half, c.box_size, c.box_size}, framework.WHITE)
+		box := framework.rect_from_center(p, {c.box_size, c.box_size})
+		_ = framework.draw_solid_rect(target, box, c.tint)
+		_ = framework.draw_rect_outline(target, box, framework.WHITE)
 	}
 
 	if !framework.end_world_pass(target) {
@@ -158,12 +154,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = framework.draw_text(target, font, {16, 12}, "08 CONFIGS & INSPECTOR", {scale = 1.5, color = {97, 175, 239, 255}})
 	_ = framework.draw_text(target, font, {16, 30}, "Drag sliders & click Save in the F4 panel | F4: Toggle Inspector | F5: Reload | Esc: Quit", {color = {180, 192, 210, 255}})
 	_ = framework.draw_text(target, font, {16, VIEW_H - 18}, fmt.tprintf("Config '%s' rev %d | Note: Inspector compiles out in pure Release (use -DevTools)", c.label, rev), {color = {152, 195, 121, 255}})
-	if !framework.end_screen_pass(target) {
-		return false
-	}
-
-	_ = framework.draw_reload_error_banner(target, host)
-	return framework.draw_inspector(target, host, {user_data = state, list_entities = list_orbiters, inspect_rows = inspect_orbiter})
+	return framework.end_screen_pass(target)
 }
 
 shutdown :: proc(state: ^State, host: ^framework.Host) {
@@ -173,7 +164,6 @@ shutdown :: proc(state: ^State, host: ^framework.Host) {
 
 main :: proc() {
 	bindings := [?]framework.Action_Binding{
-		{framework.Action_Id(Action.Toggle_Inspector), .Key_F4},
 		{framework.Action_Id(Action.Reload_Configs), .Key_F5},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
