@@ -115,6 +115,7 @@ Material_Store :: struct {
 	shader_free:     [dynamic]u32,
 	materials:       [dynamic]Material_Slot,
 	material_free:   [dynamic]u32,
+	retired_shaders: [dynamic]^sdl.GPUShader, // Keeps reloaded shader pointers unique until shutdown to avoid SDL3 GPU renderer PSO-cache pointer aliasing.
 	worker:          Shader_Worker,
 	dxc_override:    string,
 	debounce_ns:     u64,
@@ -149,6 +150,7 @@ material_store_init :: proc(
 	store.shader_free.allocator = allocator
 	store.materials.allocator = allocator
 	store.material_free.allocator = allocator
+	store.retired_shaders.allocator = allocator
 	store.debounce_ns = u64(debounce_ms) * 1_000_000 if debounce_ms > 0 else DEFAULT_SHADER_DEBOUNCE_NS
 	store.poll_interval = min(DEFAULT_SHADER_POLL_NS, store.debounce_ns)
 	when LIVE_RELOAD_ENABLED {
@@ -197,6 +199,13 @@ material_store_destroy :: proc(store: ^Material_Store) {
 	for &sh in store.shaders {
 		shader_slot_release_resources(&sh, store.device, store.allocator)
 	}
+
+	for retired in store.retired_shaders {
+		if retired != nil {
+			sdl.ReleaseGPUShader(store.device, retired)
+		}
+	}
+	delete(store.retired_shaders)
 
 	for f in Filter_Mode {
 		for a in Address_Mode {
@@ -1102,8 +1111,16 @@ install_shader_candidate :: proc(
 		}
 	}
 
+	// Retire old_shader until shutdown instead of immediately releasing it: SDL3 3.4.18's
+	// GPU 2D renderer caches D3D12 PSOs keyed by raw SDL_GPUShader* address, so freeing a
+	// reloaded shader mid-session lets a subsequent CreateGPUShader reuse that address and
+	// accidentally bind an older revision's cached pipeline state.
 	if old_shader != nil {
-		sdl.ReleaseGPUShader(store.device, old_shader)
+		when LIVE_RELOAD_ENABLED {
+			append(&store.retired_shaders, old_shader)
+		} else {
+			sdl.ReleaseGPUShader(store.device, old_shader)
+		}
 	}
 
 	fmt.printf("Reloaded shader '%s' (revision %d).\n", slot.name, slot.revision)

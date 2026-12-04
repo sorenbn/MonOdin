@@ -123,7 +123,7 @@ $shaders = @(
         ExpectedFields   = @{ 0 = 'float4' }
     }
     @{
-        Source           = 'examples/rendering/material.hlsl'
+        Source           = 'checks/rendering/material.hlsl'
         Name             = 'material'
         Optional         = $true
         MaxExtraTextures = 0
@@ -131,7 +131,7 @@ $shaders = @(
         ExpectedFields   = @{ 0 = 'float4'; 16 = 'float4' }
     }
     @{
-        Source           = 'examples/brick_breaker/assets/shaders/fog.hlsl'
+        Source           = 'examples/games/brick_breaker/assets/shaders/fog.hlsl'
         Name             = 'fog'
         Optional         = $true
         MaxExtraTextures = 1

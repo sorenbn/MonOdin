@@ -48,6 +48,21 @@ if ($All) {
         Pop-Location
     }
 
+    # Type/vet-check every focused learning example under examples/basics/ if present.
+    $basicsDir = Join-Path $ProjectRoot 'examples/basics'
+    if (-not $NoBuild -and (Test-Path -LiteralPath $basicsDir -PathType Container)) {
+        $tools = Get-OdinToolchain
+        $basics = @(Get-ChildItem -LiteralPath $basicsDir -Directory | Sort-Object Name)
+        foreach ($b in $basics) {
+            $checkArgs = @('check', $b.FullName, '-vet', '-strict-style')
+            if ($Configuration -eq 'Debug') {
+                $checkArgs += '-debug'
+            }
+            Invoke-Checked $tools.Odin $checkArgs
+        }
+        Write-Host "Checked $($basics.Count) basic examples ($Configuration)."
+    }
+
     Write-Host "All $Configuration standalone acceptance checks PASSED."
     return
 }

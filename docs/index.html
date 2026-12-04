@@ -15,7 +15,7 @@
     </div>
 
     <div class="search-wrap">
-      <input id="global-search" class="search-input" type="search" placeholder="Search 540+ framework procedures, structs, enums..." autocomplete="off" />
+      <input id="global-search" class="search-input" type="search" placeholder="Search 640+ framework procedures, structs, enums..." autocomplete="off" />
       <span class="search-hint">/</span>
     </div>
 
@@ -29,7 +29,9 @@
       <div class="nav-group">
         <div class="nav-group-title">Getting Started</div>
         <button class="nav-item" data-nav="overview">Overview &amp; Quickstart</button>
-        <button class="nav-item" data-nav="walkthrough">Hands-On Walkthrough</button>
+        <button class="nav-item" data-nav="getting-started">First Game Tutorial</button>
+        <button class="nav-item" data-nav="examples">Examples &amp; Game Samples</button>
+        <button class="nav-item" data-nav="walkthrough">System Recipes</button>
       </div>
 
       <div class="nav-group">
@@ -57,7 +59,7 @@
         </p>
 
         <div class="callout tip">
-          <strong>Clone &amp; Start Immediately:</strong> The root <code>game/</code> folder is a clean, bare-minimum starter template (~95 lines). Every sample and the full Brick Breaker showcase live inside <code>examples/</code> — delete <code>examples/</code> whenever you are ready to build your own game!
+          <strong>Clone &amp; Start Immediately:</strong> The root <code>game/</code> folder is a clean, bare-minimum starter template (~95 lines). All 14 focused learning examples (<code>examples/basics/</code>) and full game samples (<code>examples/games/</code>) live inside <code>examples/</code> — delete <code>examples/</code> whenever you are ready to build your own game! New to MonOdin? Start with the <a href="#getting-started">First Game Tutorial</a>.
         </div>
 
         <div class="card-grid">
@@ -86,7 +88,10 @@
 ├── assets/shaders/     # Shared HLSL fragment shader contract (sprite_common.hlsl)
 ├── docs/               # This local HTML manual &amp; auto-generated API reference
 ├── scripts/            # build.ps1, run.ps1, test.ps1, package.ps1, generate-docs.ps1
-└── examples/           # Delete this folder anytime! Contains BrickBreaker + M0–M7 samples</code></pre>
+├── checks/             # Automated framework regression checks (run via test.ps1 -All)
+└── examples/           # Delete this folder anytime!
+    ├── basics/         # 14 focused single-feature examples (01_window_and_input .. 14_diagnostics)
+    └── games/          # Playable game samples (brick_breaker, platformer)</code></pre>
 
         <h2>Architecture Overview</h2>
         <div class="diagram-wrap">
@@ -138,33 +143,250 @@
 <pre><code class="lang-ps1"># 1. Run the bare-minimum starter template (game/)
 .\scripts\run.ps1
 
-# 2. Play the full Brick Breaker showcase game
+# 2. List all 14 basic examples, 2 game samples, and 7 acceptance checks
+.\scripts\run.ps1 -List
+
+# 3. Try focused single-feature examples (examples/basics/)
+.\scripts\run.ps1 -Target 01_window_and_input
+.\scripts\run.ps1 -Target 03_camera_and_scaling
+.\scripts\run.ps1 -Target 08_configs_and_inspector
+.\scripts\run.ps1 -Target 10_collision
+.\scripts\run.ps1 -Target 13_ldtk_tilemap
+
+# 4. Play the full game samples (examples/games/)
 .\scripts\run.ps1 -Target BrickBreaker
+.\scripts\run.ps1 -Target Platformer
 
-# 3. Run any focused framework example
-.\scripts\run.ps1 -Target Collision
-.\scripts\run.ps1 -Target Materials
-.\scripts\run.ps1 -Target AudioText
-
-# 4. Run all automated acceptance checks (Debug or Release)
+# 5. Run all automated regression checks (Debug or pure Release)
 .\scripts\test.ps1 -All
 .\scripts\test.ps1 -All -Configuration Release
 
-# 5. Package Brick Breaker (or your own Game) for distribution
-.\scripts\package.ps1 -Target BrickBreaker
+# 6. Package your Game (or a game sample) as a standalone Windows GUI app
 .\scripts\package.ps1 -Target Game
+.\scripts\package.ps1 -Target BrickBreaker
+.\scripts\package.ps1 -Target Platformer
 
-# 6. Regenerate this site's API reference after editing framework/*.odin
+# 7. Regenerate this site's API reference after editing framework/*.odin
 .\scripts\generate-docs.ps1</code></pre>
 
         <p class="source-loc" id="api-meta"></p>
       </section>
 
+      <!-- ==================== GETTING STARTED TUTORIAL ==================== -->
+      <section id="view-getting-started" class="section-view">
+        <h1>First Game Tutorial: From Empty Template to Interactive App</h1>
+        <p class="lead">
+          Start from the clean <code>game/</code> starter template and build up step by step: opening a window, drawing shapes, reading keyboard/mouse/gamepad input, adding a camera, loading a sprite, and tuning values live with the <code>F4</code> inspector.
+        </p>
+
+        <h2>Step 1 — Understand the Empty Starter (<code>game/</code>)</h2>
+        <p>Run <code>.\scripts\run.ps1</code> right after cloning. It builds and launches <code>game/</code>, which consists of just two small files:</p>
+        <ul>
+          <li><code>game/main.odin</code> — configures the window, logical resolution (<code>640×360</code>), fixed tick rate (<code>60 Hz</code>), and input bindings, then calls <code>framework.run(game, config)</code>.</li>
+          <li><code>game/game.odin</code> — defines your <code>Game_State</code> struct and four callbacks: <code>init</code>, <code>update</code>, <code>draw</code>, and <code>shutdown</code>.</li>
+        </ul>
+        <p>Notice that MonOdin never uses hidden globals: every callback receives a borrowed <code>host: ^framework.Host</code> for engine services, <code>update</code> receives a fixed <code>tick: framework.Tick</code> (with <code>tick.dt</code> and <code>tick.input</code>), and <code>draw</code> receives <code>target: ^framework.Draw</code>.</p>
+
+        <h2>Step 2 — Put Your First Shapes on Screen</h2>
+        <p>Open <code>game/game.odin</code>. All world drawing lives between <code>begin_world_pass</code> and <code>end_world_pass</code>. Let's add a player position to <code>Game_State</code>, set up a centered camera in <code>init</code>, and draw a grid + player box:</p>
+<pre><code class="lang-odin">Game_State :: struct {
+    camera:           framework.Camera,
+    player_pos:       [2]f32,
+    show_diagnostics: bool,
+}
+
+init :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
+    _ = host
+    // Anchor the camera at the center of our 640x360 logical viewport.
+    state.camera = framework.camera_centered({LOGICAL_WIDTH, LOGICAL_HEIGHT}, {LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5})
+    state.player_pos = {LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5}
+    return true
+}
+
+// Inside draw(), between begin_world_pass(...) and end_world_pass(...):
+if !framework.begin_world_pass(target, state.camera, {17, 24, 39, 255}) {
+    return false
+}
+
+// Background reference grid
+for x := f32(64); x &lt; LOGICAL_WIDTH; x += 64 {
+    _ = framework.draw_line(target, {x, 0}, {x, LOGICAL_HEIGHT}, {34, 42, 58, 255})
+}
+
+// Player rectangle centered on state.player_pos
+p := state.player_pos
+box := framework.Rect{p[0] - 14, p[1] - 14, 28, 28}
+_ = framework.draw_solid_rect(target, box, {97, 175, 239, 255})
+_ = framework.draw_rect_outline(target, box, framework.WHITE)
+
+if !framework.end_world_pass(target) {
+    return false
+}</code></pre>
+        <p>Run <code>.\scripts\run.ps1</code> — you now have a crisp blue square centered in your world pass!</p>
+
+        <h2>Step 3 — Move &amp; Interact with Keyboard, Mouse &amp; Gamepad</h2>
+        <p>MonOdin uses named <code>Action</code> enums mapped to controls in <code>game/main.odin</code>. Bind multiple controls to the same action so keyboard, mouse, and gamepad work automatically through one code path:</p>
+<pre><code class="lang-odin">// 1. Add actions to Action in game/game.odin:
+Action :: enum {
+    Left,
+    Right,
+    Up,
+    Down,
+    Dash,
+    Toggle_Diagnostics,
+    Quit,
+}
+
+// 2. Bind keys, mouse buttons, and gamepad axes in game/main.odin:
+bindings := [?]framework.Action_Binding {
+    {framework.Action_Id(Action.Left),  .Key_A},
+    {framework.Action_Id(Action.Left),  .Key_Left},
+    {framework.Action_Id(Action.Left),  .Stick_Left},
+    {framework.Action_Id(Action.Right), .Key_D},
+    {framework.Action_Id(Action.Right), .Key_Right},
+    {framework.Action_Id(Action.Right), .Stick_Right},
+    {framework.Action_Id(Action.Up),    .Key_W},
+    {framework.Action_Id(Action.Up),    .Key_Up},
+    {framework.Action_Id(Action.Up),    .Stick_Up},
+    {framework.Action_Id(Action.Down),  .Key_S},
+    {framework.Action_Id(Action.Down),  .Key_Down},
+    {framework.Action_Id(Action.Down),  .Stick_Down},
+    {framework.Action_Id(Action.Dash),  .Key_Space},
+    {framework.Action_Id(Action.Dash),  .Mouse_Left},
+    {framework.Action_Id(Action.Dash),  .Pad_South},
+    {framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
+    {framework.Action_Id(Action.Quit),               .Key_Escape},
+}</code></pre>
+        <p>Now read continuous movement with <code>action_value</code> and one-frame button presses with <code>action_pressed</code> inside <code>update</code> (always multiply velocities by <code>tick.dt</code>):</p>
+<pre><code class="lang-odin">update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) -> bool {
+    if framework.action_pressed(tick.input, framework.Action_Id(Action.Quit)) {
+        framework.request_quit(host)
+        return true
+    }
+
+    // Continuous 2D movement vector from keyboard or analog stick
+    move := [2]f32{
+        framework.action_value(tick.input, framework.Action_Id(Action.Right)) -
+            framework.action_value(tick.input, framework.Action_Id(Action.Left)),
+        framework.action_value(tick.input, framework.Action_Id(Action.Down)) -
+            framework.action_value(tick.input, framework.Action_Id(Action.Up)),
+    }
+    speed := f32(180)
+    state.player_pos += move * speed * tick.dt
+
+    // Click anywhere in the window to teleport toward the world-space pointer!
+    if framework.action_pressed(tick.input, framework.Action_Id(Action.Dash)) {
+        if world_pt, inside := framework.pointer_world_position(tick.input, state.camera); inside {
+            state.player_pos = world_pt
+        }
+    }
+
+    // Smooth camera follow (frame-rate independent damping)
+    state.camera.position += (state.player_pos - state.camera.position) * min(8 * tick.dt, 1)
+    return true
+}</code></pre>
+
+        <h2>Step 4 — Draw Crisp HUD Text in a Screen Pass</h2>
+        <p>World elements move with the camera, while HUD text stays pinned to the screen inside <code>begin_screen_pass(target, .Logical_Viewport)</code>. You can use the built-in 8×8 bitmap font immediately without loading any external font file:</p>
+<pre><code class="lang-odin">if !framework.begin_screen_pass(target, .Logical_Viewport) {
+    return false
+}
+
+font := framework.host_default_font(host)
+hud := fmt.tprintf("POS: (%.0f, %.0f)  |  WASD: Move  |  Click: Teleport", state.player_pos[0], state.player_pos[1])
+_ = framework.draw_text(target, font, {16, 12}, hud, {
+    scale        = 1.25,
+    color        = {152, 195, 121, 255},
+    shadow_color = {8, 12, 20, 220},
+})
+
+if !framework.end_screen_pass(target) {
+    return false
+}</code></pre>
+
+        <h2>Step 5 — Replace the Box with a Sprite Texture</h2>
+        <p>Load a PNG with <code>load_texture_png</code> (or build a procedural texture with <code>create_texture_rgba</code>) in <code>init</code>, draw it with <code>draw_sprite</code>, and destroy it in <code>shutdown</code>:</p>
+<pre><code class="lang-odin">// In init():
+tex, ok := framework.load_texture_png(host, "assets/player.png", {
+    filter = .Nearest,
+    scope  = .Application,
+    watch  = true, // Hot-reloads in Debug; compiled out in pure Release!
+})
+if !ok { return false }
+state.player_tex = tex
+
+// In draw() inside begin_world_pass:
+_ = framework.draw_sprite(target, {
+    region    = framework.sprite_region(state.player_tex, pivot = {8, 8}),
+    transform = {position = state.player_pos, scale = {2, 2}},
+    tint      = framework.WHITE,
+})
+
+// In shutdown():
+_ = framework.destroy_texture(host, state.player_tex)</code></pre>
+
+        <h2>Step 6 — Tune Values Live with Configs &amp; the <code>F4</code> Inspector</h2>
+        <p>Whenever you catch yourself recompiling just to tweak a speed or jump height, put those fields in a typed struct + <code>.cfg</code> file and draw the built-in inspector at the end of <code>draw()</code>:</p>
+<pre><code class="lang-odin">// End of draw() (compiles to a zero-cost no-op in pure Release builds):
+return framework.draw_inspector(target, host)</code></pre>
+        <p>Press <code>F4</code> to open the panel, drag any <code>[Slider(min, max)]</code> live while playing, and click <strong>Save</strong> to write the tuned values atomically back to disk. See <code>examples/basics/08_configs_and_inspector/</code> for a full runnable example.</p>
+
+        <h2>Step 7 — Next Steps &amp; Shipping</h2>
+        <ul>
+          <li>Explore the <a href="#examples">Examples &amp; Game Samples</a> to learn one system at a time (camera, atlases, animation, offscreen targets, custom HLSL shaders, collision, audio, LDtk tilemaps).</li>
+          <li>When you are ready to start your own project, delete the <code>examples/</code> folder — <code>game/</code> and <code>framework/</code> keep building cleanly on their own.</li>
+          <li>Run <code>.\scripts\package.ps1 -Target Game</code> to produce a standalone, zero-console Windows x64 Release bundle in <code>dist/monodin-game-windows-x64/</code>.</li>
+        </ul>
+      </section>
+
+      <!-- ==================== EXAMPLES GALLERY ==================== -->
+      <section id="view-examples" class="section-view">
+        <h1>Examples &amp; Game Samples</h1>
+        <p class="lead">
+          Learn one framework feature at a time with 14 short, self-contained examples in <code>examples/basics/</code>, or study complete architecture patterns in <code>examples/games/</code>. Run <code>.\scripts\run.ps1 -List</code> anytime to see every runnable target.
+        </p>
+
+        <h2>Focused Basic Examples (<code>examples/basics/</code>)</h2>
+        <table>
+          <thead>
+            <tr><th>Target</th><th>Run Command</th><th>What It Demonstrates</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>01_window_and_input</code></td><td><code>.\scripts\run.ps1 -Target 01_window_and_input</code></td><td><code>Game</code> lifecycle, unified keyboard/mouse/gamepad <code>Action_Binding</code>s, analog <code>action_value</code>, pointer tracking</td></tr>
+            <tr><td><code>02_shapes_and_passes</code></td><td><code>.\scripts\run.ps1 -Target 02_shapes_and_passes</code></td><td><code>begin_world_pass</code>, <code>.Logical_Viewport</code> vs <code>.Native_Pixels</code> screen passes, rects/lines, <code>set_draw_clip_rect</code></td></tr>
+            <tr><td><code>03_camera_and_scaling</code></td><td><code>.\scripts\run.ps1 -Target 03_camera_and_scaling</code></td><td>Pan/zoom/rotate <code>camera_centered</code>, <code>pointer_world_position</code>, <code>snap_pixel</code>, <code>.Direct</code>/<code>.Canvas</code>, integer scale, fullscreen</td></tr>
+            <tr><td><code>04_sprites_and_atlases</code></td><td><code>.\scripts\run.ps1 -Target 04_sprites_and_atlases</code></td><td><code>.atlas</code> loading, procedural RGBA textures, pivots, scaling, rotation, <code>Flip</code>, tinting, <code>.Application</code> vs <code>.World</code> scope</td></tr>
+            <tr><td><code>05_animation</code></td><td><code>.\scripts\run.ps1 -Target 05_animation</code></td><td><code>Animation_Frame</code>, <code>Animation_Player</code>, looping vs one-shot playback, speed multiplier, restart &amp; completion events</td></tr>
+            <tr><td><code>06_render_targets</code></td><td><code>.\scripts\run.ps1 -Target 06_render_targets</code></td><td>Offscreen <code>create_render_target</code> + <code>begin_target_pass</code> rendering a live minimap composited into the HUD</td></tr>
+            <tr><td><code>07_shaders_and_materials</code></td><td><code>.\scripts\run.ps1 -Target 07_shaders_and_materials</code></td><td>Custom HLSL fragment shader (<code>wave.hlsl</code>), 16-byte uniform struct, <code>set_material_params</code>, <code>F5</code> live reload</td></tr>
+            <tr><td><code>08_configs_and_inspector</code></td><td><code>.\scripts\run.ps1 -Target 08_configs_and_inspector</code></td><td>Typed <code>.cfg</code> with <code>[Slider(min, max)]</code>, constraints, <code>F4</code> pure-Odin inspector sliders + atomic Save + Entity hooks</td></tr>
+            <tr><td><code>09_entities_and_memory</code></td><td><code>.\scripts\run.ps1 -Target 09_entities_and_memory</code></td><td>Generational <code>Entity_Pool</code>, stale <code>Entity_Id</code> protection, deferred <code>flush_entity_pool</code>, O(1) <code>reset_world_memory</code></td></tr>
+            <tr><td><code>10_collision</code></td><td><code>.\scripts\run.ps1 -Target 10_collision</code></td><td>Interactive mouse-aimed swept Circle, Raycast, and swept AABB against Circle/AABB/Segment + linear vs <code>Spatial_Grid_Provider</code></td></tr>
+            <tr><td><code>11_audio</code></td><td><code>.\scripts\run.ps1 -Target 11_audio</code></td><td>WAV loading, 32-voice pool visualizer, 8× pitch-stepped overlap bursts, <code>.SFX</code>/<code>.UI</code> volume groups, pause/resume/stop</td></tr>
+            <tr><td><code>12_bitmap_text</code></td><td><code>.\scripts\run.ps1 -Target 12_bitmap_text</code></td><td>Built-in font + custom <code>.font</code>/PNG, <code>.Left</code>/<code>.Center</code>/<code>.Right</code> alignment, <code>measure_text</code> bounds, drop shadows, world vs UI text</td></tr>
+            <tr><td><code>13_ldtk_tilemap</code></td><td><code>.\scripts\run.ps1 -Target 13_ldtk_tilemap</code></td><td><code>load_ldtk_map</code>, batched <code>draw_ldtk_level</code>, greedy rectangle-merged collision AABBs, reading entity spawn fields</td></tr>
+            <tr><td><code>14_diagnostics</code></td><td><code>.\scripts\run.ps1 -Target 14_diagnostics</code></td><td>Live <code>F3</code> profiler overlay, <code>host_set_world_diagnostics</code>, and sorted vs interleaved sprite batching comparison</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Complete Game Samples (<code>examples/games/</code>)</h2>
+        <div class="card-grid">
+          <div class="card">
+            <h3>Brick Breaker (<code>-Target BrickBreaker</code>)</h3>
+            <p>Full arcade game combining animated atlas sprites, swept circle vs AABB collisions, custom HLSL fog shader, pooled WAV SFX, live-tunable <code>.cfg</code> records, <code>F4</code> inspector, and standalone GUI packaging.</p>
+          </div>
+          <div class="card">
+            <h3>Platformer (<code>-Target Platformer</code>)</h3>
+            <p>Side-scrolling platformer built on an LDtk 1.5.3 map (198 solid tiles merged into 12 AABBs), <code>Spatial_Grid_Provider</code>, swept AABB controller (coyote time, jump buffer, variable jump, one-way drop-through, corner nudge), damped camera follow, and live <code>F4</code> physics tuning.</p>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== WALKTHROUGH ==================== -->
       <section id="view-walkthrough" class="section-view">
-        <h1>Hands-On Walkthrough</h1>
+        <h1>System Recipes</h1>
         <p class="lead">
-          Starting from the bare-minimum <code>game/</code> template, here is how to add each core game building block cleanly using the public <code>framework</code> API.
+          Focused code recipes for integrating each major <code>framework</code> subsystem cleanly. If you are just starting out, read the <a href="#getting-started">First Game Tutorial</a> first.
         </p>
 
         <h2>1. Add a Sprite &amp; Atlas Region</h2>
@@ -491,7 +713,7 @@ glyph 65: 9 11 5 8 0 0 5
         <h2>In-Game Config &amp; Entity Inspector + LDtk Tilemaps</h2>
         <ul>
           <li><strong>Pure-Odin Inspector (<code>F4</code>):</strong> Call <code>framework.draw_inspector(target, host, hooks)</code> at the end of <code>draw()</code> for live <code>[Slider(min, max)]</code> drags, toggles, enum/vector steppers, atomic <strong>Save</strong> (with external-edit conflict detection), and live entity browsing with zero external C++ dependencies. Check <code>framework.inspector_wants_mouse(host)</code> before acting on world mouse clicks.</li>
-          <li><strong>LDtk 1.5.x Importer:</strong> Call <code>framework.load_ldtk_map(host, "assets/levels/world.ldtk")</code> to load embedded or external (<code>.ldtkl</code>) levels, deduplicated tileset textures, batched <code>draw_ldtk_level</code> rendering, typed entity custom fields, and greedy rectangle-merged collision AABBs via <code>ldtk_build_merged_aabbs</code> / <code>ldtk_append_colliders</code>. See <code>examples/platformer/</code> for a complete playable showcase.</li>
+          <li><strong>LDtk 1.5.x Importer:</strong> Call <code>framework.load_ldtk_map(host, "assets/levels/world.ldtk")</code> to load embedded or external (<code>.ldtkl</code>) levels, deduplicated tileset textures, batched <code>draw_ldtk_level</code> rendering, typed entity custom fields, and greedy rectangle-merged collision AABBs via <code>ldtk_build_merged_aabbs</code> / <code>ldtk_append_colliders</code>. See <code>examples/games/platformer/</code> and <code>examples/basics/13_ldtk_tilemap/</code> for runnable examples.</li>
         </ul>
 
         <h2>Toolchain Resilience</h2>

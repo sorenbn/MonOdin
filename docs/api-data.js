@@ -1730,7 +1730,7 @@
                                             "file":  "material.odin"
                                         },
                                         {
-                                            "body":  "Material_Store :: struct {\n\tallocator:       mem.Allocator,\n\tdevice:          ^sdl.GPUDevice,\n\trenderer:        ^sdl.Renderer,\n\tsamplers:        [Filter_Mode][Address_Mode]^sdl.GPUSampler,\n\tshaders:         [dynamic]Shader_Slot,\n\tshader_free:     [dynamic]u32,\n\tmaterials:       [dynamic]Material_Slot,\n\tmaterial_free:   [dynamic]u32,\n\tworker:          Shader_Worker,\n\tdxc_override:    string,\n\tdebounce_ns:     u64,\n\tpoll_interval:   u64,\n\tlast_poll_ns:    u64,\n\tsync_compile_id: u64,\n}",
+                                            "body":  "Material_Store :: struct {\n\tallocator:       mem.Allocator,\n\tdevice:          ^sdl.GPUDevice,\n\trenderer:        ^sdl.Renderer,\n\tsamplers:        [Filter_Mode][Address_Mode]^sdl.GPUSampler,\n\tshaders:         [dynamic]Shader_Slot,\n\tshader_free:     [dynamic]u32,\n\tmaterials:       [dynamic]Material_Slot,\n\tmaterial_free:   [dynamic]u32,\n\tretired_shaders: [dynamic]^sdl.GPUShader, // Keeps reloaded shader pointers unique until shutdown to avoid SDL3 GPU renderer PSO-cache pointer aliasing.\n\tworker:          Shader_Worker,\n\tdxc_override:    string,\n\tdebounce_ns:     u64,\n\tpoll_interval:   u64,\n\tlast_poll_ns:    u64,\n\tsync_compile_id: u64,\n}",
                                             "name":  "Material_Store",
                                             "signature":  "Material_Store :: struct {",
                                             "doc":  "",
@@ -1743,7 +1743,7 @@
                                             "name":  "shader_handle_valid",
                                             "signature":  "shader_handle_valid :: proc(handle: Shader_Handle) -\u003e bool",
                                             "doc":  "Return whether handle carries a non-zero generation.",
-                                            "line":  127,
+                                            "line":  128,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1752,7 +1752,7 @@
                                             "name":  "material_handle_valid",
                                             "signature":  "material_handle_valid :: proc(handle: Material_Handle) -\u003e bool",
                                             "doc":  "Return whether handle carries a non-zero generation.",
-                                            "line":  132,
+                                            "line":  133,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1761,7 +1761,7 @@
                                             "name":  "material_store_init",
                                             "signature":  "material_store_init :: proc(\n\tstore: ^Material_Store,\n\tdevice: ^sdl.GPUDevice,\n\trenderer: ^sdl.Renderer,\n\tdebounce_ms: int,\n\tallocator: mem.Allocator,\n)",
                                             "doc":  "Initialize store using device, renderer, and allocator. Call material_store_destroy\non shutdown before destroying textures or closing the platform.",
-                                            "line":  138,
+                                            "line":  139,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1770,7 +1770,7 @@
                                             "name":  "material_store_destroy",
                                             "signature":  "material_store_destroy :: proc(store: ^Material_Store)",
                                             "doc":  "Stop and join async compiler jobs, then release all materials, shaders, and GPU\nsamplers owned by store. In debug builds, reports any unreleased user resources.",
-                                            "line":  161,
+                                            "line":  163,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1779,7 +1779,7 @@
                                             "name":  "shader_slot_release_resources",
                                             "signature":  "shader_slot_release_resources :: proc(\n\tslot: ^Shader_Slot,\n\tdevice: ^sdl.GPUDevice,\n\tallocator: mem.Allocator,\n)",
                                             "doc":  "Release all CPU and GPU resources owned by one Shader_Slot.",
-                                            "line":  219,
+                                            "line":  228,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1788,7 +1788,7 @@
                                             "name":  "shader_store_resolve",
                                             "signature":  "shader_store_resolve :: proc(store: ^Material_Store, handle: Shader_Handle) -\u003e ^Shader_Slot",
                                             "doc":  "Resolve handle to a live Shader_Slot, or nil if invalid or destroyed.",
-                                            "line":  242,
+                                            "line":  251,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1797,7 +1797,7 @@
                                             "name":  "material_store_resolve",
                                             "signature":  "material_store_resolve :: proc(store: ^Material_Store, handle: Material_Handle) -\u003e ^Material_Slot",
                                             "doc":  "Resolve handle to a live Material_Slot, or nil if invalid or destroyed.",
-                                            "line":  256,
+                                            "line":  265,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1806,7 +1806,7 @@
                                             "name":  "material_store_sampler",
                                             "signature":  "material_store_sampler :: proc(\n\tstore: ^Material_Store,\n\tfilter: Filter_Mode,\n\taddress: Address_Mode,\n) -\u003e ^sdl.GPUSampler",
                                             "doc":  "Return or lazily create a cached SDL GPU sampler for filter and address mode.",
-                                            "line":  270,
+                                            "line":  279,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1815,7 +1815,7 @@
                                             "name":  "texture_handle_gpu_texture",
                                             "signature":  "texture_handle_gpu_texture :: proc(\n\ttextures: ^Texture_Store,\n\thandle: Texture_Handle,\n) -\u003e (\n\tgpu_tex: ^sdl.GPUTexture,\n\trevision: u32,\n\tok: bool,\n)",
                                             "doc":  "Resolve the underlying SDL_GPUTexture pointer from a live Texture_Handle.",
-                                            "line":  301,
+                                            "line":  310,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1824,7 +1824,7 @@
                                             "name":  "material_build_sdl_state",
                                             "signature":  "material_build_sdl_state :: proc(\n\tstore: ^Material_Store,\n\ttextures: ^Texture_Store,\n\tgpu_shader: ^sdl.GPUShader,\n\tshader_slot: ^Shader_Slot,\n\textra_bindings: []Material_Texture_Binding,\n\tuniform_bytes: []u8,\n) -\u003e (\n\tstate: ^sdl.GPURenderState,\n\trevisions: [MAX_MATERIAL_EXTRA_TEXTURES]u32,\n\tok: bool,\n)",
                                             "doc":  "Build a candidate SDL_GPURenderState for mat bound to gpu_shader and upload mat\u0027s\ncached uniform buffer. Does not mutate mat on failure.",
-                                            "line":  325,
+                                            "line":  334,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1833,7 +1833,7 @@
                                             "name":  "shader_set_error",
                                             "signature":  "shader_set_error :: proc(store: ^Material_Store, slot: ^Shader_Slot, msg: string)",
                                             "doc":  "Replace slot.last_error cleanly on store.allocator.",
-                                            "line":  408,
+                                            "line":  417,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1842,7 +1842,7 @@
                                             "name":  "shader_update_dependencies",
                                             "signature":  "shader_update_dependencies :: proc(\n\tstore: ^Material_Store,\n\tslot: ^Shader_Slot,\n\tworker_deps: []Tracked_File,\n)",
                                             "doc":  "Replace slot.dependencies from a worker-owned dependency list.",
-                                            "line":  414,
+                                            "line":  423,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1851,7 +1851,7 @@
                                             "name":  "set_shader_compiler_path",
                                             "signature":  "set_shader_compiler_path :: proc(host: ^Host, dxc_path: string)",
                                             "doc":  "Set an optional explicit dxc.exe path override on host (pass \"\" to restore default\nMONODIN_DXC / Windows SDK discovery). Useful for diagnostics and testing.",
-                                            "line":  434,
+                                            "line":  443,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1860,7 +1860,7 @@
                                             "name":  "create_shader",
                                             "signature":  "create_shader :: proc(host: ^Host, desc: Shader_Desc) -\u003e (Shader_Handle, bool)",
                                             "doc":  "Create a fragment shader on host from precompiled DXIL and/or an HLSL source file.\nValidates desc.uniform_type against HLSL 16-byte cbuffer packing rules immediately\nand validates compiled HLSL reflection against SDL\u0027s binding contract.\nRelease the returned handle with destroy_shader.",
-                                            "line":  443,
+                                            "line":  452,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1869,7 +1869,7 @@
                                             "name":  "destroy_shader",
                                             "signature":  "destroy_shader :: proc(host: ^Host, handle: Shader_Handle) -\u003e bool",
                                             "doc":  "Destroy a compiled shader and invalidate its handle.\nFails if any live Material still references this shader or if draw is active.",
-                                            "line":  618,
+                                            "line":  627,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1878,7 +1878,7 @@
                                             "name":  "shader_info",
                                             "signature":  "shader_info :: proc(host: ^Host, handle: Shader_Handle) -\u003e (Shader_Info, bool)",
                                             "doc":  "Query live metadata for a shader handle. Second result is false if stale/invalid.",
-                                            "line":  647,
+                                            "line":  656,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1887,7 +1887,7 @@
                                             "name":  "shader_last_error",
                                             "signature":  "shader_last_error :: proc(host: ^Host, handle: Shader_Handle) -\u003e string",
                                             "doc":  "Return the most recent reload or compilation diagnostic recorded for handle,\nor an empty string when the shader is healthy. Borrowed from Host until next reload.",
-                                            "line":  666,
+                                            "line":  675,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1896,7 +1896,7 @@
                                             "name":  "host_shader_reload_errors",
                                             "signature":  "host_shader_reload_errors :: proc(host: ^Host) -\u003e int",
                                             "doc":  "Return the number of live shaders that currently have a recorded reload error.",
-                                            "line":  676,
+                                            "line":  685,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1905,7 +1905,7 @@
                                             "name":  "reload_shader_now",
                                             "signature":  "reload_shader_now :: proc(host: ^Host, handle: Shader_Handle) -\u003e bool",
                                             "doc":  "Queue an immediate asynchronous recompile of a source-backed shader without waiting\nfor the file watcher debounce window. Returns false if handle has no source_path\nor DXC/dxil.dll validation fails.",
-                                            "line":  689,
+                                            "line":  698,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1914,7 +1914,7 @@
                                             "name":  "dispatch_shader_compile",
                                             "signature":  "dispatch_shader_compile :: proc(\n\tstore: ^Material_Store,\n\thandle: Shader_Handle,\n\tslot: ^Shader_Slot,\n) -\u003e bool",
                                             "doc":  "Dispatch one async compile job for slot, updating latest_requested_seq so older\nin-flight compiles are automatically superseded.",
-                                            "line":  707,
+                                            "line":  716,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1923,7 +1923,7 @@
                                             "name":  "create_material",
                                             "signature":  "create_material :: proc(host: ^Host, desc: Material_Desc) -\u003e (Material_Handle, bool)",
                                             "doc":  "Create a cached Material instance on host referencing desc.shader and optional\nadditional textures (t1+ / s1+ in space2). Release with destroy_material.",
-                                            "line":  745,
+                                            "line":  754,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1932,7 +1932,7 @@
                                             "name":  "destroy_material",
                                             "signature":  "destroy_material :: proc(host: ^Host, handle: Material_Handle) -\u003e bool",
                                             "doc":  "Destroy a material instance and release its cached SDL_GPURenderState.\nMust be called outside an active draw callback.",
-                                            "line":  809,
+                                            "line":  818,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1941,7 +1941,7 @@
                                             "name":  "set_material_params",
                                             "signature":  "set_material_params :: proc(host: ^Host, handle: Material_Handle, params: ^$T) -\u003e bool",
                                             "doc":  "Update a material\u0027s uniform parameters from a typed Odin struct matching the\nshader\u0027s registered uniform_type. Skips GPU uniform re-upload when bytes are unchanged.",
-                                            "line":  837,
+                                            "line":  846,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1950,7 +1950,7 @@
                                             "name":  "set_material_textures",
                                             "signature":  "set_material_textures :: proc(\n\thost: ^Host,\n\thandle: Material_Handle,\n\textra_textures: []Material_Texture_Binding,\n) -\u003e bool",
                                             "doc":  "Replace a material\u0027s additional texture bindings (t1+ / s1+ in space2) and\natomically rebuild its cached GPU render state, preserving the old state on failure.\nMust be called outside an active draw callback.",
-                                            "line":  886,
+                                            "line":  895,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1959,7 +1959,7 @@
                                             "name":  "material_revision",
                                             "signature":  "material_revision :: proc(host: ^Host, handle: Material_Handle) -\u003e (u32, bool)",
                                             "doc":  "Return the current monotonic revision of a live Material_Handle.",
-                                            "line":  937,
+                                            "line":  946,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1968,7 +1968,7 @@
                                             "name":  "material_store_refresh_texture",
                                             "signature":  "material_store_refresh_texture :: proc(\n\tstore: ^Material_Store,\n\ttextures: ^Texture_Store,\n\tresized_handle: Texture_Handle,\n) -\u003e bool",
                                             "doc":  "Rebuild any live material whose additional textures reference resized_handle so\nits SDL_GPURenderState points to the updated SDL_GPUTexture.",
-                                            "line":  948,
+                                            "line":  957,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1977,7 +1977,7 @@
                                             "name":  "material_store_references_texture",
                                             "signature":  "material_store_references_texture :: proc(store: ^Material_Store, handle: Texture_Handle) -\u003e bool",
                                             "doc":  "Return whether any live material currently references texture_handle as a primary\nor additional texture.",
-                                            "line":  1001,
+                                            "line":  1010,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1986,7 +1986,7 @@
                                             "name":  "install_shader_candidate",
                                             "signature":  "install_shader_candidate :: proc(\n\tstore: ^Material_Store,\n\ttextures: ^Texture_Store,\n\thandle: Shader_Handle,\n\tslot: ^Shader_Slot,\n\tres: ^Shader_Compile_Result,\n)",
                                             "doc":  "Atomically install a validated compiled DXIL candidate into shader_slot and rebuild\nevery dependent live Material. On any failure, rolls back all candidates and keeps\nthe previous working shader and materials intact.",
-                                            "line":  1022,
+                                            "line":  1031,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1995,7 +1995,7 @@
                                             "name":  "material_store_poll_reloads",
                                             "signature":  "material_store_poll_reloads :: proc(\n\tstore: ^Material_Store,\n\ttextures: ^Texture_Store,\n\tnow_ns: u64,\n)",
                                             "doc":  "Top-of-frame main-thread service: poll watched shader files/includes with debounce,\ndispatch async hidden DXC jobs, and atomically install completed candidates before\nany SDL_Renderer draw commands are queued for the frame.",
-                                            "line":  1115,
+                                            "line":  1132,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -5955,7 +5955,7 @@
                         "desc":  "Zero-dependency LDtk 1.5.x (.ldtk / external .ldtkl) JSON loader with deduplicated tileset textures, batched layer drawing, typed entity custom fields, and greedy rectangle-merged collision AABBs."
                     }
                 ],
-    "generatedAt":  "2026-12-04 10:23 UTC",
+    "generatedAt":  "2026-12-04 11:04 UTC",
     "totalSymbols":  648
 };
 

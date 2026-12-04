@@ -1,6 +1,6 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
-    [ValidateSet('Game', 'BrickBreaker', 'Platformer', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game',
+    [string]$Target = 'Game',
     [switch]$Play,
     [switch]$WindowedSubsystem,
     [switch]$LiveReload,
@@ -20,47 +20,64 @@ if ($quickPlay) {
     $compiler = $tools.Odin
 }
 
+$source = $null
+$executable = $null
+
 switch ($Target) {
+    'Game' {
+        $source = 'game'
+        $executable = 'game.exe'
+    }
     'BrickBreaker' {
-        $source = 'examples/brick_breaker'
+        $source = 'examples/games/brick_breaker'
         $executable = 'brick_breaker.exe'
     }
     'Platformer' {
-        $source = 'examples/platformer'
+        $source = 'examples/games/platformer'
         $executable = 'platformer.exe'
     }
     'Renderer' {
         & "$PSScriptRoot/shader-build.ps1" -Configuration $Configuration
-        $source = 'examples/rendering'
+        $source = 'checks/rendering'
         $executable = 'rendering.exe'
     }
     'Presentation' {
-        $source = 'examples/presentation'
+        $source = 'checks/presentation'
         $executable = 'presentation.exe'
     }
     'Materials' {
-        $source = 'examples/materials'
+        $source = 'checks/materials'
         $executable = 'materials.exe'
     }
     'Assets' {
-        $source = 'examples/assets'
+        $source = 'checks/assets'
         $executable = 'assets.exe'
     }
     'Config' {
-        $source = 'examples/config'
+        $source = 'checks/config'
         $executable = 'config.exe'
     }
     'Collision' {
-        $source = 'examples/collision'
+        $source = 'checks/collision'
         $executable = 'collision.exe'
     }
     'AudioText' {
-        $source = 'examples/audio_text'
+        $source = 'checks/audio_text'
         $executable = 'audio_text.exe'
     }
     default {
-        $source = 'game'
-        $executable = 'game.exe'
+        # Auto-resolve any folder under examples/basics/ or examples/games/
+        $basicPath = Join-Path $ProjectRoot "examples/basics/$Target"
+        $gamePath = Join-Path $ProjectRoot "examples/games/$Target"
+        if (Test-Path -LiteralPath $basicPath -PathType Container) {
+            $source = "examples/basics/$Target"
+            $executable = "$Target.exe"
+        } elseif (Test-Path -LiteralPath $gamePath -PathType Container) {
+            $source = "examples/games/$Target"
+            $executable = "$Target.exe"
+        } else {
+            throw "Unknown target '$Target'. Run '.\scripts\run.ps1 -List' to see all valid targets."
+        }
     }
 }
 

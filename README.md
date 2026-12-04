@@ -10,20 +10,17 @@ When you clone this repository, [`game/`](game/) gives you a clean, bare-minimum
 
 ```text
 MonOdin/
-├── framework/          # Reusable 2D engine package (rendering, materials, assets, config, entities, collision, audio, fonts, diagnostics)
+├── framework/          # Reusable 2D engine package (rendering, materials, assets, config, entities, collision, audio, fonts, LDtk, inspector, diagnostics)
 ├── game/               # Bare-minimum starter template (~95 lines — edit this to make your game!)
 ├── assets/shaders/     # Shared HLSL fragment shader contract (sprite_common.hlsl, default_sprite.hlsl)
 ├── docs/               # Local HTML documentation hub & auto-generated Doxygen-style API reference
 ├── scripts/            # build.ps1, run.ps1, test.ps1, shader-build.ps1, package.ps1, generate-docs.ps1
-└── examples/           # Delete this folder anytime! Contains Brick Breaker + M0–M7 focused examples
-    ├── brick_breaker/  # Complete Brick Breaker showcase (sprites, animation, audio, bitmap HUD, custom fog shader, live configs)
-    ├── rendering/      # M0 GPU renderer & shader interface check
-    ├── presentation/   # M2 sprites, pivots, cameras, offscreen render targets, .Direct/.Canvas passes
-    ├── materials/      # M3 custom HLSL fragment shaders, t1/s1 noise textures, hidden async DXC hot reload
-    ├── assets/         # M4 scoped PNG/atlas/animation ownership & transactional live reload
-    ├── config/         # M5 typed .cfg records, [Slider(min, max)] UI hints & live tuning
-    ├── collision/      # M6 generational Entity_Pool, rounded-Minkowski sweeps & 1,000-entity fixture
-    └── audio_text/     # M7 SDL_AudioStream voice pool, silent fallback, bitmap fonts & diagnostics
+├── checks/             # Automated standalone framework regression checks (invoked by scripts/test.ps1 -All)
+└── examples/           # Delete this folder anytime!
+    ├── basics/         # 14 short, single-topic examples (01_window_and_input .. 14_diagnostics)
+    └── games/          # Complete playable game samples
+        ├── brick_breaker/  # Arcade brick breaker (swept circles, fog shader, audio, configs, inspector)
+        └── platformer/     # Side-scroller (LDtk map, merged AABBs, swept controller, one-way platforms, inspector)
 ```
 
 ## Prerequisites
@@ -44,10 +41,17 @@ From the repository root in PowerShell:
 # Run the bare-minimum starter template (game/)
 .\scripts\run.ps1
 
-# Play the complete Brick Breaker showcase game (examples/brick_breaker/)
-.\scripts\run.ps1 -Target BrickBreaker
+# List every available basic example, game sample, and check
+.\scripts\run.ps1 -List
 
-# Play the LDtk + Swept AABB Platformer showcase (examples/platformer/)
+# Run any focused single-feature example (examples/basics/)
+.\scripts\run.ps1 -Target 01_window_and_input
+.\scripts\run.ps1 -Target 03_camera_and_scaling
+.\scripts\run.ps1 -Target 08_configs_and_inspector
+.\scripts\run.ps1 -Target 13_ldtk_tilemap
+
+# Play the complete game samples (examples/games/)
+.\scripts\run.ps1 -Target BrickBreaker
 .\scripts\run.ps1 -Target Platformer
 ```
 
@@ -83,14 +87,15 @@ Platformer showcase controls (`-Target Platformer`):
 .\scripts\build.ps1 -Configuration Release -Target Platformer
 .\scripts\build.ps1 -Configuration Release -Target BrickBreaker -LiveReload -DevTools
 
-# Run a specific focused example interactively
-.\scripts\run.ps1 -Target Collision
-.\scripts\run.ps1 -Target Materials
-.\scripts\run.ps1 -Target AudioText
-.\scripts\run.ps1 -Target Config
-.\scripts\run.ps1 -Target Assets
-.\scripts\run.ps1 -Target Presentation
-.\scripts\run.ps1 -Target Renderer
+# Run any basic example from examples/basics/ interactively
+.\scripts\run.ps1 -Target 02_shapes_and_passes
+.\scripts\run.ps1 -Target 05_animation
+.\scripts\run.ps1 -Target 06_render_targets
+.\scripts\run.ps1 -Target 07_shaders_and_materials
+.\scripts\run.ps1 -Target 10_collision
+.\scripts\run.ps1 -Target 11_audio
+.\scripts\run.ps1 -Target 12_bitmap_text
+.\scripts\run.ps1 -Target 14_diagnostics
 
 # Run M0 renderer pixel check, or -All for every standalone acceptance check (M0, M2–M8)
 .\scripts\test.ps1

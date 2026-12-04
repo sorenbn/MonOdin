@@ -27,12 +27,12 @@ switch ($Target) {
         Copy-Item -LiteralPath (Join-Path $build 'brick_breaker.exe'), (Join-Path $build 'SDL3.dll') -Destination $package -Force
         Copy-Item -LiteralPath (Join-Path $build 'shaders/fog.dxil') -Destination $shaders -Force
 
-        $srcAssets = Join-Path $ProjectRoot 'examples/brick_breaker/assets'
+        $srcAssets = Join-Path $ProjectRoot 'examples/games/brick_breaker/assets'
         foreach ($sub in @('audio', 'fonts', 'sprites')) {
             Copy-Item -LiteralPath (Join-Path $srcAssets $sub) -Destination $assets -Recurse -Force
         }
 
-        $srcConfig = Join-Path $ProjectRoot 'examples/brick_breaker/config'
+        $srcConfig = Join-Path $ProjectRoot 'examples/games/brick_breaker/config'
         Copy-Item -Path (Join-Path $srcConfig '*.cfg') -Destination $config -Force
 
         Copy-Item -LiteralPath (Join-Path $ProjectRoot 'THIRD_PARTY_NOTICES.md') -Destination $package -Force
@@ -56,8 +56,8 @@ switch ($Target) {
         New-Item -ItemType Directory -Force -Path $package, $assets, $config, $licenses | Out-Null
 
         Copy-Item -LiteralPath (Join-Path $build 'platformer.exe'), (Join-Path $build 'SDL3.dll') -Destination $package -Force
-        Copy-Item -LiteralPath (Join-Path $ProjectRoot 'examples/platformer/assets/levels') -Destination $assets -Recurse -Force
-        Copy-Item -Path (Join-Path $ProjectRoot 'examples/platformer/config/*.cfg') -Destination $config -Force
+        Copy-Item -LiteralPath (Join-Path $ProjectRoot 'examples/games/platformer/assets/levels') -Destination $assets -Recurse -Force
+        Copy-Item -Path (Join-Path $ProjectRoot 'examples/games/platformer/config/*.cfg') -Destination $config -Force
 
         Copy-Item -LiteralPath (Join-Path $ProjectRoot 'THIRD_PARTY_NOTICES.md') -Destination $package -Force
         Copy-Item -LiteralPath (Join-Path $tools.Root 'LICENSE') -Destination (Join-Path $licenses 'Odin.txt') -Force
