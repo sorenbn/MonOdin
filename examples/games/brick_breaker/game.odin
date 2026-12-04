@@ -10,13 +10,13 @@ import "core:strings"
 GAME_WIDTH :: 640
 GAME_HEIGHT :: 360
 ARENA_MARGIN_X :: f32(24)
-ARENA_TOP :: f32(58)
-ARENA_BOTTOM :: f32(344)
+ARENA_BOTTOM :: f32(16)
+ARENA_TOP :: f32(302)
 WALL_THICKNESS :: f32(4)
 
 PADDLE_BASE_WIDTH :: f32(48)
 PADDLE_HEIGHT :: f32(8)
-PADDLE_Y :: f32(328)
+PADDLE_Y :: f32(32)
 
 BALL_RADIUS :: f32(5)
 
@@ -583,7 +583,7 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	ball_cfg, ball_rev, _ := framework.config_get(host, state.configs.ball)
 	bricks_cfg, _, _ := framework.config_get(host, state.configs.bricks)
 
-	world.camera = framework.Camera{}
+	world.camera = framework.camera_bottom_left({GAME_WIDTH, GAME_HEIGHT})
 	world.brick_layout = bricks_cfg
 	world.applied_ball_rev = ball_rev
 	world.play_state = .Ready
@@ -635,7 +635,7 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	}
 	total_bricks_w := f32(bricks_cfg.columns) * BRICK_WIDTH + f32(max(bricks_cfg.columns - 1, 0)) * bricks_cfg.gap_x
 	brick_start_x := (f32(GAME_WIDTH) - total_bricks_w) * 0.5 + BRICK_WIDTH * 0.5
-	brick_start_y := ARENA_TOP + WALL_THICKNESS + 24
+	brick_start_y := ARENA_INNER_TOP - 24
 
 	world.bricks_remaining = 0
 	for row in 0 ..< bricks_cfg.rows {
@@ -643,7 +643,7 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 		points := (bricks_cfg.rows - row) * 100
 		for col in 0 ..< bricks_cfg.columns {
 			bx := brick_start_x + f32(col) * (BRICK_WIDTH + bricks_cfg.gap_x)
-			by := brick_start_y + f32(row) * (BRICK_HEIGHT + bricks_cfg.gap_y)
+			by := brick_start_y - f32(row) * (BRICK_HEIGHT + bricks_cfg.gap_y)
 			_ = framework.spawn_entity(
 				&world.entities,
 				Entity{
@@ -838,7 +838,7 @@ draw :: proc(
 				{
 					region = framework.sprite_region(state.fog.surface_tex, {0, 0, 64, 64}, {0, 0}),
 					transform = {
-						position = {ARENA_INNER_LEFT, ARENA_BOTTOM - fog_h},
+						position = {ARENA_INNER_LEFT, ARENA_BOTTOM},
 						scale    = {arena_inner_w / 64.0, fog_h / 64.0},
 					},
 					tint     = framework.WHITE,
@@ -850,10 +850,10 @@ draw :: proc(
 
 	// Arena walls drawn via the atlas's 1x1 white region so they batch with all sprites.
 	arena_w := f32(GAME_WIDTH) - ARENA_MARGIN_X * 2
-	arena_h := ARENA_BOTTOM - ARENA_TOP
-	if !framework.draw_solid_rect(target, {ARENA_MARGIN_X, ARENA_TOP, arena_w, WALL_THICKNESS}, pres_cfg.wall_color, white_region) ||
-	   !framework.draw_solid_rect(target, {ARENA_MARGIN_X, ARENA_TOP, WALL_THICKNESS, arena_h}, pres_cfg.wall_color, white_region) ||
-	   !framework.draw_solid_rect(target, {f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS, ARENA_TOP, WALL_THICKNESS, arena_h}, pres_cfg.wall_color, white_region) {
+	arena_h := ARENA_TOP - ARENA_BOTTOM
+	if !framework.draw_solid_rect(target, {ARENA_MARGIN_X, ARENA_TOP - WALL_THICKNESS, arena_w, WALL_THICKNESS}, pres_cfg.wall_color, white_region) ||
+	   !framework.draw_solid_rect(target, {ARENA_MARGIN_X, ARENA_BOTTOM, WALL_THICKNESS, arena_h}, pres_cfg.wall_color, white_region) ||
+	   !framework.draw_solid_rect(target, {f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS, ARENA_BOTTOM, WALL_THICKNESS, arena_h}, pres_cfg.wall_color, white_region) {
 		return false
 	}
 

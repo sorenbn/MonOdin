@@ -14,17 +14,18 @@ Flip :: distinct bit_set[Flip_Axis]
 
 // 2D placement for a sprite.
 Transform :: struct {
-	position: [2]f32, // World or pass coordinates where the sprite pivot is placed.
+	position: [2]f32, // World (Y-up) or screen (Y-down) coordinates where the sprite pivot is placed.
 	scale:    [2]f32, // Scale multiplier; {0, 0} defaults to {1, 1}.
-	rotation: f32,    // Clockwise rotation in radians (X right, Y down).
+	rotation: f32,    // Counter-clockwise radians in World (Y-up) passes; clockwise in Screen (Y-down) passes.
 }
 
 // Reference to a sub-rectangle of a texture atlas.
-// pivot is in source pixels relative to the region's top-left corner ({0, 0}).
+// source is in texture pixels (top-left origin). pivot is in source pixels relative to
+// the region's bottom-left in World (Y-up) passes and top-left in Screen (Y-down) passes.
 Sprite_Region :: struct {
 	texture: Texture_Handle,
 	source:  Rect,   // Source rectangle in texture pixels; zero width and height use the full texture.
-	pivot:   [2]f32, // Pivot offset in source pixels relative to source top-left.
+	pivot:   [2]f32, // Pivot offset in source pixels ({w*0.5, h*0.5} is center in both spaces).
 }
 
 // Description of a single sprite draw submission.
@@ -832,14 +833,27 @@ draw_sprite :: proc(draw: ^Draw, sprite: Sprite_Draw) -> bool {
 	pivot := sprite.region.pivot
 	x0 := -pivot[0] * scale[0]
 	x1 := (src.w - pivot[0]) * scale[0]
-	y0 := -pivot[1] * scale[1]
-	y1 := (src.h - pivot[1]) * scale[1]
-
-	local_corners := [4][2]f32{
-		{x0, y0},
-		{x1, y0},
-		{x1, y1},
-		{x0, y1},
+	local_corners: [4][2]f32
+	if pass.use_camera {
+		// World (Y-up): UV top (v0) maps to +Y (top), UV bottom (v1) maps to -Y (bottom).
+		y_bot := -pivot[1] * scale[1]
+		y_top := (src.h - pivot[1]) * scale[1]
+		local_corners = {
+			{x0, y_top},
+			{x1, y_top},
+			{x1, y_bot},
+			{x0, y_bot},
+		}
+	} else {
+		// Screen / unprojected target (Y-down): UV top (v0) maps to y0, UV bottom (v1) to y1.
+		y0 := -pivot[1] * scale[1]
+		y1 := (src.h - pivot[1]) * scale[1]
+		local_corners = {
+			{x0, y0},
+			{x1, y0},
+			{x1, y1},
+			{x0, y1},
+		}
 	}
 
 	pos := sprite.transform.position
@@ -1062,7 +1076,12 @@ draw_rect :: proc(draw: ^Draw, rect: Rect, color: Color) -> bool {
 
 	p0 := logical_to_target_pixel(pass, logical_min)
 	p1 := logical_to_target_pixel(pass, logical_max)
-	bounds := sdl.FRect{p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]}
+	bounds := sdl.FRect{
+		min(p0[0], p1[0]),
+		min(p0[1], p1[1]),
+		abs(p1[0] - p0[0]),
+		abs(p1[1] - p0[1]),
+	}
 
 	if !sdl_check(sdl.SetRenderDrawColor(renderer, color[0], color[1], color[2], color[3]), "Set rectangle color") ||
 	   !sdl_check(sdl.RenderFillRect(renderer, &bounds), "Draw rectangle") {

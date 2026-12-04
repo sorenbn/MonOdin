@@ -254,9 +254,9 @@ bindings := [?]framework.Action_Binding {
     {framework.Action_Id(Action.Dash),  .Key_Space},
     {framework.Action_Id(Action.Dash),  .Mouse_Left},
     {framework.Action_Id(Action.Dash),  .Pad_South},
-    {framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
-    {framework.Action_Id(Action.Quit),               .Key_Escape},
+    {framework.Action_Id(Action.Quit),  .Key_Escape},
 }</code></pre>
+        <p class="callout"><strong>Coordinate Spaces:</strong> World passes (<code>begin_world_pass</code>) are <strong>Y-up</strong> (<code>+X</code> right, <code>+Y</code> up, counter-clockwise rotation — just like Unity). Screen/UI passes (<code>begin_screen_pass</code>) are <strong>Y-down</strong> (<code>{0, 0}</code> top-left) so HUD layouts and text flow naturally. <code>pointer_world_position</code> and <code>world_to_screen</code> convert automatically. Pressing <strong>F3</strong> toggles the built-in diagnostics overlay in any build without any extra action binding.</p>
         <p>Now read continuous movement with <code>action_value</code> and one-frame button presses with <code>action_pressed</code> inside <code>update</code> (always multiply velocities by <code>tick.dt</code>):</p>
 <pre><code class="lang-odin">update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) -> bool {
     if framework.action_pressed(tick.input, framework.Action_Id(Action.Quit)) {
@@ -264,13 +264,14 @@ bindings := [?]framework.Action_Binding {
         return true
     }
 
-    // Continuous 2D movement vector from keyboard or analog stick
-    move := [2]f32{
+    // Continuous 2D movement vector in Y-up World Space (+Y is up)
+    move := framework.Vec2{
         framework.action_value(tick.input, framework.Action_Id(Action.Right)) -
             framework.action_value(tick.input, framework.Action_Id(Action.Left)),
-        framework.action_value(tick.input, framework.Action_Id(Action.Down)) -
-            framework.action_value(tick.input, framework.Action_Id(Action.Up)),
+        framework.action_value(tick.input, framework.Action_Id(Action.Up)) -
+            framework.action_value(tick.input, framework.Action_Id(Action.Down)),
     }
+    move = framework.vec2_clamp_length(move, 1.0)
     speed := f32(180)
     state.player_pos += move * speed * tick.dt
 
@@ -281,13 +282,13 @@ bindings := [?]framework.Action_Binding {
         }
     }
 
-    // Smooth camera follow (frame-rate independent damping)
-    state.camera.position += (state.player_pos - state.camera.position) * min(8 * tick.dt, 1)
+    // Smooth camera follow (frame-rate independent exponential damping)
+    state.camera.position = framework.damp(state.camera.position, state.player_pos, 8.0, tick.dt)
     return true
 }</code></pre>
 
         <h2>Step 4 — Draw Crisp HUD Text in a Screen Pass</h2>
-        <p>World elements move with the camera, while HUD text stays pinned to the screen inside <code>begin_screen_pass(target, .Logical_Viewport)</code>. You can use the built-in 8×8 bitmap font immediately without loading any external font file:</p>
+        <p>World elements move with the camera in Y-up space, while HUD text stays pinned to the screen in Y-down space inside <code>begin_screen_pass(target, .Logical_Viewport)</code>. You can use the built-in 8×8 bitmap font and named colors immediately:</p>
 <pre><code class="lang-odin">if !framework.begin_screen_pass(target, .Logical_Viewport) {
     return false
 }
@@ -296,8 +297,8 @@ font := framework.host_default_font(host)
 hud := fmt.tprintf("POS: (%.0f, %.0f)  |  WASD: Move  |  Click: Teleport", state.player_pos[0], state.player_pos[1])
 _ = framework.draw_text(target, font, {16, 12}, hud, {
     scale        = 1.25,
-    color        = {152, 195, 121, 255},
-    shadow_color = {8, 12, 20, 220},
+    color        = framework.EMERALD,
+    shadow_color = framework.color_with_alpha(framework.BLACK, 220),
 })
 
 if !framework.end_screen_pass(target) {

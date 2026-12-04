@@ -164,7 +164,16 @@ verify_viewport_and_camera_math :: proc() -> bool {
 		return false
 	}
 
-	// 5. Camera screen_to_world / world_to_screen exact round-trip with pan, zoom, and rotation.
+	// 5. Camera Y-up orientation and screen_to_world / world_to_screen exact round-trip.
+	bl_cam := framework.camera_bottom_left({320, 180})
+	bl_origin := framework.world_to_screen(bl_cam, {0, 0})
+	bl_top_right := framework.world_to_screen(bl_cam, {320, 180})
+	if !near(bl_origin[0], 0, 0.01) || !near(bl_origin[1], 180, 0.01) ||
+	   !near(bl_top_right[0], 320, 0.01) || !near(bl_top_right[1], 0, 0.01) {
+		fmt.eprintf("Y-up bottom-left camera failed: origin=%v top_right=%v\n", bl_origin, bl_top_right)
+		return false
+	}
+
 	cam := framework.camera_centered({320, 180}, {42.5, -18.25}, 2.25, 0.73)
 	test_point := [2]f32{117.4, -63.8}
 	screen_pt := framework.world_to_screen(cam, test_point)
@@ -303,7 +312,7 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 		return false
 	}
 	state.offscreen = offscreen
-	state.camera = framework.Camera{}
+	state.camera = framework.camera_bottom_left({LOGICAL_W, LOGICAL_H})
 	return true
 }
 
@@ -348,7 +357,7 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		}
 	}
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reset_Camera)) {
-		state.camera = framework.Camera{}
+		state.camera = framework.camera_bottom_left({LOGICAL_W, LOGICAL_H})
 	}
 
 	zoom_delta := framework.action_value(tick.input, framework.Action_Id(Action.Zoom_In)) -
@@ -404,9 +413,9 @@ draw :: proc(
 		}
 	}
 
-	// 2. Scaled (2x) and rotated (90 deg CW in verify mode) asymmetric sprite around pivot {4, 4}.
-	// At anchor {140, 24}, local x=[-8, +24], y=[-8, +8] rotates CW 90 deg to:
-	//   world x in [132, 148], world y in [16, 48]
+	// 2. Scaled (2x) and rotated (90 deg CCW in verify mode) asymmetric sprite around pivot {4, 4}.
+	// At anchor {140, 24}, local x=[-8, +24], y=[-8, +8] rotates CCW 90 deg to:
+	//   world x in [132, 148], world y in [16, 48] (Y-up)
 	// Cyan base spans y in [16, 32], orange tip spans y in [32, 48].
 	if !framework.draw_sprite(
 		target,
@@ -478,7 +487,7 @@ draw :: proc(
 	// 5. Native-resolution screen/UI pass coexisting with the .Canvas world pass in one frame.
 	vp := framework.draw_viewport(target)
 	native_bar_x := i32(math.floor(vp.rect.x + 230 * vp.scale))
-	native_bar_y := i32(math.floor(vp.rect.y + 20 * vp.scale))
+	native_bar_y := i32(math.floor(vp.rect.y + (f32(LOGICAL_H) - 80) * vp.scale))
 	native_bar_h := i32(math.floor(60 * vp.scale))
 
 	if !framework.begin_screen_pass(target, .Native_Pixels) {
@@ -529,7 +538,7 @@ draw :: proc(
 			return i32(math.floor(vp.rect.x + x * vp.scale))
 		}
 		ly :: proc(vp: framework.Presentation_Viewport, y: f32) -> i32 {
-			return i32(math.floor(vp.rect.y + y * vp.scale))
+			return i32(math.floor(vp.rect.y + (f32(LOGICAL_H) - y) * vp.scale))
 		}
 
 		ok := true

@@ -82,11 +82,11 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		state.show_entities = !state.show_entities
 	}
 
-	pan := [2]f32{
+	pan := framework.Vec2{
 		framework.action_value(tick.input, framework.Action_Id(Action.Right)) -
 			framework.action_value(tick.input, framework.Action_Id(Action.Left)),
-		framework.action_value(tick.input, framework.Action_Id(Action.Down)) -
-			framework.action_value(tick.input, framework.Action_Id(Action.Up)),
+		framework.action_value(tick.input, framework.Action_Id(Action.Up)) -
+			framework.action_value(tick.input, framework.Action_Id(Action.Down)),
 	}
 	state.camera.position += pan * 200 * tick.dt
 	if len(state.ldtk_map.levels) > 0 {
@@ -115,7 +115,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 				_ = framework.draw_rect_outline(target, framework.aabb_to_rect(b), framework.EMERALD)
 			}
 			for b in state.one_way_aabbs {
-				_ = framework.draw_rect_outline(target, {b.min[0], b.min[1], b.max[0] - b.min[0], 6}, framework.GOLD)
+				_ = framework.draw_rect_outline(target, {b.min[0], max(b.max[1] - 6, b.min[1]), b.max[0] - b.min[0], 6}, framework.GOLD)
 			}
 		}
 
@@ -128,7 +128,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 					if e.identifier == "Coin" {
 						label = fmt.tprintf("Coin:%d", framework.ldtk_field_int(&e, "points"))
 					}
-					_ = framework.draw_text(target, font, {e.position[0], e.position[1] - 10}, label, {color = framework.LIGHT_SKY_BLUE})
+					_ = framework.draw_text(target, font, {e.position[0], e.position[1] + e.size[1] + 10}, label, {color = framework.LIGHT_SKY_BLUE})
 				}
 			}
 		}

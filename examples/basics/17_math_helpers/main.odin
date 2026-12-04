@@ -74,8 +74,8 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		state.bouncy = !state.bouncy
 	}
 
-	if tick.input.pointer.inside {
-		state.target = tick.input.pointer.position
+	if p, inside := framework.pointer_world_position(tick.input, state.camera); inside {
+		state.target = p
 	}
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Burst)) {
 		spawn_burst(state, state.target)
@@ -95,7 +95,7 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 	state.linear_pos = framework.move_toward(state.linear_pos, state.target, 140.0 * tick.dt)
 
 	// 4. Shortest-arc turret aiming across the +/-PI wrap boundary.
-	turret_pos := framework.Vec2{110, 215}
+	turret_pos := framework.Vec2{110, 145}
 	desired_angle := framework.vec2_angle(state.target - turret_pos)
 	state.turret_angle = framework.angle_move_toward(state.turret_angle, desired_angle, 3.6 * tick.dt)
 
@@ -121,7 +121,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 
 	// Rect helpers: interactive overlap & intersection highlight zone.
-	zone := framework.Rect{430, 140, 150, 130}
+	zone := framework.Rect{430, 90, 150, 130}
 	cursor_box := framework.rect_from_center(state.target, {52, 38})
 	inside_zone := framework.rect_contains(zone, state.target)
 	_ = framework.draw_solid_rect(target, zone, framework.SLATE_DARK if inside_zone else framework.CHARCOAL)
@@ -133,7 +133,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 
 	// Turret with shortest-arc angle rotation + perpendicular barrel wings.
-	turret_pos := framework.Vec2{110, 215}
+	turret_pos := framework.Vec2{110, 145}
 	fwd := framework.vec2_from_angle(state.turret_angle)
 	perp := framework.vec2_perp(fwd)
 	_ = framework.draw_solid_rect(target, framework.rect_from_center(turret_pos, {26, 26}), framework.SLATE_DARK)

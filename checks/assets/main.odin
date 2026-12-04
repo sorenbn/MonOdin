@@ -435,7 +435,7 @@ advance_verify_draw :: proc(
 		return i32(math.floor(vp.rect.x + x * vp.scale))
 	}
 	ly :: proc(vp: framework.Presentation_Viewport, y: f32) -> i32 {
-		return i32(math.floor(vp.rect.y + y * vp.scale))
+		return i32(math.floor(vp.rect.y + (f32(LOGICAL_H) - y) * vp.scale))
 	}
 
 	tex_info, t_ok := framework.texture_info(host, state.standalone_tex)
@@ -709,7 +709,7 @@ draw :: proc(
 		return false
 	}
 
-	if !framework.begin_world_pass(target, framework.Camera{}, framework.Color{18, 22, 32, 255}) {
+	if !framework.begin_world_pass(target, framework.camera_bottom_left({LOGICAL_W, LOGICAL_H}), framework.Color{18, 22, 32, 255}) {
 		return false
 	}
 

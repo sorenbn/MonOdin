@@ -117,17 +117,20 @@ logical_to_window :: proc(
 	return {pixel_pos[0] * inv_dpi_x, pixel_pos[1] * inv_dpi_y}
 }
 
-// 2D camera mapping world coordinates (X right, Y down) into logical screen space.
-// A zero-valued Camera{} is the identity view (origin {0, 0}, zoom 1, rotation 0).
+// 2D camera mapping Y-up world coordinates (X right, Y up, counter-clockwise rotation)
+// into Y-down logical screen space ({0, 0} top-left, {logical_w, logical_h} bottom-right).
+// Use camera_centered or camera_bottom_left for standard 2D views.
 Camera :: struct {
-	position:   [2]f32, // World point anchored at origin.
-	origin:     [2]f32, // Anchor in logical viewport coordinates.
+	position:   [2]f32, // World point anchored at origin (Y-up).
+	origin:     [2]f32, // Anchor in logical viewport coordinates (Y-down screen space).
 	zoom:       f32,    // Scale factor (> 0). Zero or negative is treated as 1.
-	rotation:   f32,    // Clockwise camera rotation in radians (X right, Y down).
+	rotation:   f32,    // Counter-clockwise camera rotation in radians (X right, Y up).
 	snap_pixel: bool,   // Snap draw placement to whole logical pixels during rendering.
 }
 
 // Return a camera whose anchor sits at the center of logical_size.
+// With default position = {0, 0}, world origin sits at screen center; pass
+// position = {logical_w * 0.5, logical_h * 0.5} to place {0, 0} at bottom-left.
 camera_centered :: proc(
 	logical_size: [2]i32,
 	position: [2]f32 = {},
@@ -144,19 +147,37 @@ camera_centered :: proc(
 	}
 }
 
+// Return a Y-up camera anchored at the bottom-left corner of logical_size so world
+// {0, 0} maps to bottom-left and {logical_w, logical_h} maps to top-right.
+camera_bottom_left :: proc(
+	logical_size: [2]i32,
+	position: [2]f32 = {},
+	zoom: f32 = 1,
+	rotation: f32 = 0,
+	snap_pixel: bool = false,
+) -> Camera {
+	return {
+		position   = position,
+		origin     = {0, f32(logical_size[1])},
+		zoom       = zoom,
+		rotation   = rotation,
+		snap_pixel = snap_pixel,
+	}
+}
+
 // Return camera's effective positive zoom factor, defaulting non-positive values to 1.
 camera_zoom :: proc(camera: Camera) -> f32 {
 	return camera.zoom if camera.zoom > 0 else 1
 }
 
-// Convert world_pos (in world units) to logical screen coordinates using camera.
+// Convert world_pos (Y-up world units) to logical screen coordinates (Y-down) using camera.
 // Pure transform usable without a window or active renderer pass.
 world_to_screen :: proc(camera: Camera, world_pos: [2]f32) -> [2]f32 {
 	zoom := camera_zoom(camera)
 	delta := world_pos - camera.position
 
 	if camera.rotation == 0 {
-		return delta * zoom + camera.origin
+		return {camera.origin[0] + delta[0] * zoom, camera.origin[1] - delta[1] * zoom}
 	}
 
 	c := math.cos(-camera.rotation)
@@ -165,14 +186,17 @@ world_to_screen :: proc(camera: Camera, world_pos: [2]f32) -> [2]f32 {
 		delta[0] * c - delta[1] * s,
 		delta[0] * s + delta[1] * c,
 	}
-	return rotated * zoom + camera.origin
+	return {camera.origin[0] + rotated[0] * zoom, camera.origin[1] - rotated[1] * zoom}
 }
 
-// Convert screen_pos (in logical screen coordinates) to world coordinates using camera.
+// Convert screen_pos (Y-down logical screen coordinates) to Y-up world coordinates using camera.
 // Exact inverse of world_to_screen; usable without a window or active renderer pass.
 screen_to_world :: proc(camera: Camera, screen_pos: [2]f32) -> [2]f32 {
 	zoom := camera_zoom(camera)
-	unscaled := (screen_pos - camera.origin) / zoom
+	unscaled := [2]f32{
+		(screen_pos[0] - camera.origin[0]) / zoom,
+		-(screen_pos[1] - camera.origin[1]) / zoom,
+	}
 
 	if camera.rotation == 0 {
 		return unscaled + camera.position

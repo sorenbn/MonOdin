@@ -435,7 +435,7 @@ advance_verify_draw :: proc(state: ^State, host: ^framework.Host, target: ^frame
 		return i32(math.floor(vp.rect.x + x * vp.scale))
 	}
 	ly :: proc(vp: framework.Presentation_Viewport, y: f32) -> i32 {
-		return i32(math.floor(vp.rect.y + y * vp.scale))
+		return i32(math.floor(vp.rect.y + (f32(LOGICAL_H) - y) * vp.scale))
 	}
 
 	state.step_frames += 1
@@ -684,7 +684,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = frame
 	w := state.world
 
-	if !framework.begin_world_pass(target, framework.Camera{}, framework.Color{16, 20, 30, 255}) {
+	if !framework.begin_world_pass(target, framework.camera_bottom_left({LOGICAL_W, LOGICAL_H}), framework.Color{16, 20, 30, 255}) {
 		return false
 	}
 

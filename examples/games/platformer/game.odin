@@ -12,7 +12,7 @@ VIEW_H :: 216
 PLAYER_BOX_W :: f32(10)
 PLAYER_BOX_H :: f32(14)
 PLAYER_SPRITE_OX :: f32(-3)
-PLAYER_SPRITE_OY :: f32(-2)
+PLAYER_SPRITE_OY :: f32(0)
 ONE_WAY_DROP_DURATION :: f32(0.18)
 SKIN_EPS :: f32(0.05)
 
@@ -156,7 +156,7 @@ reset_world :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 	world := new(World_State, allocs.world_allocator)
 	world.camera = framework.camera_centered({VIEW_W, VIEW_H}, snap_pixel = true)
 	world.colliders.allocator = allocs.world_allocator
-	world.spawn_pos = {48, 224}
+	world.spawn_pos = {48, 48}
 	world.win_banner = "LEVEL CLEAR!"
 
 	framework.entity_pool_init(&world.entities, allocs.world_allocator, 64)
@@ -190,7 +190,7 @@ reset_world :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 		// One-way planks only occupy the top 6 pixels of their 16px tile for crisp deck landings.
 		one_way_boxes := framework.ldtk_build_merged_aabbs(col_layer, one_way_vals[:], context.temp_allocator)
 		for box, i in one_way_boxes {
-			plank := framework.AABB{min = box.min, max = {box.max[0], min(box.min[1] + 6, box.max[1])}}
+			plank := framework.AABB{min = {box.min[0], max(box.max[1] - 6, box.min[1])}, max = box.max}
 			append(&world.colliders, framework.Collider{
 				entity   = {index = 0xFFFF_1000 + u32(i), generation = 1},
 				shape    = plank,
@@ -204,8 +204,8 @@ reset_world :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 		haz_boxes := framework.ldtk_build_merged_aabbs(col_layer, hazard_vals[:], context.temp_allocator)
 		for box, i in haz_boxes {
 			spike := framework.AABB{
-				min = {box.min[0] + 2, box.min[1] + 6},
-				max = {box.max[0] - 2, box.max[1]},
+				min = {box.min[0] + 2, box.min[1]},
+				max = {box.max[0] - 2, min(box.min[1] + 10, box.max[1])},
 			}
 			append(&world.colliders, framework.Collider{
 				entity   = {index = 0xFFFF_2000 + u32(i), generation = 1},
@@ -228,7 +228,7 @@ reset_world :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 			case "PlayerSpawn":
 				world.spawn_pos = {
 					e.position[0] + (e.size[0] - PLAYER_BOX_W) * 0.5,
-					e.position[1] + e.size[1] - PLAYER_BOX_H,
+					e.position[1],
 				}
 			case "Coin":
 				pts := int(framework.ldtk_field_int(&e, "points", 100))
@@ -349,8 +349,8 @@ step_player_controller :: proc(
 		p.grounded = false
 		p.on_one_way = false
 		p.coyote_timer = 0
-		p.position[1] += 1.5
-		p.velocity[1] = max(p.velocity[1], 36)
+		p.position[1] -= 1.5
+		p.velocity[1] = min(p.velocity[1], -36)
 		dropped = true
 	}
 
@@ -360,9 +360,9 @@ step_player_controller :: proc(
 		p.jump_buf_timer = max(p.jump_buf_timer - dt, 0)
 	}
 
-	// Execute buffered jump if grounded or inside coyote window.
+	// Execute buffered jump if grounded or inside coyote window (+Y is up).
 	if p.jump_buf_timer > 0 && p.coyote_timer > 0 {
-		p.velocity[1] = -cfg.jump_velocity
+		p.velocity[1] = cfg.jump_velocity
 		p.grounded = false
 		p.on_one_way = false
 		p.coyote_timer = 0
@@ -371,12 +371,12 @@ step_player_controller :: proc(
 	}
 
 	// Variable jump height when jump button is released early while ascending.
-	if (jump_released || !jump_held) && p.velocity[1] < -20 {
+	if (jump_released || !jump_held) && p.velocity[1] > 20 {
 		p.velocity[1] *= cfg.jump_cut_mult
 	}
 
-	// Gravity.
-	p.velocity[1] = min(p.velocity[1] + cfg.gravity * dt, cfg.max_fall_speed)
+	// Gravity pulls downward (-Y).
+	p.velocity[1] = max(p.velocity[1] - cfg.gravity * dt, -cfg.max_fall_speed)
 
 	source := framework.Collider_Source(&world.spatial_grid)
 	solid_filter := framework.Query_Filter{mask = LAYER_SOLID}
@@ -420,7 +420,7 @@ step_player_controller :: proc(
 		)
 
 		// Ceiling corner nudge when jumping slightly under an overhang edge.
-		if has_solid && dy < 0 && solid_hit.t < 0.99 {
+		if has_solid && dy > 0 && solid_hit.t < 0.99 {
 			tmp_hits := make([dynamic]framework.World_Hit, 0, 4, context.temp_allocator)
 			for offset in ([?]f32{-3, 3}) {
 				clear(&tmp_hits)
@@ -440,7 +440,7 @@ step_player_controller :: proc(
 		best_is_one_way := false
 
 		// Check one-way platforms strictly when falling from above the plank top surface.
-		if dy > 0 && p.drop_timer <= 0 {
+		if dy < 0 && p.drop_timer <= 0 {
 			for col in world.colliders {
 				if !col.active || (col.category & LAYER_ONE_WAY) == 0 {
 					continue
@@ -450,7 +450,7 @@ step_player_controller :: proc(
 					continue
 				}
 				// Only collide if feet started at or above the plank top edge.
-				if box.max[1] > plank.min[1] + 1.5 {
+				if box.min[1] < plank.max[1] - 1.5 {
 					continue
 				}
 				if ow_hit := framework.sweep_aabb_aabb(box, {0, dy}, plank); ow_hit.hit {
@@ -470,12 +470,12 @@ step_player_controller :: proc(
 
 		if has_best {
 			travel := dy * best_hit.t
-			if dy > 0 {
-				p.position[1] += max(travel - SKIN_EPS, 0)
+			if dy < 0 {
+				p.position[1] += min(travel + SKIN_EPS, 0)
 				p.grounded = true
 				p.on_one_way = best_is_one_way
 			} else {
-				p.position[1] += min(travel + SKIN_EPS, 0)
+				p.position[1] += max(travel - SKIN_EPS, 0)
 			}
 			p.velocity[1] = 0
 		} else {
@@ -484,17 +484,17 @@ step_player_controller :: proc(
 	}
 
 	// Ground probe when standing still with tiny downward velocity so grounded stays rock-solid.
-	if !p.grounded && p.velocity[1] >= 0 {
+	if !p.grounded && p.velocity[1] <= 0 {
 		probe := player_aabb(p.position)
-		if _, hit_s := framework.world_sweep_aabb(source, probe, {0, 0.25}, solid_filter, &world.collision_counters); hit_s {
+		if _, hit_s := framework.world_sweep_aabb(source, probe, {0, -0.25}, solid_filter, &world.collision_counters); hit_s {
 			p.grounded = true
 		} else if p.drop_timer <= 0 {
 			for col in world.colliders {
 				if !col.active || (col.category & LAYER_ONE_WAY) == 0 {
 					continue
 				}
-				if plank, ok := col.shape.(framework.AABB); ok && probe.max[1] <= plank.min[1] + 1.5 {
-					if framework.sweep_aabb_aabb(probe, {0, 0.25}, plank).hit {
+				if plank, ok := col.shape.(framework.AABB); ok && probe.min[1] >= plank.max[1] - 1.5 {
+					if framework.sweep_aabb_aabb(probe, {0, -0.25}, plank).hit {
 						p.grounded = true
 						p.on_one_way = true
 						break
@@ -598,7 +598,7 @@ init :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 			defaults = {
 				follow_speed    = 8,
 				look_ahead_x    = 26,
-				vertical_offset = -12,
+				vertical_offset = 12,
 				clamp_to_level  = true,
 			},
 			policy = .Immediate,
@@ -1015,7 +1015,7 @@ run_platformer_verify :: proc() -> int {
 			return false
 		}
 		screen_pos := framework.world_to_screen(w.camera, w.player.position)
-		if screen_pos[0] < 0 || screen_pos[0] > VIEW_W - PLAYER_BOX_W || screen_pos[1] < 0 || screen_pos[1] > VIEW_H - PLAYER_BOX_H {
+		if screen_pos[0] < 0 || screen_pos[0] > VIEW_W - PLAYER_BOX_W || screen_pos[1] < PLAYER_BOX_H || screen_pos[1] > VIEW_H {
 			fmt.eprintf("FAIL: spawned player is off-screen at screen_pos=%v (camera=%v).\n", screen_pos, w.camera)
 			vs.failed = true
 			return false
@@ -1035,35 +1035,36 @@ run_platformer_verify :: proc() -> int {
 		w.player.coyote_timer = 0.05
 		before_jumps := w.player.jumps_made
 		step_player_controller(w, cfg, 0, false, true, true, false, dt)
-		if w.player.jumps_made != before_jumps + 1 || w.player.velocity[1] >= 0 {
+		if w.player.jumps_made != before_jumps + 1 || w.player.velocity[1] <= 0 {
 			fmt.eprintln("FAIL: coyote-time jump failed.")
 			vs.failed = true
 			return false
 		}
 
 		// 3. One-way platform pass-through from below, land on top, then drop through with Down+Jump!
-		// One-way plank at col 11..15, row 10 => x=176..256, y=160..166.
-		w.player.position = {200, 174}
-		w.player.velocity = {0, -240}
+		// One-way plank at LDtk col 11..15, row 10 => Y-up top surface = level_h - 10 * 16.
+		plank_top_y := w.level_size[1] - 10 * 16
+		w.player.position = {200, plank_top_y - 26}
+		w.player.velocity = {0, 240}
 		w.player.grounded = false
 		w.player.drop_timer = 0
 		for _ in 0 ..< 15 {
 			step_player_controller(w, cfg, 0, false, false, true, false, dt)
 		}
-		if w.player.position[1] + PLAYER_BOX_H > 160 {
-			fmt.eprintf("FAIL: player could not jump upward through one-way plank (feet y=%.1f).\n", w.player.position[1] + PLAYER_BOX_H)
+		if w.player.position[1] < plank_top_y {
+			fmt.eprintf("FAIL: player could not jump upward through one-way plank (feet y=%.1f, plank=%.1f).\n", w.player.position[1], plank_top_y)
 			vs.failed = true
 			return false
 		}
-		// Let player fall back onto the one-way plank top surface (y=160).
+		// Let player fall back onto the one-way plank top surface.
 		for _ in 0 ..< 60 {
 			step_player_controller(w, cfg, 0, false, false, false, false, dt)
 			if w.player.grounded && w.player.on_one_way {
 				break
 			}
 		}
-		if !w.player.grounded || !w.player.on_one_way || abs((w.player.position[1] + PLAYER_BOX_H) - 160) > 1.0 {
-			fmt.eprintf("FAIL: player did not land on one-way plank (grounded=%v ow=%v feet=%.1f).\n", w.player.grounded, w.player.on_one_way, w.player.position[1] + PLAYER_BOX_H)
+		if !w.player.grounded || !w.player.on_one_way || abs(w.player.position[1] - plank_top_y) > 1.0 {
+			fmt.eprintf("FAIL: player did not land on one-way plank (grounded=%v ow=%v feet=%.1f).\n", w.player.grounded, w.player.on_one_way, w.player.position[1])
 			vs.failed = true
 			return false
 		}
@@ -1072,15 +1073,15 @@ run_platformer_verify :: proc() -> int {
 		for _ in 0 ..< 15 {
 			step_player_controller(w, cfg, 0, false, false, false, false, dt)
 		}
-		if w.player.position[1] <= 162 {
+		if w.player.position[1] >= plank_top_y - 2 {
 			fmt.eprintf("FAIL: Down+Jump did not drop through one-way plank (y=%.1f).\n", w.player.position[1])
 			vs.failed = true
 			return false
 		}
 
-		// 4. Hazard spike respawn check (spike pit at col 12..14, row 16 => x=192..240, y=256..272).
+		// 4. Hazard spike respawn check (spike pit at LDtk col 12..14, row 16).
 		deaths_before := w.player.deaths
-		w.player.position = {208, 258}
+		w.player.position = {208, w.level_size[1] - 17 * 16 + 2}
 		step_player_controller(w, cfg, 0, false, false, false, false, dt)
 		if w.player.deaths != deaths_before + 1 || w.player.position != w.spawn_pos {
 			fmt.eprintln("FAIL: spike hazard did not respawn player cleanly.")
@@ -1089,14 +1090,14 @@ run_platformer_verify :: proc() -> int {
 		}
 
 		// 5. Coin collection + Goal reach check.
-		w.player.position = {8 * 16, 11 * 16}
+		w.player.position = {8 * 16, w.level_size[1] - 12 * 16}
 		step_player_controller(w, cfg, 0, false, false, false, false, dt)
 		if w.coins_collected < 1 || w.score < 100 {
 			fmt.eprintln("FAIL: coin pickup did not increment score.")
 			vs.failed = true
 			return false
 		}
-		w.player.position = {40 * 16, 6 * 16}
+		w.player.position = {40 * 16, w.level_size[1] - 7 * 16}
 		step_player_controller(w, cfg, 0, false, false, false, false, dt)
 		if !w.won {
 			fmt.eprintln("FAIL: reaching Goal did not trigger victory.")

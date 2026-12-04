@@ -1030,7 +1030,8 @@ draw_text_pass :: proc(
 				pen_x -= lw
 			}
 		}
-		pen_y := position[1] + f32(line_idx) * step_y
+		y_up := pass.use_camera
+		pen_y := (position[1] - f32(line_idx) * step_y) if y_up else (position[1] + f32(line_idx) * step_y)
 
 		if snap {
 			pen_x = math.round(pen_x)
@@ -1052,7 +1053,7 @@ draw_text_pass :: proc(
 
 			if g.source.w > 0 && g.source.h > 0 {
 				gx := pen_x + g.x_offset * scale
-				gy := pen_y + g.y_offset * scale
+				gy := (pen_y - g.y_offset * scale - g.source.h * sprite_scale) if y_up else (pen_y + g.y_offset * scale)
 				if !draw_sprite(
 					draw,
 					{
@@ -1122,10 +1123,12 @@ draw_text :: proc(
 		if off == {} {
 			off = {1, 1}
 		}
+		pass := draw_current_pass(draw)
+		shadow_delta := [2]f32{off[0] * scale, (-off[1] * scale) if (pass != nil && pass.use_camera) else (off[1] * scale)}
 		if !draw_text_pass(
 			draw,
 			slot,
-			position + off * scale,
+			position + shadow_delta,
 			text,
 			scale,
 			shadow,

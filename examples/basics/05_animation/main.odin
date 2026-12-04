@@ -110,20 +110,20 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 
-	// Draw the active animated sprite magnified at the center.
+	// Draw the active animated sprite magnified above center.
 	cur_region := state.frames[state.player.frame_index].region
 	if sp, ok := framework.atlas_region_sprite(host, cur_region); ok {
 		_ = framework.draw_sprite(target, {
 			region    = sp,
-			transform = {position = {VIEW_W * 0.5, 165}, scale = {8, 8}},
+			transform = {position = {VIEW_W * 0.5, 195}, scale = {8, 8}},
 			tint      = framework.WHITE,
 		})
 	}
 
-	// Draw all 4 frames as a timeline strip highlighting the active frame.
+	// Draw all 4 frames as a timeline strip near the bottom highlighting the active frame.
 	for af, i in state.frames {
 		cx := f32(200 + i * 80)
-		cy := f32(280)
+		cy := f32(80)
 		active := i == state.player.frame_index
 		slot := framework.rect_from_center({cx, cy}, {48, 48})
 		_ = framework.draw_solid_rect(target, slot, framework.SLATE_DARK if active else framework.CHARCOAL)

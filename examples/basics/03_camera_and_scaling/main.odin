@@ -42,11 +42,11 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		return true
 	}
 
-	pan := [2]f32{
+	pan := framework.Vec2{
 		framework.action_value(tick.input, framework.Action_Id(Action.Right)) -
 			framework.action_value(tick.input, framework.Action_Id(Action.Left)),
-		framework.action_value(tick.input, framework.Action_Id(Action.Down)) -
-			framework.action_value(tick.input, framework.Action_Id(Action.Up)),
+		framework.action_value(tick.input, framework.Action_Id(Action.Up)) -
+			framework.action_value(tick.input, framework.Action_Id(Action.Down)),
 	}
 	state.camera.position += pan * (180 / framework.camera_zoom(state.camera)) * tick.dt
 
@@ -102,7 +102,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = framework.draw_solid_rect(target, {-24, -24, 48, 48}, framework.CORNFLOWER_BLUE)
 	_ = framework.draw_solid_rect(target, {96, -48, 40, 40}, framework.EMERALD)
 	_ = framework.draw_solid_rect(target, {-140, 40, 56, 36}, framework.CORAL)
-	_ = framework.draw_text(target, font, {-22, 28}, "(0, 0)", {color = framework.WHITE})
+	_ = framework.draw_text(target, font, {-22, -28}, "(0, 0)", {color = framework.WHITE})
 
 	// World-space cursor crosshair mapped through pointer_world_position.
 	if state.pointer_in {

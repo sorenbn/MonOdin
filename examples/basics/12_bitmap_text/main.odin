@@ -70,13 +70,14 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	bob := math.sin(state.time * 2.5) * 10
 	world_msg := "WORLD-SPACE LABEL\nMOVES WITH CAMERA"
 	wsz := framework.measure_text(host, state.custom_font, world_msg, 1.25, 3)
-	box := framework.Rect{VIEW_W * 0.5 - wsz[0] * 0.5 - 10, 235 + bob - 8, wsz[0] + 20, wsz[1] + 16}
+	text_top_y := f32(125) + bob
+	box := framework.Rect{VIEW_W * 0.5 - wsz[0] * 0.5 - 10, text_top_y - wsz[1] - 8, wsz[0] + 20, wsz[1] + 16}
 	_ = framework.draw_solid_rect(target, box, framework.SLATE_DARK)
 	_ = framework.draw_rect_outline(target, box, framework.CORNFLOWER_BLUE)
 	_ = framework.draw_text(
 		target,
 		state.custom_font,
-		{VIEW_W * 0.5, 235 + bob},
+		{VIEW_W * 0.5, text_top_y},
 		world_msg,
 		{scale = 1.25, color = framework.LIGHT_SKY_BLUE, align = .Center, line_spacing = 3, shadow_color = shadow},
 	)

@@ -111,14 +111,14 @@ collect_arena_colliders :: proc(
 	WALL_BACKING :: f32(32)
 	inner_left := ARENA_MARGIN_X + WALL_THICKNESS
 	inner_right := f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS
-	inner_top := ARENA_TOP + WALL_THICKNESS
-	wall_bottom := ARENA_BOTTOM + 32
+	inner_top := ARENA_TOP - WALL_THICKNESS
+	wall_bottom := ARENA_BOTTOM - 32
 
 	append(
 		out,
 		framework.Collider{
 			entity   = WALL_ID_TOP,
-			shape    = framework.AABB{min = {inner_left - WALL_BACKING, inner_top - WALL_BACKING}, max = {inner_right + WALL_BACKING, inner_top}},
+			shape    = framework.AABB{min = {inner_left - WALL_BACKING, inner_top}, max = {inner_right + WALL_BACKING, inner_top + WALL_BACKING}},
 			category = LAYER_WALL,
 			active   = true,
 		},
@@ -127,7 +127,7 @@ collect_arena_colliders :: proc(
 		out,
 		framework.Collider{
 			entity   = WALL_ID_LEFT,
-			shape    = framework.AABB{min = {inner_left - WALL_BACKING, inner_top - WALL_BACKING}, max = {inner_left, wall_bottom}},
+			shape    = framework.AABB{min = {inner_left - WALL_BACKING, wall_bottom}, max = {inner_left, inner_top + WALL_BACKING}},
 			category = LAYER_WALL,
 			active   = true,
 		},
@@ -136,7 +136,7 @@ collect_arena_colliders :: proc(
 		out,
 		framework.Collider{
 			entity   = WALL_ID_RIGHT,
-			shape    = framework.AABB{min = {inner_right, inner_top - WALL_BACKING}, max = {inner_right + WALL_BACKING, wall_bottom}},
+			shape    = framework.AABB{min = {inner_right, wall_bottom}, max = {inner_right + WALL_BACKING, inner_top + WALL_BACKING}},
 			category = LAYER_WALL,
 			active   = true,
 		},

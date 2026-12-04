@@ -88,7 +88,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 					continue
 				}
 				x := f32(48 + (i % cols) * 22)
-				y := f32(190 + (i / cols) * 14) + math.sin(state.time * 3 + f32(i) * 0.2) * 3
+				y := f32(170 - (i / cols) * 14) + math.sin(state.time * 3 + f32(i) * 0.2) * 3
 				_ = framework.draw_sprite(target, {region = framework.sprite_region(tex), transform = {position = {x, y}, scale = {1.5, 1.5}}, tint = framework.WHITE})
 			}
 		}

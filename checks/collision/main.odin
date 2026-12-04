@@ -846,7 +846,7 @@ populate_sandbox_world :: proc(state: ^Sandbox_State, host: ^framework.Host) {
 }
 
 sandbox_init :: proc(state: ^Sandbox_State, host: ^framework.Host) -> bool {
-	state.camera = framework.Camera{}
+	state.camera = framework.camera_bottom_left({WORLD_WIDTH, WORLD_HEIGHT})
 	state.response_mode = .Bounce
 	populate_sandbox_world(state, host)
 	return true

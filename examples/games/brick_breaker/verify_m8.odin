@@ -32,7 +32,7 @@ verify_ball_invariants :: proc(world: ^World_State, ball_cfg: Ball_Config, label
 	r := ball.kind.(Ball_Data).radius
 	if ball.position[0] < ARENA_INNER_LEFT + r - 0.1 ||
 	   ball.position[0] > ARENA_INNER_RIGHT - r + 0.1 ||
-	   ball.position[1] < ARENA_INNER_TOP + r - 0.1 {
+	   ball.position[1] > ARENA_INNER_TOP - r + 0.1 {
 		fmt.eprintf("FAIL [%s]: ball escaped inner arena walls at %v.\n", label, ball.position)
 		return false
 	}
@@ -72,7 +72,7 @@ verify_m8_init :: proc(v: ^Verify_M8_State, host: ^framework.Host) -> bool {
 		ball := framework.entity_get(&world.entities, world.ball_id)
 		paddle.position[0] = ARENA_INNER_RIGHT - paddle_cfg.width * 0.5 - 12
 		ball.position = {ARENA_INNER_RIGHT - BALL_RADIUS - 2, PADDLE_Y}
-		ball.velocity = {0, 120}
+		ball.velocity = {0, -120}
 
 		for _ in 0 ..< 4 {
 			step_paddle_with_sweep(world, host, state.audio, paddle_cfg, ball_cfg, 0, true, ARENA_INNER_RIGHT + 200, dt)
@@ -97,7 +97,7 @@ verify_m8_init :: proc(v: ^Verify_M8_State, host: ^framework.Host) -> bool {
 		// Embed ball directly inside paddle center and step 10 ticks.
 		ball := framework.entity_get(&world.entities, world.ball_id)
 		ball.position = {GAME_WIDTH * 0.5, PADDLE_Y}
-		ball.velocity = {120, 180}
+		ball.velocity = {120, -180}
 		for _ in 0 ..< 10 {
 			step_ball_sweeps(world, host, state.audio, ball_cfg, dt)
 			framework.flush_entity_pool(&world.entities)
@@ -139,8 +139,8 @@ verify_m8_init :: proc(v: ^Verify_M8_State, host: ^framework.Host) -> bool {
 
 		initial_bricks := world.bricks_remaining
 		ball := framework.entity_get(&world.entities, world.ball_id)
-		ball.position = {target_pos[0], target_pos[1] + BRICK_HEIGHT * 0.5 + BALL_RADIUS + 2}
-		ball.velocity = enforce_ball_velocity({0, -ball_cfg.speed}, ball_cfg)
+		ball.position = {target_pos[0], target_pos[1] - BRICK_HEIGHT * 0.5 - BALL_RADIUS - 2}
+		ball.velocity = enforce_ball_velocity({0, ball_cfg.speed}, ball_cfg)
 
 		// Step enough ticks to hit that single brick and bounce back down cleanly.
 		for _ in 0 ..< 5 {
@@ -162,8 +162,8 @@ verify_m8_init :: proc(v: ^Verify_M8_State, host: ^framework.Host) -> bool {
 
 		// Aim ball directly into top-left inner wall corner and step 60 ticks.
 		ball = framework.entity_get(&world.entities, world.ball_id)
-		ball.position = {ARENA_INNER_LEFT + 20, ARENA_INNER_TOP + 20}
-		ball.velocity = enforce_ball_velocity({-ball_cfg.speed, -ball_cfg.speed}, ball_cfg)
+		ball.position = {ARENA_INNER_LEFT + 20, ARENA_INNER_TOP - 20}
+		ball.velocity = enforce_ball_velocity({-ball_cfg.speed, ball_cfg.speed}, ball_cfg)
 		for _ in 0 ..< 60 {
 			step_ball_sweeps(world, host, state.audio, ball_cfg, dt)
 			framework.flush_entity_pool(&world.entities)
@@ -205,8 +205,8 @@ verify_m8_init :: proc(v: ^Verify_M8_State, host: ^framework.Host) -> bool {
 
 		launch_ball(world, host, state.audio, ball_cfg)
 		ball := framework.entity_get(&world.entities, world.ball_id)
-		ball.position = {last_brick_pos[0], last_brick_pos[1] + BRICK_HEIGHT * 0.5 + BALL_RADIUS + 4}
-		ball.velocity = enforce_ball_velocity({0, -ball_cfg.speed}, ball_cfg)
+		ball.position = {last_brick_pos[0], last_brick_pos[1] - BRICK_HEIGHT * 0.5 - BALL_RADIUS - 4}
+		ball.velocity = enforce_ball_velocity({0, ball_cfg.speed}, ball_cfg)
 
 		for _ in 0 ..< 15 {
 			step_ball_sweeps(world, host, state.audio, ball_cfg, dt)
@@ -234,8 +234,8 @@ verify_m8_init :: proc(v: ^Verify_M8_State, host: ^framework.Host) -> bool {
 			launch_ball(world, host, state.audio, ball_cfg)
 			ball := framework.entity_get(&world.entities, world.ball_id)
 			// Place ball below paddle moving downward across the loss boundary.
-			ball.position = {ARENA_INNER_LEFT + 20, ARENA_BOTTOM - 2}
-			ball.velocity = enforce_ball_velocity({0, ball_cfg.speed}, ball_cfg)
+			ball.position = {ARENA_INNER_LEFT + 20, ARENA_BOTTOM + 2}
+			ball.velocity = enforce_ball_velocity({0, -ball_cfg.speed}, ball_cfg)
 
 			for _ in 0 ..< 20 {
 				step_ball_sweeps(world, host, state.audio, ball_cfg, dt)

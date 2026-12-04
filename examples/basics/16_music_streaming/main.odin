@@ -137,15 +137,20 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	if !framework.begin_world_pass(target, state.camera, framework.OBSIDIAN) {
 		return false
 	}
+	if !framework.end_world_pass(target) {
+		return false
+	}
 
-	// Draw live streaming playback progress bar.
+	if !framework.begin_screen_pass(target, .Logical_Viewport) {
+		return false
+	}
+	// Draw live streaming playback progress bar and fade/duck meters in UI space.
 	bar := framework.Rect{64, 178, VIEW_W - 128, 26}
 	frac := clamp(info.position_seconds / max(info.duration_seconds, f32(0.001)), f32(0), f32(1))
 	_ = framework.draw_solid_rect(target, bar, framework.CHARCOAL)
 	_ = framework.draw_solid_rect(target, {bar.x, bar.y, bar.w * frac, bar.h}, framework.CORNFLOWER_BLUE if info.state == .Playing else framework.GOLD)
 	_ = framework.draw_rect_outline(target, bar, framework.SLATE_GRAY)
 
-	// Fade envelope meter + Ducking meter bars.
 	fbar := framework.Rect{64, 224, 220, 14}
 	_ = framework.draw_solid_rect(target, fbar, framework.CHARCOAL)
 	_ = framework.draw_solid_rect(target, {fbar.x, fbar.y, fbar.w * clamp(info.fade_gain, f32(0), f32(1)), fbar.h}, framework.CORNFLOWER_BLUE)
@@ -155,14 +160,6 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	_ = framework.draw_solid_rect(target, dbar, framework.CHARCOAL)
 	_ = framework.draw_solid_rect(target, {dbar.x, dbar.y, dbar.w * clamp(info.duck_multiplier, f32(0), f32(1)), dbar.h}, framework.EMERALD)
 	_ = framework.draw_rect_outline(target, dbar, framework.SLATE_GRAY)
-
-	if !framework.end_world_pass(target) {
-		return false
-	}
-
-	if !framework.begin_screen_pass(target, .Logical_Viewport) {
-		return false
-	}
 	codec_str := "OGG Vorbis" if info.codec == .Ogg_Vorbis else ("WAV Stream" if info.codec == .Wav_Stream else "None")
 	state_str := "Fading Out" if info.fading_out else ("Playing" if info.state == .Playing else ("Paused" if info.state == .Paused else "Stopped"))
 	track_name := filepath.base(info.path) if len(info.path) > 0 else "None"

@@ -101,9 +101,9 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 			b.vel[0] = -b.vel[0]
 			b.pos[0] = clamp(b.pos[0], 24, VIEW_W - 24)
 		}
-		if b.pos[1] < 56 || b.pos[1] > VIEW_H - 32 {
+		if b.pos[1] < 32 || b.pos[1] > VIEW_H - 56 {
 			b.vel[1] = -b.vel[1]
-			b.pos[1] = clamp(b.pos[1], 56, VIEW_H - 32)
+			b.pos[1] = clamp(b.pos[1], 32, VIEW_H - 56)
 		}
 	}
 
@@ -120,7 +120,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 
-	_ = framework.draw_rect_outline(target, {16, 48, VIEW_W - 32, VIEW_H - 72}, framework.DIM_GRAY)
+	_ = framework.draw_rect_outline(target, {16, 24, VIEW_W - 32, VIEW_H - 72}, framework.DIM_GRAY)
 	for b in framework.entity_dense_slice(&w.pool) {
 		r := framework.rect_from_center(b.pos, {16, 16})
 		_ = framework.draw_solid_rect(target, r, b.color)

@@ -494,7 +494,7 @@ advance_verify_draw :: proc(
 		return i32(math.floor(vp.rect.x + x * vp.scale))
 	}
 	ly :: proc(vp: framework.Presentation_Viewport, y: f32) -> i32 {
-		return i32(math.floor(vp.rect.y + y * vp.scale))
+		return i32(math.floor(vp.rect.y + (f32(LOGICAL_H) - y) * vp.scale))
 	}
 
 	info, info_ok := framework.shader_info(host, state.fog_shader)
@@ -796,7 +796,7 @@ draw :: proc(
 ) -> bool {
 	_ = frame
 
-	if !framework.begin_world_pass(target, framework.Camera{}, framework.Color{16, 20, 30, 255}) {
+	if !framework.begin_world_pass(target, framework.camera_bottom_left({LOGICAL_W, LOGICAL_H}), framework.Color{16, 20, 30, 255}) {
 		return false
 	}
 

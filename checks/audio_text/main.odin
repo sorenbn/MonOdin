@@ -111,7 +111,7 @@ count_non_bg_pixels :: proc(pixels: []framework.Color, width, height: i32, bg: f
 }
 
 demo_init :: proc(state: ^Audio_Text_State, host: ^framework.Host) -> bool {
-	state.camera = framework.Camera{}
+	state.camera = framework.camera_bottom_left({LOGICAL_WIDTH, LOGICAL_HEIGHT})
 	framework.set_diagnostics_anchor(host, {12, 130})
 	framework.set_diagnostics_visible(host, true)
 
@@ -549,14 +549,14 @@ demo_draw :: proc(state: ^Audio_Text_State, host: ^framework.Host, target: ^fram
 		return false
 	}
 
-	bob_y := 220 + math.sin(state.elapsed_time * 2.5) * 8
-	world_box := framework.Rect{190, bob_y - 18, 260, 44}
+	bob_y := 140 + math.sin(state.elapsed_time * 2.5) * 8
+	world_box := framework.Rect{190, bob_y - 26, 260, 44}
 	if !framework.draw_solid_rect(target, world_box, {30, 41, 59, 255}) ||
 	   !framework.draw_rect_outline(target, world_box, {56, 189, 248, 255}) ||
 	   !framework.draw_text(
 			   target,
 			   state.ui_font,
-			   {320, bob_y - 6},
+			   {320, bob_y + 10},
 			   "WORLD-SPACE BITMAP LABEL\nBATCHED WITH FONT TEXTURE",
 			   {scale = 1.25, color = {125, 211, 252, 255}, align = .Center, line_spacing = 2, shadow_color = shadow},
 		   ) {

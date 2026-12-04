@@ -5,8 +5,8 @@ import "core:math"
 
 ARENA_INNER_LEFT :: ARENA_MARGIN_X + WALL_THICKNESS
 ARENA_INNER_RIGHT :: f32(GAME_WIDTH) - ARENA_MARGIN_X - WALL_THICKNESS
-ARENA_INNER_TOP :: ARENA_TOP + WALL_THICKNESS
-LOSS_BOUNDARY_Y :: ARENA_BOTTOM + BALL_RADIUS + 8
+ARENA_INNER_TOP :: ARENA_TOP - WALL_THICKNESS
+LOSS_BOUNDARY_Y :: ARENA_BOTTOM - BALL_RADIUS - 8
 
 MAX_BALL_SWEEP_ITERS :: 8
 MAX_OVERLAP_RESOLVE_ITERS :: 4
@@ -25,12 +25,12 @@ enforce_ball_velocity :: proc(vel: [2]f32, cfg: Ball_Config) -> [2]f32 {
 
 	dir := framework.vec2_normalize(vel)
 	if framework.vec2_length_sq(dir) == 0 {
-		dir = {0.35, -0.9367}
+		dir = {0.35, 0.9367}
 	}
 
 	out := dir * speed
 	if abs(out[1]) < min_vy {
-		sign_y: f32 = -1.0 if out[1] <= 0 else 1.0
+		sign_y: f32 = 1.0 if out[1] >= 0 else -1.0
 		sign_x: f32 = 1.0 if out[0] >= 0 else -1.0
 		out[1] = sign_y * min_vy
 		out[0] = sign_x * math.sqrt(max(speed * speed - min_vy * min_vy, 0.0))
@@ -40,7 +40,7 @@ enforce_ball_velocity :: proc(vel: [2]f32, cfg: Ball_Config) -> [2]f32 {
 }
 
 // Compute the classic arcade paddle-angle bounce velocity based on horizontal impact
-// offset from the paddle center (always directed upward at ball_cfg.speed).
+// offset from the paddle center (always directed upward in +Y at ball_cfg.speed).
 compute_paddle_bounce_velocity :: proc(
 	hit_x: f32,
 	paddle_x: f32,
@@ -49,7 +49,7 @@ compute_paddle_bounce_velocity :: proc(
 ) -> [2]f32 {
 	offset := clamp((hit_x - paddle_x) / max(paddle_half_w, 1.0), -1.0, 1.0)
 	angle := offset * MAX_BOUNCE_ANGLE_RAD
-	dir := [2]f32{math.sin(angle), -math.cos(angle)}
+	dir := [2]f32{math.sin(angle), math.cos(angle)}
 	return enforce_ball_velocity(dir * ball_cfg.speed, ball_cfg)
 }
 
@@ -58,13 +58,13 @@ compute_paddle_bounce_velocity :: proc(
 clamp_ball_inside_walls :: proc(pos: [2]f32, radius: f32) -> [2]f32 {
 	return {
 		clamp(pos[0], ARENA_INNER_LEFT + radius + SEPARATION_EPS, ARENA_INNER_RIGHT - radius - SEPARATION_EPS),
-		max(pos[1], ARENA_INNER_TOP + radius + SEPARATION_EPS),
+		min(pos[1], ARENA_INNER_TOP - radius - SEPARATION_EPS),
 	}
 }
 
 // Return the resting serve position of the ball centered directly above the paddle.
 ball_attached_position :: proc(paddle_x: f32, radius: f32) -> [2]f32 {
-	return {paddle_x, PADDLE_Y - PADDLE_HEIGHT * 0.5 - radius - 1.5}
+	return {paddle_x, PADDLE_Y + PADDLE_HEIGHT * 0.5 + radius + 1.5}
 }
 
 // Apply live Ball_Config changes at the pre-update boundary: updates tint and rescales
@@ -148,7 +148,7 @@ launch_ball :: proc(
 	if abs(bias) < 0.15 {
 		bias = 0.28
 	}
-	dir := [2]f32{bias, -1.0}
+	dir := [2]f32{bias, 1.0}
 	ball.velocity = enforce_ball_velocity(dir * ball_cfg.speed, ball_cfg)
 	bdata.launched = true
 	world.play_state = .Playing
@@ -242,26 +242,26 @@ step_paddle_with_sweep :: proc(
 		return
 	}
 
-	paddle_top := PADDLE_Y - PADDLE_HEIGHT * 0.5
+	paddle_top := PADDLE_Y + PADDLE_HEIGHT * 0.5
 	push_dir: f32 = 1.0 if paddle_dx > 0 else -1.0
 	side_clear_x := new_x + push_dir * (half_w + radius + SEPARATION_EPS)
 	would_pinch_wall := side_clear_x < ARENA_INNER_LEFT + radius || side_clear_x > ARENA_INNER_RIGHT - radius
 
 	// If hitting near the top of the paddle OR if pushing horizontally would pinch the ball
 	// into a side wall, pop the ball cleanly above the paddle with bounded arcade bounce speed.
-	if ball.position[1] <= PADDLE_Y || would_pinch_wall {
-		ball.position = clamp_ball_inside_walls({ball.position[0], paddle_top - radius - SEPARATION_EPS}, radius)
+	if ball.position[1] >= PADDLE_Y || would_pinch_wall {
+		ball.position = clamp_ball_inside_walls({ball.position[0], paddle_top + radius + SEPARATION_EPS}, radius)
 		ball.velocity = compute_paddle_bounce_velocity(ball.position[0], new_x, half_w, ball_cfg)
 	} else {
 		ball.position = clamp_ball_inside_walls({side_clear_x, ball.position[1]}, radius)
-		ball.velocity = enforce_ball_velocity({push_dir * abs(ball_cfg.speed * 0.75), -abs(ball_cfg.minimum_vertical_speed)}, ball_cfg)
+		ball.velocity = enforce_ball_velocity({push_dir * abs(ball_cfg.speed * 0.75), abs(ball_cfg.minimum_vertical_speed)}, ball_cfg)
 	}
 
 	world.combo = 0
 	if host != nil {
 		_ = framework.play_sound(host, audio.paddle_hit, .SFX, 0.8)
 	}
-	spawn_hit_sparks(world, {ball.position[0], paddle_top}, {0, -1}, paddle_cfg.tint, 3)
+	spawn_hit_sparks(world, {ball.position[0], paddle_top}, {0, 1}, paddle_cfg.tint, 3)
 }
 
 // Resolve any pre-existing overlap on the ball (for example after paddle width changes or
@@ -294,11 +294,11 @@ resolve_ball_initial_overlaps :: proc(
 
 			// If embedded inside the paddle, resolve upward above the top surface to prevent pinching.
 			if h.category == LAYER_PADDLE {
-				paddle_top := PADDLE_Y - PADDLE_HEIGHT * 0.5
-				if ball.position[1] <= PADDLE_Y + PADDLE_HEIGHT * 0.25 {
-					ball.position[1] = min(ball.position[1], paddle_top - radius - SEPARATION_EPS)
-					if ball.velocity[1] > 0 {
-						ball.velocity = enforce_ball_velocity({ball.velocity[0], -abs(ball.velocity[1])}, ball_cfg)
+				paddle_top := PADDLE_Y + PADDLE_HEIGHT * 0.5
+				if ball.position[1] >= PADDLE_Y - PADDLE_HEIGHT * 0.25 {
+					ball.position[1] = max(ball.position[1], paddle_top + radius + SEPARATION_EPS)
+					if ball.velocity[1] < 0 {
+						ball.velocity = enforce_ball_velocity({ball.velocity[0], abs(ball.velocity[1])}, ball_cfg)
 					}
 					continue
 				}
@@ -385,7 +385,7 @@ step_ball_sweeps :: proc(
 			paddle_half_w := (paddle.size[0] * 0.5) if paddle != nil else PADDLE_BASE_WIDTH * 0.5
 			paddle_tint := paddle.tint if paddle != nil else framework.WHITE
 
-			if hit.normal[1] < -0.45 {
+			if hit.normal[1] > 0.45 {
 				ball.velocity = compute_paddle_bounce_velocity(hit.position[0], paddle_x, paddle_half_w, ball_cfg)
 			} else if framework.vec2_dot(ball.velocity, hit.normal) < 0 {
 				ball.velocity = enforce_ball_velocity(framework.vec2_reflect(ball.velocity, hit.normal), ball_cfg)
@@ -455,7 +455,7 @@ step_ball_sweeps :: proc(
 	}
 
 	// Check bottom loss boundary.
-	if world.play_state == .Playing && ball.position[1] > LOSS_BOUNDARY_Y {
+	if world.play_state == .Playing && ball.position[1] < LOSS_BOUNDARY_Y {
 		world.lives = max(world.lives - 1, 0)
 		world.combo = 0
 		if host != nil {
@@ -501,7 +501,7 @@ step_effects :: proc(world: ^World_State, dt: f32) {
 		}
 
 		e.previous_position = e.position
-		e.velocity[1] += 180.0 * dt
+		e.velocity[1] -= 180.0 * dt
 		e.velocity = framework.damp(e.velocity, framework.Vec2{}, 2.2, dt)
 		e.position += e.velocity * dt
 

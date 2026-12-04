@@ -45,8 +45,8 @@ Ldtk_Field :: struct {
 Ldtk_Entity :: struct {
 	identifier: string,
 	iid:        string,
-	position:   [2]f32, // Top-left pixel position in level space (adjusted by -pivot * size).
-	raw_px:     [2]f32, // Raw LDtk pivot pixel position inside the level.
+	position:   [2]f32, // Bottom-left world position in Y-up level space (adjusted by pivot and flipped from LDtk Y-down).
+	raw_px:     [2]f32, // Raw LDtk pivot pixel position inside the level (original LDtk Y-down).
 	pivot:      [2]f32, // Normalized pivot in [0..1].
 	size:       [2]f32,
 	fields:     []Ldtk_Field,
@@ -54,7 +54,7 @@ Ldtk_Entity :: struct {
 
 // One renderable tile imported from an LDtk Tiles, AutoLayer, or auto-tiled IntGrid layer.
 Ldtk_Tile :: struct {
-	pos:     [2]f32, // Top-left pixel position in level space.
+	pos:     [2]f32, // Bottom-left position in Y-up level space.
 	src:     Rect,   // Source rectangle in tileset texture pixels.
 	flip:    Flip,   // Horizontal and/or vertical UV flip decoded from LDtk's bitmask `f`.
 	alpha:   f32,    // Per-tile opacity in [0..1].
@@ -69,7 +69,8 @@ Ldtk_Layer :: struct {
 	grid_size:       int,
 	cols:            int,
 	rows:            int,
-	offset:          [2]f32,
+	level_height:    f32,    // Parent level height in pixels used to convert LDtk Y-down rows into Y-up world coordinates.
+	offset:          [2]f32, // World-space layer offset (Y-up).
 	opacity:         f32,
 	visible:         bool,
 	tileset_uid:     int,
@@ -238,6 +239,7 @@ ldtk_lookup_tileset :: proc(tilesets: []Ldtk_Tileset, uid: int) -> (Texture_Hand
 ldtk_parse_tiles :: proc(
 	arr: json.Array,
 	grid_size: int,
+	level_h: f32,
 	allocator: mem.Allocator,
 ) -> []Ldtk_Tile {
 	if len(arr) == 0 {
@@ -271,7 +273,7 @@ ldtk_parse_tiles :: proc(
 		}
 
 		tiles[out_idx] = {
-			pos     = px,
+			pos     = {px[0], level_h - px[1] - gs},
 			src     = {src[0], src[1], gs, gs},
 			flip    = flip,
 			alpha   = alpha,
@@ -360,6 +362,7 @@ ldtk_parse_fields :: proc(arr: json.Array, allocator: mem.Allocator) -> []Ldtk_F
 ldtk_parse_layers :: proc(
 	arr: json.Array,
 	tilesets: []Ldtk_Tileset,
+	level_h: f32,
 	allocator: mem.Allocator,
 ) -> []Ldtk_Layer {
 	if len(arr) == 0 {
@@ -402,7 +405,8 @@ ldtk_parse_layers :: proc(
 			grid_size       = grid_size,
 			cols            = cols,
 			rows            = rows,
-			offset          = {f32(ldtk_json_int(l_obj, "__pxTotalOffsetX", 0)), f32(ldtk_json_int(l_obj, "__pxTotalOffsetY", 0))},
+			level_height    = level_h,
+			offset          = {f32(ldtk_json_int(l_obj, "__pxTotalOffsetX", 0)), -f32(ldtk_json_int(l_obj, "__pxTotalOffsetY", 0))},
 			opacity         = clamp(ldtk_json_f32(l_obj, "__opacity", 1.0), f32(0), f32(1)),
 			visible         = ldtk_json_bool(l_obj, "visible", true),
 			tileset_uid     = ts_uid,
@@ -428,13 +432,13 @@ ldtk_parse_layers :: proc(
 		// Parse tiles from gridTiles (Tiles layer) or autoLayerTiles (AutoLayer / IntGrid with rules).
 		if gt_val, has_gt := l_obj["gridTiles"]; has_gt {
 			if gt_arr, is_arr := gt_val.(json.Array); is_arr && len(gt_arr) > 0 {
-				layer.tiles = ldtk_parse_tiles(gt_arr, tile_px, allocator)
+				layer.tiles = ldtk_parse_tiles(gt_arr, tile_px, level_h, allocator)
 			}
 		}
 		if len(layer.tiles) == 0 {
 			if at_val, has_at := l_obj["autoLayerTiles"]; has_at {
 				if at_arr, is_arr := at_val.(json.Array); is_arr && len(at_arr) > 0 {
-					layer.tiles = ldtk_parse_tiles(at_arr, tile_px, allocator)
+					layer.tiles = ldtk_parse_tiles(at_arr, tile_px, level_h, allocator)
 				}
 			}
 		}
@@ -454,6 +458,7 @@ ldtk_parse_layers :: proc(
 					w := f32(ldtk_json_int(e_obj, "width", grid_size))
 					h := f32(ldtk_json_int(e_obj, "height", grid_size))
 					top_left := [2]f32{raw_px[0] - pivot[0] * w, raw_px[1] - pivot[1] * h}
+					bottom_left := [2]f32{top_left[0], level_h - top_left[1] - h}
 
 					ent_fields: []Ldtk_Field
 					if fi_val, has_fi := e_obj["fieldInstances"]; has_fi {
@@ -465,7 +470,7 @@ ldtk_parse_layers :: proc(
 					ents[e_out] = {
 						identifier = strings.clone(ldtk_json_string(e_obj, "__identifier"), allocator),
 						iid        = strings.clone(ldtk_json_string(e_obj, "iid"), allocator),
-						position   = top_left,
+						position   = bottom_left,
 						raw_px     = raw_px,
 						pivot      = pivot,
 						size       = {w, h},
@@ -635,10 +640,13 @@ load_ldtk_map :: proc(
 					bg_str = ldtk_json_string(level_obj, "bgColor")
 				}
 
+				level_w := f32(ldtk_json_int(level_obj, "pxWid", 0))
+				level_h := f32(ldtk_json_int(level_obj, "pxHei", 0))
+
 				layers: []Ldtk_Layer
 				if li_val, has_li := level_obj["layerInstances"]; has_li {
 					if li_arr, li_ok := li_val.(json.Array); li_ok {
-						layers = ldtk_parse_layers(li_arr, tilesets_dyn[:], alloc)
+						layers = ldtk_parse_layers(li_arr, tilesets_dyn[:], level_h, alloc)
 					}
 				}
 
@@ -646,8 +654,8 @@ load_ldtk_map :: proc(
 					uid        = ldtk_json_int(level_obj, "uid", 0),
 					identifier = strings.clone(ident, alloc),
 					iid        = strings.clone(ldtk_json_string(level_obj, "iid"), alloc),
-					world_pos  = {f32(ldtk_json_int(level_obj, "worldX", 0)), f32(ldtk_json_int(level_obj, "worldY", 0))},
-					size       = {f32(ldtk_json_int(level_obj, "pxWid", 0)), f32(ldtk_json_int(level_obj, "pxHei", 0))},
+					world_pos  = {f32(ldtk_json_int(level_obj, "worldX", 0)), -f32(ldtk_json_int(level_obj, "worldY", 0))},
+					size       = {level_w, level_h},
 					bg_color   = ldtk_parse_hex_color(bg_str, project_bg),
 					layers     = layers,
 				})
@@ -915,7 +923,8 @@ ldtk_build_merged_aabbs :: proc(
 				}
 			}
 
-			min_pt := [2]f32{base[0] + f32(c) * gs, base[1] + f32(r) * gs}
+			grid_h := layer.level_height if layer.level_height > 0 else f32(rows) * gs
+			min_pt := [2]f32{base[0] + f32(c) * gs, base[1] + (grid_h - f32(r + h) * gs)}
 			max_pt := [2]f32{min_pt[0] + f32(w) * gs, min_pt[1] + f32(h) * gs}
 			append(&out, AABB{min = min_pt, max = max_pt})
 		}

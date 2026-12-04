@@ -72,18 +72,18 @@ start_card_sequence :: proc(state: ^State) {
 	framework.tween_cancel_owner(&state.group, CARD_OWNER)
 	state.seq_runs += 1
 
-	// Chain Vec2 motion: drop in -> hold -> slide right -> bounce home.
+	// Chain Vec2 motion in Y-up World Space: drop in -> hold -> slide down-right -> bounce home.
 	state.card_pos = framework.tween_start_vec2(
 		&state.group,
-		{485, 86},
-		{485, 178},
+		{485, 274},
+		{485, 182},
 		duration = 0.55,
 		ease_kind = .Back_Out,
 		owner = CARD_OWNER,
 	)
 	_ = framework.tween_then_wait(&state.group, state.card_pos, 0.25)
-	_ = framework.tween_then_vec2(&state.group, state.card_pos, {548, 228}, 0.5, .Cubic_In_Out)
-	_ = framework.tween_then_vec2(&state.group, state.card_pos, {485, 178}, 0.65, .Elastic_Out)
+	_ = framework.tween_then_vec2(&state.group, state.card_pos, {548, 132}, 0.5, .Cubic_In_Out)
+	_ = framework.tween_then_vec2(&state.group, state.card_pos, {485, 182}, 0.65, .Elastic_Out)
 
 	// Chain Rect size & Color transition owned by the same entity id.
 	state.card_rect = framework.tween_start_rect(
@@ -176,11 +176,11 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 
 	// Left panel: Inline value-type Tween(f32) + Tween(Color) tracks.
-	_ = framework.draw_solid_rect(target, {16, 62, 336, 254}, framework.CHARCOAL)
-	_ = framework.draw_rect_outline(target, {16, 62, 336, 254}, framework.DIM_GRAY)
+	_ = framework.draw_solid_rect(target, {16, 44, 336, 254}, framework.CHARCOAL)
+	_ = framework.draw_rect_outline(target, {16, 44, 336, 254}, framework.DIM_GRAY)
 
 	for tr, i in state.tracks {
-		y := f32(94 + i * 38)
+		y := f32(VIEW_H - (94 + i * 38))
 		x := framework.tween_value(tr.pos)
 		col := framework.tween_value(tr.tint)
 
@@ -190,8 +190,8 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 
 	// Right panel: Managed Tween_Group sequence (Vec2 + Rect + Color).
-	_ = framework.draw_solid_rect(target, {368, 62, 256, 254}, framework.CHARCOAL)
-	_ = framework.draw_rect_outline(target, {368, 62, 256, 254}, framework.DIM_GRAY)
+	_ = framework.draw_solid_rect(target, {368, 44, 256, 254}, framework.CHARCOAL)
+	_ = framework.draw_rect_outline(target, {368, 44, 256, 254}, framework.DIM_GRAY)
 
 	pos, pos_ok := framework.tween_get_vec2(&state.group, state.card_pos)
 	sz_r, sz_ok := framework.tween_get_rect(&state.group, state.card_rect)
@@ -221,7 +221,8 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 	}
 
 	if pos_ok {
-		_ = framework.draw_text(target, font, {pos[0], pos[1] - 4}, fmt.tprintf("SEQ #%d", state.seq_runs), {color = framework.OBSIDIAN, align = .Center})
+		sp := framework.world_to_screen(state.camera, pos)
+		_ = framework.draw_text(target, font, {sp[0], sp[1] - 4}, fmt.tprintf("SEQ #%d", state.seq_runs), {color = framework.OBSIDIAN, align = .Center})
 	} else {
 		_ = framework.draw_text(target, font, {496, 184}, "Cancelled! Press T or Click", {color = framework.CORAL, align = .Center})
 	}

@@ -16,7 +16,7 @@ Game_State :: struct {
 // Initialize application state and resources owned across world resets.
 init :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	_ = host
-	state.camera = framework.Camera{}
+	state.camera = framework.camera_bottom_left({LOGICAL_WIDTH, LOGICAL_HEIGHT})
 	return true
 }
 

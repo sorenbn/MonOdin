@@ -45,11 +45,11 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		return true
 	}
 
-	move := [2]f32{
+	move := framework.Vec2{
 		framework.action_value(tick.input, framework.Action_Id(Action.Right)) -
 			framework.action_value(tick.input, framework.Action_Id(Action.Left)),
-		framework.action_value(tick.input, framework.Action_Id(Action.Down)) -
-			framework.action_value(tick.input, framework.Action_Id(Action.Up)),
+		framework.action_value(tick.input, framework.Action_Id(Action.Up)) -
+			framework.action_value(tick.input, framework.Action_Id(Action.Down)),
 	}
 	state.player_pos += move * 180 * tick.dt
 	state.player_pos = framework.rect_clamp_point({-300, -170, 600, 340}, state.player_pos)

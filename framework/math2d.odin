@@ -47,29 +47,29 @@ vec2_dot :: #force_inline proc "contextless" (a, b: Vec2) -> f32 {
 }
 
 // Return the 2D scalar cross product (determinant) a.x * b.y - a.y * b.x.
-// Positive when b is clockwise from a in MonOdin's X-right, Y-down coordinate space.
+// Positive when b is counter-clockwise from a in MonOdin's Y-up World Space.
 vec2_cross :: #force_inline proc "contextless" (a, b: Vec2) -> f32 {
 	return a[0] * b[1] - a[1] * b[0]
 }
 
-// Return the 90-degree clockwise perpendicular vector {-v.y, v.x} in X-right, Y-down space.
+// Return the 90-degree counter-clockwise perpendicular vector {-v.y, v.x} in Y-up World Space.
 vec2_perp :: #force_inline proc "contextless" (v: Vec2) -> Vec2 {
 	return {-v[1], v[0]}
 }
 
-// Rotate v clockwise by radians in MonOdin's X-right, Y-down coordinate space.
+// Rotate v counter-clockwise by radians in MonOdin's Y-up World Space.
 vec2_rotate :: #force_inline proc "contextless" (v: Vec2, radians: f32) -> Vec2 {
 	s, c := math.sincos(radians)
 	return {v[0] * c - v[1] * s, v[0] * s + v[1] * c}
 }
 
-// Return a unit direction vector pointing at radians (0 = +X right, PI/2 = +Y down).
+// Return a unit direction vector pointing at radians (0 = +X right, PI/2 = +Y up).
 vec2_from_angle :: #force_inline proc "contextless" (radians: f32) -> Vec2 {
 	s, c := math.sincos(radians)
 	return {c, s}
 }
 
-// Return the clockwise angle of v in radians in [-PI, PI] (0 = +X right, PI/2 = +Y down).
+// Return the counter-clockwise angle of v in radians in [-PI, PI] (0 = +X right, PI/2 = +Y up).
 vec2_angle :: #force_inline proc "contextless" (v: Vec2) -> f32 {
 	return math.atan2(v[1], v[0])
 }

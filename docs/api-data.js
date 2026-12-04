@@ -845,7 +845,7 @@
                                             "file":  "draw.odin"
                                         },
                                         {
-                                            "body":  "Transform :: struct {\n\tposition: [2]f32, // World or pass coordinates where the sprite pivot is placed.\n\tscale:    [2]f32, // Scale multiplier; {0, 0} defaults to {1, 1}.\n\trotation: f32,    // Clockwise rotation in radians (X right, Y down).\n}",
+                                            "body":  "Transform :: struct {\n\tposition: [2]f32, // World (Y-up) or screen (Y-down) coordinates where the sprite pivot is placed.\n\tscale:    [2]f32, // Scale multiplier; {0, 0} defaults to {1, 1}.\n\trotation: f32,    // Counter-clockwise radians in World (Y-up) passes; clockwise in Screen (Y-down) passes.\n}",
                                             "name":  "Transform",
                                             "signature":  "Transform :: struct {",
                                             "doc":  "2D placement for a sprite.",
@@ -854,11 +854,11 @@
                                             "file":  "draw.odin"
                                         },
                                         {
-                                            "body":  "Sprite_Region :: struct {\n\ttexture: Texture_Handle,\n\tsource:  Rect,   // Source rectangle in texture pixels; zero width and height use the full texture.\n\tpivot:   [2]f32, // Pivot offset in source pixels relative to source top-left.\n}",
+                                            "body":  "Sprite_Region :: struct {\n\ttexture: Texture_Handle,\n\tsource:  Rect,   // Source rectangle in texture pixels; zero width and height use the full texture.\n\tpivot:   [2]f32, // Pivot offset in source pixels ({w*0.5, h*0.5} is center in both spaces).\n}",
                                             "name":  "Sprite_Region",
                                             "signature":  "Sprite_Region :: struct {",
-                                            "doc":  "Reference to a sub-rectangle of a texture atlas.\npivot is in source pixels relative to the region\u0027s top-left corner ({0, 0}).",
-                                            "line":  24,
+                                            "doc":  "Reference to a sub-rectangle of a texture atlas.\nsource is in texture pixels (top-left origin). pivot is in source pixels relative to\nthe region\u0027s bottom-left in World (Y-up) passes and top-left in Screen (Y-down) passes.",
+                                            "line":  25,
                                             "kind":  "struct",
                                             "file":  "draw.odin"
                                         },
@@ -867,7 +867,7 @@
                                             "name":  "Sprite_Draw",
                                             "signature":  "Sprite_Draw :: struct {",
                                             "doc":  "Description of a single sprite draw submission.",
-                                            "line":  31,
+                                            "line":  32,
                                             "kind":  "struct",
                                             "file":  "draw.odin"
                                         },
@@ -876,7 +876,7 @@
                                             "name":  "Pass_Kind",
                                             "signature":  "Pass_Kind :: enum {",
                                             "doc":  "",
-                                            "line":  41,
+                                            "line":  42,
                                             "kind":  "enum",
                                             "file":  "draw.odin"
                                         },
@@ -885,7 +885,7 @@
                                             "name":  "Screen_Space",
                                             "signature":  "Screen_Space :: enum {",
                                             "doc":  "Coordinate space used by a native-resolution screen/UI pass.",
-                                            "line":  48,
+                                            "line":  49,
                                             "kind":  "enum",
                                             "file":  "draw.odin"
                                         },
@@ -894,7 +894,7 @@
                                             "name":  "MAX_PASS_DEPTH",
                                             "signature":  "MAX_PASS_DEPTH :: 8",
                                             "doc":  "",
-                                            "line":  53,
+                                            "line":  54,
                                             "kind":  "const",
                                             "file":  "draw.odin"
                                         },
@@ -903,7 +903,7 @@
                                             "name":  "Render_Pass",
                                             "signature":  "Render_Pass :: struct {",
                                             "doc":  "",
-                                            "line":  55,
+                                            "line":  56,
                                             "kind":  "struct",
                                             "file":  "draw.odin"
                                         },
@@ -912,7 +912,7 @@
                                             "name":  "Draw",
                                             "signature":  "Draw :: struct {",
                                             "doc":  "Borrowed per-frame drawing context passed to game.draw.\nUse explicit begin_world_pass / end_world_pass, begin_screen_pass / end_screen_pass,\nand begin_target_pass / end_target_pass calls to structure rendering.",
-                                            "line":  71,
+                                            "line":  72,
                                             "kind":  "struct",
                                             "file":  "draw.odin"
                                         },
@@ -921,7 +921,7 @@
                                             "name":  "draw_record_submission",
                                             "signature":  "draw_record_submission :: proc(draw: ^Draw, key: Batch_Key, is_sprite: bool)",
                                             "doc":  "Record one submitted draw operation and increment estimated_batches whenever\npipeline, target, texture, filter, blend, material, or clip state changes.",
-                                            "line":  86,
+                                            "line":  87,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -930,7 +930,7 @@
                                             "name":  "draw_break_batch",
                                             "signature":  "draw_break_batch :: proc(draw: ^Draw)",
                                             "doc":  "Force the next submission to open a new estimated batch (e.g. after a pass\nswitch or an in-use uniform update that flushes SDL\u0027s render queue).",
-                                            "line":  106,
+                                            "line":  107,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -939,7 +939,7 @@
                                             "name":  "sprite_region",
                                             "signature":  "sprite_region :: proc(\n\ttexture: Texture_Handle,\n\tsource: Rect =",
                                             "doc":  "Construct a Sprite_Region from texture, source rectangle (in texture pixels),\nand pivot (in source pixels relative to source top-left).",
-                                            "line":  114,
+                                            "line":  115,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -948,7 +948,7 @@
                                             "name":  "sprite_region_centered",
                                             "signature":  "sprite_region_centered :: proc(texture: Texture_Handle, source: Rect) -\u003e Sprite_Region",
                                             "doc":  "Construct a Sprite_Region whose pivot is centered at {source.w * 0.5, source.h * 0.5}.",
-                                            "line":  123,
+                                            "line":  124,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -957,7 +957,7 @@
                                             "name":  "draw_context_begin",
                                             "signature":  "draw_context_begin :: proc(host: ^Host, viewport: Presentation_Viewport) -\u003e Draw",
                                             "doc":  "Initialize a frame Draw context targeting viewport on host.",
-                                            "line":  132,
+                                            "line":  133,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -966,7 +966,7 @@
                                             "name":  "draw_context_abort",
                                             "signature":  "draw_context_abort :: proc(draw: ^Draw)",
                                             "doc":  "Clean up any open render passes after a failed game.draw so SDL and texture\nbound counts return to a valid state.",
-                                            "line":  138,
+                                            "line":  139,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -975,7 +975,7 @@
                                             "name":  "draw_clear_material",
                                             "signature":  "draw_clear_material :: proc(draw: ^Draw) -\u003e bool",
                                             "doc":  "Clear any active custom GPU render state on draw so subsequent untextured draws,\ndefault sprites, or canvas composites use SDL\u0027s standard 2D pipeline.",
-                                            "line":  162,
+                                            "line":  163,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -984,7 +984,7 @@
                                             "name":  "draw_apply_material",
                                             "signature":  "draw_apply_material :: proc(\n\tdraw: ^Draw,\n\tmaterial_handle: Material_Handle,\n\tprimary_texture: Texture_Handle,\n) -\u003e bool",
                                             "doc":  "Bind the GPU render state for sprite_material (or reset to nil for ordinary sprites),\nvalidating primary/extra texture compatibility and uploading uniforms only when dirty.",
-                                            "line":  177,
+                                            "line":  178,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -993,7 +993,7 @@
                                             "name":  "draw_context_end",
                                             "signature":  "draw_context_end :: proc(draw: ^Draw) -\u003e bool",
                                             "doc":  "Finalize a frame Draw context after game.draw succeeds.\nFails if any render pass was left open. Clears untouched backbuffers to black.",
-                                            "line":  246,
+                                            "line":  247,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1002,7 +1002,7 @@
                                             "name":  "draw_viewport",
                                             "signature":  "draw_viewport :: proc(draw: ^Draw) -\u003e Presentation_Viewport",
                                             "doc":  "Return the active presentation viewport for this frame\u0027s drawing target.",
-                                            "line":  273,
+                                            "line":  274,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1011,7 +1011,7 @@
                                             "name":  "draw_current_pass",
                                             "signature":  "draw_current_pass :: proc(draw: ^Draw) -\u003e ^Render_Pass",
                                             "doc":  "Return the currently active Render_Pass on draw, or nil if no pass is open.",
-                                            "line":  278,
+                                            "line":  279,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1020,7 +1020,7 @@
                                             "name":  "rect_to_sdl_rect",
                                             "signature":  "rect_to_sdl_rect :: proc(r: Rect) -\u003e sdl.Rect",
                                             "doc":  "Convert a float Rect to an integer SDL_Rect rounded to pixel edges.",
-                                            "line":  287,
+                                            "line":  288,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1029,7 +1029,7 @@
                                             "name":  "apply_render_pass",
                                             "signature":  "apply_render_pass :: proc(renderer: ^sdl.Renderer, pass: ^Render_Pass) -\u003e bool",
                                             "doc":  "Bind pass\u0027s SDL render target, viewport, and optional clip rect.",
-                                            "line":  296,
+                                            "line":  297,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1038,7 +1038,7 @@
                                             "name":  "begin_world_pass",
                                             "signature":  "begin_world_pass :: proc(\n\tdraw: ^Draw,\n\tcamera: Camera =",
                                             "doc":  "Begin the top-level world pass using camera.\nIn .Canvas mode, draws target the logical-resolution canvas texture and composite\nonto the window backbuffer during end_world_pass. In .Direct mode, draws target\nthe native window backbuffer clipped to the aspect-preserving viewport.\nMust be closed with end_world_pass. Returns false on misuse or SDL error.",
-                                            "line":  325,
+                                            "line":  326,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1047,7 +1047,7 @@
                                             "name":  "end_world_pass",
                                             "signature":  "end_world_pass :: proc(draw: ^Draw) -\u003e bool",
                                             "doc":  "End the active world pass. In .Canvas mode, composites the logical canvas onto\nthe window backbuffer inside the aspect-preserving presentation viewport.\nReturns false if no world pass is active on top of the stack or SDL fails.",
-                                            "line":  438,
+                                            "line":  439,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1056,7 +1056,7 @@
                                             "name":  "begin_screen_pass",
                                             "signature":  "begin_screen_pass :: proc(\n\tdraw: ^Draw,\n\tspace: Screen_Space = .Logical_Viewport,\n\tclear_color: Maybe(Color) = nil,\n\tclip_to_viewport: bool = false,\n) -\u003e bool",
                                             "doc":  "Begin a top-level native-resolution screen/UI pass directly on the window backbuffer.\nspace selects whether draw coordinates are in logical viewport units (.Logical_Viewport)\naligned to the playable bounds, or raw physical drawable pixels (.Native_Pixels).\nMust be closed with end_screen_pass. Returns false on misuse or SDL error.",
-                                            "line":  488,
+                                            "line":  489,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1065,7 +1065,7 @@
                                             "name":  "end_screen_pass",
                                             "signature":  "end_screen_pass :: proc(draw: ^Draw) -\u003e bool",
                                             "doc":  "End the active screen/UI pass and clear any clip rectangle.\nReturns false if no screen pass is active on top of the stack or SDL fails.",
-                                            "line":  543,
+                                            "line":  544,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1074,7 +1074,7 @@
                                             "name":  "set_draw_clip_rect",
                                             "signature":  "set_draw_clip_rect :: proc(draw: ^Draw, clip: Maybe(Rect)) -\u003e bool",
                                             "doc":  "Update the clip rectangle on the currently active render pass (in target pixel\ncoordinates), or clear clipping when clip is nil.",
-                                            "line":  560,
+                                            "line":  561,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1083,7 +1083,7 @@
                                             "name":  "begin_target_pass",
                                             "signature":  "begin_target_pass :: proc(\n\tdraw: ^Draw,\n\ttarget: Texture_Handle,\n\tclear_color: Maybe(Color) = nil,\n\tcamera: Camera =",
                                             "doc":  "Begin rendering into an offscreen render-target texture handle.\nMay be called either at top level or nested inside an active world, screen, or\nouter target pass; end_target_pass restores the previously active backing target.\nFails if target is invalid, not a render target, already active on the pass stack,\nor if MAX_PASS_DEPTH would be exceeded.",
-                                            "line":  591,
+                                            "line":  592,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1092,7 +1092,7 @@
                                             "name":  "end_target_pass",
                                             "signature":  "end_target_pass :: proc(draw: ^Draw) -\u003e bool",
                                             "doc":  "End the active offscreen target pass and restore the previously active backing\ntarget (such as the logical canvas in .Canvas mode, the window backbuffer, or an\nenclosing offscreen target) along with its viewport and clip rectangle.",
-                                            "line":  658,
+                                            "line":  659,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1101,7 +1101,7 @@
                                             "name":  "clear_pass",
                                             "signature":  "clear_pass :: proc(draw: ^Draw, color: Color) -\u003e bool",
                                             "doc":  "Clear the currently active render pass to color. Respects playable viewport\nbounds in a .Direct world pass so letterbox bars stay intact.",
-                                            "line":  692,
+                                            "line":  693,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1110,7 +1110,7 @@
                                             "name":  "pass_to_logical",
                                             "signature":  "pass_to_logical :: proc(pass: ^Render_Pass, pos: [2]f32) -\u003e [2]f32",
                                             "doc":  "Map a point from pass/world space into logical pass coordinates (before viewport offset/scale).",
-                                            "line":  725,
+                                            "line":  726,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1119,7 +1119,7 @@
                                             "name":  "logical_to_target_pixel",
                                             "signature":  "logical_to_target_pixel :: proc(pass: ^Render_Pass, logical_pos: [2]f32) -\u003e [2]f32",
                                             "doc":  "Map a logical pass coordinate into target pixel coordinates.",
-                                            "line":  734,
+                                            "line":  735,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1128,7 +1128,7 @@
                                             "name":  "color_to_sdl_fcolor",
                                             "signature":  "color_to_sdl_fcolor :: proc(color: Color, blend: Blend_Mode) -\u003e sdl.FColor",
                                             "doc":  "Convert RGBA u8 color to normalized SDL FColor, premultiplying RGB by alpha when\ncompositing with .Premultiplied_Alpha so tinted render targets stay halo-free.",
-                                            "line":  740,
+                                            "line":  741,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1137,7 +1137,7 @@
                                             "name":  "prepare_texture_state",
                                             "signature":  "prepare_texture_state :: proc(\n\tstore: ^Texture_Store,\n\tslot: ^Texture_Slot,\n\tfilter_override: Texture_Filter,\n\tblend_override: Maybe(Blend_Mode),\n) -\u003e (\n\teffective_blend: Blend_Mode,\n\tok: bool,\n)",
                                             "doc":  "Apply cached texture scale and blend modes to slot only when they actually change.",
-                                            "line":  756,
+                                            "line":  757,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1146,7 +1146,7 @@
                                             "name":  "draw_sprite",
                                             "signature":  "draw_sprite :: proc(draw: ^Draw, sprite: Sprite_Draw) -\u003e bool",
                                             "doc":  "Draw a textured sprite quad inside the active render pass using SDL\u0027s batched\ngeometry path. Adjacent sprites sharing a texture, filter, and blend mode merge\ninto one GPU draw call even when their source regions, transforms, or tints differ.\nFails if no pass is active, the texture handle is invalid, or the texture is\ncurrently bound as an active render target.",
-                                            "line":  791,
+                                            "line":  792,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1155,7 +1155,7 @@
                                             "name":  "draw_solid_rect",
                                             "signature":  "draw_solid_rect :: proc(\n\tdraw: ^Draw,\n\trect: Rect,\n\tcolor: Color,\n\twhite_region: Sprite_Region =",
                                             "doc":  "Draw a solid colored quad using the textured sprite pipeline so it can batch\nalongside surrounding sprites. Pass a 1x1 white Sprite_Region inside your sprite\natlas to merge directly into that atlas\u0027s batch, or omit white_region to use the\nhost\u0027s built-in 1x1 white texture. pivot is in rect-local units relative to top-left.",
-                                            "line":  938,
+                                            "line":  952,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1164,7 +1164,7 @@
                                             "name":  "draw_rect",
                                             "signature":  "draw_rect :: proc(draw: ^Draw, rect: Rect, color: Color) -\u003e bool",
                                             "doc":  "Fill rect in the active pass\u0027s coordinate space using SDL\u0027s untextured solid path.\nNote: untextured rectangles bind SDL\u0027s solid pipeline and split adjacent sprite\nbatches; use draw_solid_rect with an atlas white region when batching with sprites.",
-                                            "line":  993,
+                                            "line":  1007,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1173,7 +1173,7 @@
                                             "name":  "draw_rect_outline",
                                             "signature":  "draw_rect_outline :: proc(draw: ^Draw, rect: Rect, color: Color) -\u003e bool",
                                             "doc":  "Draw a 1-pixel wireframe outline around rect in the active pass\u0027s coordinate space.\nUntextured line draws split adjacent sprite batches.",
-                                            "line":  1089,
+                                            "line":  1108,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1182,7 +1182,7 @@
                                             "name":  "draw_line",
                                             "signature":  "draw_line :: proc(draw: ^Draw, start, end: [2]f32, color: Color) -\u003e bool",
                                             "doc":  "Draw a line segment from start to end in the active pass\u0027s coordinate space.\nNote: untextured lines bind SDL\u0027s solid pipeline and split adjacent sprite batches.",
-                                            "line":  1105,
+                                            "line":  1124,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1191,7 +1191,7 @@
                                             "name":  "draw_debug_text",
                                             "signature":  "draw_debug_text :: proc(draw: ^Draw, position: [2]f32, text: string, color: Color) -\u003e bool",
                                             "doc":  "Draw small diagnostic bitmap text at position in the active pass\u0027s coordinate space.\nScales crisp 8px debug characters by the active pass scale when larger than 1x.",
-                                            "line":  1150,
+                                            "line":  1169,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1200,7 +1200,7 @@
                                             "name":  "capture_backbuffer_rgba",
                                             "signature":  "capture_backbuffer_rgba :: proc(\n\tdraw: ^Draw,\n\tallocator: mem.Allocator,\n) -\u003e (\n\tpixels: []Color,\n\twidth, height: i32,\n\tok: bool,\n)",
                                             "doc":  "Read back the window backbuffer\u0027s rendered pixels as RGBA32 into a newly allocated\nslice (owned by caller, freed with allocator). Must be called inside game.draw\nafter closing all passes (pass_depth == 0) and before presentation.",
-                                            "line":  1244,
+                                            "line":  1263,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1250,11 +1250,11 @@
                                             "file":  "camera.odin"
                                         },
                                         {
-                                            "body":  "Camera :: struct {\n\tposition:   [2]f32, // World point anchored at origin.\n\torigin:     [2]f32, // Anchor in logical viewport coordinates.\n\tzoom:       f32,    // Scale factor (\u003e 0). Zero or negative is treated as 1.\n\trotation:   f32,    // Clockwise camera rotation in radians (X right, Y down).\n\tsnap_pixel: bool,   // Snap draw placement to whole logical pixels during rendering.\n}",
+                                            "body":  "Camera :: struct {\n\tposition:   [2]f32, // World point anchored at origin (Y-up).\n\torigin:     [2]f32, // Anchor in logical viewport coordinates (Y-down screen space).\n\tzoom:       f32,    // Scale factor (\u003e 0). Zero or negative is treated as 1.\n\trotation:   f32,    // Counter-clockwise camera rotation in radians (X right, Y up).\n\tsnap_pixel: bool,   // Snap draw placement to whole logical pixels during rendering.\n}",
                                             "name":  "Camera",
                                             "signature":  "Camera :: struct {",
-                                            "doc":  "2D camera mapping world coordinates (X right, Y down) into logical screen space.\nA zero-valued Camera{} is the identity view (origin {0, 0}, zoom 1, rotation 0).",
-                                            "line":  122,
+                                            "doc":  "2D camera mapping Y-up world coordinates (X right, Y up, counter-clockwise rotation)\ninto Y-down logical screen space ({0, 0} top-left, {logical_w, logical_h} bottom-right).\nUse camera_centered or camera_bottom_left for standard 2D views.",
+                                            "line":  123,
                                             "kind":  "struct",
                                             "file":  "camera.odin"
                                         },
@@ -1262,8 +1262,17 @@
                                             "body":  "",
                                             "name":  "camera_centered",
                                             "signature":  "camera_centered :: proc(\n\tlogical_size: [2]i32,\n\tposition: [2]f32 =",
-                                            "doc":  "Return a camera whose anchor sits at the center of logical_size.",
-                                            "line":  131,
+                                            "doc":  "Return a camera whose anchor sits at the center of logical_size.\nWith default position = {0, 0}, world origin sits at screen center; pass\nposition = {logical_w * 0.5, logical_h * 0.5} to place {0, 0} at bottom-left.",
+                                            "line":  134,
+                                            "kind":  "proc",
+                                            "file":  "camera.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "camera_bottom_left",
+                                            "signature":  "camera_bottom_left :: proc(\n\tlogical_size: [2]i32,\n\tposition: [2]f32 =",
+                                            "doc":  "Return a Y-up camera anchored at the bottom-left corner of logical_size so world\n{0, 0} maps to bottom-left and {logical_w, logical_h} maps to top-right.",
+                                            "line":  152,
                                             "kind":  "proc",
                                             "file":  "camera.odin"
                                         },
@@ -1272,7 +1281,7 @@
                                             "name":  "camera_zoom",
                                             "signature":  "camera_zoom :: proc(camera: Camera) -\u003e f32",
                                             "doc":  "Return camera\u0027s effective positive zoom factor, defaulting non-positive values to 1.",
-                                            "line":  148,
+                                            "line":  169,
                                             "kind":  "proc",
                                             "file":  "camera.odin"
                                         },
@@ -1280,8 +1289,8 @@
                                             "body":  "",
                                             "name":  "world_to_screen",
                                             "signature":  "world_to_screen :: proc(camera: Camera, world_pos: [2]f32) -\u003e [2]f32",
-                                            "doc":  "Convert world_pos (in world units) to logical screen coordinates using camera.\nPure transform usable without a window or active renderer pass.",
-                                            "line":  154,
+                                            "doc":  "Convert world_pos (Y-up world units) to logical screen coordinates (Y-down) using camera.\nPure transform usable without a window or active renderer pass.",
+                                            "line":  175,
                                             "kind":  "proc",
                                             "file":  "camera.odin"
                                         },
@@ -1289,8 +1298,8 @@
                                             "body":  "",
                                             "name":  "screen_to_world",
                                             "signature":  "screen_to_world :: proc(camera: Camera, screen_pos: [2]f32) -\u003e [2]f32",
-                                            "doc":  "Convert screen_pos (in logical screen coordinates) to world coordinates using camera.\nExact inverse of world_to_screen; usable without a window or active renderer pass.",
-                                            "line":  173,
+                                            "doc":  "Convert screen_pos (Y-down logical screen coordinates) to Y-up world coordinates using camera.\nExact inverse of world_to_screen; usable without a window or active renderer pass.",
+                                            "line":  194,
                                             "kind":  "proc",
                                             "file":  "camera.odin"
                                         },
@@ -1299,7 +1308,7 @@
                                             "name":  "window_to_world",
                                             "signature":  "window_to_world :: proc(\n\twindow_pos: [2]f32,\n\twindow_size: [2]i32,\n\tviewport: Presentation_Viewport,\n\tcamera: Camera,\n) -\u003e (\n\tworld_pos: [2]f32,\n\tinside: bool,\n)",
                                             "doc":  "Convert window_pos (in OS window points) directly to world coordinates through\nviewport and camera. Returns the world point and whether it lies inside the\nplayable presentation viewport.",
-                                            "line":  193,
+                                            "line":  217,
                                             "kind":  "proc",
                                             "file":  "camera.odin"
                                         },
@@ -1308,7 +1317,7 @@
                                             "name":  "world_to_window",
                                             "signature":  "world_to_window :: proc(\n\tworld_pos: [2]f32,\n\twindow_size: [2]i32,\n\tviewport: Presentation_Viewport,\n\tcamera: Camera,\n) -\u003e [2]f32",
                                             "doc":  "Convert world_pos directly into OS window points through camera and viewport.",
-                                            "line":  207,
+                                            "line":  231,
                                             "kind":  "proc",
                                             "file":  "camera.odin"
                                         },
@@ -1317,7 +1326,7 @@
                                             "name":  "pointer_world_position",
                                             "signature":  "pointer_world_position :: proc(input: Input, camera: Camera) -\u003e (world_pos: [2]f32, inside: bool)",
                                             "doc":  "Convert input\u0027s logical pointer position into world coordinates using camera.\nReturns the world position and whether the pointer is inside the playable viewport.",
-                                            "line":  219,
+                                            "line":  243,
                                             "kind":  "proc",
                                             "file":  "camera.odin"
                                         },
@@ -5454,7 +5463,7 @@
                                             "name":  "draw_text",
                                             "signature":  "draw_text :: proc(\n\tdraw: ^Draw,\n\tfont: Font_Handle,\n\tposition: [2]f32,\n\ttext: string,\n\tdesc: Text_Draw_Desc =",
                                             "doc":  "Draw bitmap text inside any active World, Screen, or Target render pass using font.\nAll glyphs submit as batched sprites sharing font\u0027s texture. Supports alignment,\nmulti-line \u0027\\n\u0027 text, scaling, and optional crisp drop shadows.",
-                                            "line":  1093,
+                                            "line":  1094,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         }
@@ -7725,7 +7734,7 @@
                                             "body":  "",
                                             "name":  "vec2_cross",
                                             "signature":  "vec2_cross :: #force_inline proc \"contextless\" (a, b: Vec2) -\u003e f32",
-                                            "doc":  "Return the 2D scalar cross product (determinant) a.x * b.y - a.y * b.x.\nPositive when b is clockwise from a in MonOdin\u0027s X-right, Y-down coordinate space.",
+                                            "doc":  "Return the 2D scalar cross product (determinant) a.x * b.y - a.y * b.x.\nPositive when b is counter-clockwise from a in MonOdin\u0027s Y-up World Space.",
                                             "line":  51,
                                             "kind":  "proc",
                                             "file":  "math2d.odin"
@@ -7734,7 +7743,7 @@
                                             "body":  "",
                                             "name":  "vec2_perp",
                                             "signature":  "vec2_perp :: #force_inline proc \"contextless\" (v: Vec2) -\u003e Vec2",
-                                            "doc":  "Return the 90-degree clockwise perpendicular vector {-v.y, v.x} in X-right, Y-down space.",
+                                            "doc":  "Return the 90-degree counter-clockwise perpendicular vector {-v.y, v.x} in Y-up World Space.",
                                             "line":  56,
                                             "kind":  "proc",
                                             "file":  "math2d.odin"
@@ -7743,7 +7752,7 @@
                                             "body":  "",
                                             "name":  "vec2_rotate",
                                             "signature":  "vec2_rotate :: #force_inline proc \"contextless\" (v: Vec2, radians: f32) -\u003e Vec2",
-                                            "doc":  "Rotate v clockwise by radians in MonOdin\u0027s X-right, Y-down coordinate space.",
+                                            "doc":  "Rotate v counter-clockwise by radians in MonOdin\u0027s Y-up World Space.",
                                             "line":  61,
                                             "kind":  "proc",
                                             "file":  "math2d.odin"
@@ -7752,7 +7761,7 @@
                                             "body":  "",
                                             "name":  "vec2_from_angle",
                                             "signature":  "vec2_from_angle :: #force_inline proc \"contextless\" (radians: f32) -\u003e Vec2",
-                                            "doc":  "Return a unit direction vector pointing at radians (0 = +X right, PI/2 = +Y down).",
+                                            "doc":  "Return a unit direction vector pointing at radians (0 = +X right, PI/2 = +Y up).",
                                             "line":  67,
                                             "kind":  "proc",
                                             "file":  "math2d.odin"
@@ -7761,7 +7770,7 @@
                                             "body":  "",
                                             "name":  "vec2_angle",
                                             "signature":  "vec2_angle :: #force_inline proc \"contextless\" (v: Vec2) -\u003e f32",
-                                            "doc":  "Return the clockwise angle of v in radians in [-PI, PI] (0 = +X right, PI/2 = +Y down).",
+                                            "doc":  "Return the counter-clockwise angle of v in radians in [-PI, PI] (0 = +X right, PI/2 = +Y up).",
                                             "line":  73,
                                             "kind":  "proc",
                                             "file":  "math2d.odin"
@@ -8534,7 +8543,7 @@
                                             "file":  "ldtk.odin"
                                         },
                                         {
-                                            "body":  "Ldtk_Entity :: struct {\n\tidentifier: string,\n\tiid:        string,\n\tposition:   [2]f32, // Top-left pixel position in level space (adjusted by -pivot * size).\n\traw_px:     [2]f32, // Raw LDtk pivot pixel position inside the level.\n\tpivot:      [2]f32, // Normalized pivot in [0..1].\n\tsize:       [2]f32,\n\tfields:     []Ldtk_Field,\n}",
+                                            "body":  "Ldtk_Entity :: struct {\n\tidentifier: string,\n\tiid:        string,\n\tposition:   [2]f32, // Bottom-left world position in Y-up level space (adjusted by pivot and flipped from LDtk Y-down).\n\traw_px:     [2]f32, // Raw LDtk pivot pixel position inside the level (original LDtk Y-down).\n\tpivot:      [2]f32, // Normalized pivot in [0..1].\n\tsize:       [2]f32,\n\tfields:     []Ldtk_Field,\n}",
                                             "name":  "Ldtk_Entity",
                                             "signature":  "Ldtk_Entity :: struct {",
                                             "doc":  "One entity spawn marker imported from an LDtk Entities layer.",
@@ -8543,7 +8552,7 @@
                                             "file":  "ldtk.odin"
                                         },
                                         {
-                                            "body":  "Ldtk_Tile :: struct {\n\tpos:     [2]f32, // Top-left pixel position in level space.\n\tsrc:     Rect,   // Source rectangle in tileset texture pixels.\n\tflip:    Flip,   // Horizontal and/or vertical UV flip decoded from LDtk\u0027s bitmask `f`.\n\talpha:   f32,    // Per-tile opacity in [0..1].\n\ttile_id: int,\n}",
+                                            "body":  "Ldtk_Tile :: struct {\n\tpos:     [2]f32, // Bottom-left position in Y-up level space.\n\tsrc:     Rect,   // Source rectangle in tileset texture pixels.\n\tflip:    Flip,   // Horizontal and/or vertical UV flip decoded from LDtk\u0027s bitmask `f`.\n\talpha:   f32,    // Per-tile opacity in [0..1].\n\ttile_id: int,\n}",
                                             "name":  "Ldtk_Tile",
                                             "signature":  "Ldtk_Tile :: struct {",
                                             "doc":  "One renderable tile imported from an LDtk Tiles, AutoLayer, or auto-tiled IntGrid layer.",
@@ -8552,7 +8561,7 @@
                                             "file":  "ldtk.odin"
                                         },
                                         {
-                                            "body":  "Ldtk_Layer :: struct {\n\tidentifier:      string,\n\tkind:            Ldtk_Layer_Kind,\n\tgrid_size:       int,\n\tcols:            int,\n\trows:            int,\n\toffset:          [2]f32,\n\topacity:         f32,\n\tvisible:         bool,\n\ttileset_uid:     int,\n\ttileset_texture: Texture_Handle,\n\tint_grid:        []i32,\n\ttiles:           []Ldtk_Tile,\n\tentities:        []Ldtk_Entity,\n}",
+                                            "body":  "Ldtk_Layer :: struct {\n\tidentifier:      string,\n\tkind:            Ldtk_Layer_Kind,\n\tgrid_size:       int,\n\tcols:            int,\n\trows:            int,\n\tlevel_height:    f32,    // Parent level height in pixels used to convert LDtk Y-down rows into Y-up world coordinates.\n\toffset:          [2]f32, // World-space layer offset (Y-up).\n\topacity:         f32,\n\tvisible:         bool,\n\ttileset_uid:     int,\n\ttileset_texture: Texture_Handle,\n\tint_grid:        []i32,\n\ttiles:           []Ldtk_Tile,\n\tentities:        []Ldtk_Entity,\n}",
                                             "name":  "Ldtk_Layer",
                                             "signature":  "Ldtk_Layer :: struct {",
                                             "doc":  "One imported LDtk layer instance. Layers in Ldtk_Level.layers are stored bottom-to-top\nso iterating forward draws in the exact visual order shown in LDtk.",
@@ -8565,7 +8574,7 @@
                                             "name":  "Ldtk_Level",
                                             "signature":  "Ldtk_Level :: struct {",
                                             "doc":  "One imported LDtk level (either embedded inside .ldtk or loaded from an external .ldtkl file).",
-                                            "line":  83,
+                                            "line":  84,
                                             "kind":  "struct",
                                             "file":  "ldtk.odin"
                                         },
@@ -8574,7 +8583,7 @@
                                             "name":  "Ldtk_Tileset",
                                             "signature":  "Ldtk_Tileset :: struct {",
                                             "doc":  "One tileset definition from an LDtk project and its deduplicated GPU texture handle.",
-                                            "line":  94,
+                                            "line":  95,
                                             "kind":  "struct",
                                             "file":  "ldtk.odin"
                                         },
@@ -8583,7 +8592,7 @@
                                             "name":  "Ldtk_Map",
                                             "signature":  "Ldtk_Map :: struct {",
                                             "doc":  "Loaded LDtk project containing deduplicated tileset textures and imported levels.\nRelease CPU memory and owned GPU textures with destroy_ldtk_map.",
-                                            "line":  106,
+                                            "line":  107,
                                             "kind":  "struct",
                                             "file":  "ldtk.odin"
                                         },
@@ -8592,7 +8601,7 @@
                                             "name":  "Ldtk_Load_Desc",
                                             "signature":  "Ldtk_Load_Desc :: struct {",
                                             "doc":  "Options passed to load_ldtk_map.",
-                                            "line":  117,
+                                            "line":  118,
                                             "kind":  "struct",
                                             "file":  "ldtk.odin"
                                         },
@@ -8601,7 +8610,7 @@
                                             "name":  "ldtk_parse_hex_color",
                                             "signature":  "ldtk_parse_hex_color :: proc(hex: string, fallback: Color =",
                                             "doc":  "Parse a \"#RRGGBB\" or \"#RRGGBBAA\" hex color string into a framework Color.",
-                                            "line":  125,
+                                            "line":  126,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8610,7 +8619,7 @@
                                             "name":  "ldtk_json_int",
                                             "signature":  "ldtk_json_int :: proc(obj: json.Object, key: string, fallback: int = 0) -\u003e int",
                                             "doc":  "Internal JSON helper: read an integer field from a JSON object with fallback.",
-                                            "line":  152,
+                                            "line":  153,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8619,7 +8628,7 @@
                                             "name":  "ldtk_json_f32",
                                             "signature":  "ldtk_json_f32 :: proc(obj: json.Object, key: string, fallback: f32 = 0) -\u003e f32",
                                             "doc":  "Internal JSON helper: read a float field from a JSON object with fallback.",
-                                            "line":  167,
+                                            "line":  168,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8628,7 +8637,7 @@
                                             "name":  "ldtk_json_bool",
                                             "signature":  "ldtk_json_bool :: proc(obj: json.Object, key: string, fallback: bool = false) -\u003e bool",
                                             "doc":  "Internal JSON helper: read a bool field from a JSON object with fallback.",
-                                            "line":  182,
+                                            "line":  183,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8637,7 +8646,7 @@
                                             "name":  "ldtk_json_string",
                                             "signature":  "ldtk_json_string :: proc(obj: json.Object, key: string) -\u003e string",
                                             "doc":  "Internal JSON helper: read a string field from a JSON object (returns \"\" if missing or null).",
-                                            "line":  194,
+                                            "line":  195,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8646,7 +8655,7 @@
                                             "name":  "ldtk_json_vec2",
                                             "signature":  "ldtk_json_vec2 :: proc(obj: json.Object, key: string, fallback: [2]f32 =",
                                             "doc":  "Internal JSON helper: read a 2-element numeric array as [2]f32.",
-                                            "line":  206,
+                                            "line":  207,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8655,16 +8664,16 @@
                                             "name":  "ldtk_lookup_tileset",
                                             "signature":  "ldtk_lookup_tileset :: proc(tilesets: []Ldtk_Tileset, uid: int) -\u003e (Texture_Handle, int, bool)",
                                             "doc":  "Internal helper: find a loaded tileset\u0027s texture handle and tile grid size by UID.",
-                                            "line":  228,
+                                            "line":  229,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
                                         {
                                             "body":  "",
                                             "name":  "ldtk_parse_tiles",
-                                            "signature":  "ldtk_parse_tiles :: proc(\n\tarr: json.Array,\n\tgrid_size: int,\n\tallocator: mem.Allocator,\n) -\u003e []Ldtk_Tile",
+                                            "signature":  "ldtk_parse_tiles :: proc(\n\tarr: json.Array,\n\tgrid_size: int,\n\tlevel_h: f32,\n\tallocator: mem.Allocator,\n) -\u003e []Ldtk_Tile",
                                             "doc":  "Internal helper: parse one LDtk tile array (gridTiles or autoLayerTiles) into dst.",
-                                            "line":  238,
+                                            "line":  239,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8673,16 +8682,16 @@
                                             "name":  "ldtk_parse_fields",
                                             "signature":  "ldtk_parse_fields :: proc(arr: json.Array, allocator: mem.Allocator) -\u003e []Ldtk_Field",
                                             "doc":  "Internal helper: parse one LDtk entity fieldInstances array.",
-                                            "line":  287,
+                                            "line":  289,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
                                         {
                                             "body":  "",
                                             "name":  "ldtk_parse_layers",
-                                            "signature":  "ldtk_parse_layers :: proc(\n\tarr: json.Array,\n\ttilesets: []Ldtk_Tileset,\n\tallocator: mem.Allocator,\n) -\u003e []Ldtk_Layer",
+                                            "signature":  "ldtk_parse_layers :: proc(\n\tarr: json.Array,\n\ttilesets: []Ldtk_Tileset,\n\tlevel_h: f32,\n\tallocator: mem.Allocator,\n) -\u003e []Ldtk_Layer",
                                             "doc":  "Internal helper: parse one LDtk layerInstances array into bottom-to-top Ldtk_Layer slices.",
-                                            "line":  360,
+                                            "line":  362,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8691,7 +8700,7 @@
                                             "name":  "load_ldtk_map",
                                             "signature":  "load_ldtk_map :: proc(\n\thost: ^Host,\n\tpath: string,\n\tdesc: Ldtk_Load_Desc =",
                                             "doc":  "Load an LDtk (.ldtk) project file (including optional external .ldtkl level files) using\nOdin\u0027s stdlib core:encoding/json. When host != nil and !desc.skip_textures, automatically\nloads and deduplicates each tileset PNG through load_texture_png.\nRelease CPU memory and owned GPU textures with destroy_ldtk_map.",
-                                            "line":  491,
+                                            "line":  496,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8700,7 +8709,7 @@
                                             "name":  "destroy_ldtk_map",
                                             "signature":  "destroy_ldtk_map :: proc(host: ^Host, ldtk_map: ^Ldtk_Map)",
                                             "doc":  "Release all CPU memory and GPU tileset textures owned by ldtk_map.\nSafe to call on a zeroed or already-destroyed Ldtk_Map.",
-                                            "line":  677,
+                                            "line":  685,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8709,7 +8718,7 @@
                                             "name":  "ldtk_map_has_changed",
                                             "signature":  "ldtk_map_has_changed :: proc(ldtk_map: ^Ldtk_Map) -\u003e bool",
                                             "doc":  "Check whether the source .ldtk file on disk has changed since load_ldtk_map (and update\nthe stored stamp when changed). Always returns false when LIVE_RELOAD_ENABLED is false.",
-                                            "line":  730,
+                                            "line":  738,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8718,7 +8727,7 @@
                                             "name":  "ldtk_find_level",
                                             "signature":  "ldtk_find_level :: proc(ldtk_map: ^Ldtk_Map, identifier: string) -\u003e (^Ldtk_Level, bool)",
                                             "doc":  "Find a loaded LDtk level by its identifier string.",
-                                            "line":  748,
+                                            "line":  756,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8727,7 +8736,7 @@
                                             "name":  "ldtk_find_layer",
                                             "signature":  "ldtk_find_layer :: proc(level: ^Ldtk_Level, identifier: string) -\u003e (^Ldtk_Layer, bool)",
                                             "doc":  "Find a layer inside level by its identifier string.",
-                                            "line":  761,
+                                            "line":  769,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8736,7 +8745,7 @@
                                             "name":  "ldtk_entity_field",
                                             "signature":  "ldtk_entity_field :: proc(entity: ^Ldtk_Entity, name: string) -\u003e (Ldtk_Field, bool)",
                                             "doc":  "Look up a custom field on entity by name.",
-                                            "line":  774,
+                                            "line":  782,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8745,7 +8754,7 @@
                                             "name":  "ldtk_field_int",
                                             "signature":  "ldtk_field_int :: proc(entity: ^Ldtk_Entity, name: string, fallback: i64 = 0) -\u003e i64",
                                             "doc":  "Read an integer custom field from entity, returning fallback if missing or a different kind.",
-                                            "line":  787,
+                                            "line":  795,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8754,7 +8763,7 @@
                                             "name":  "ldtk_field_float",
                                             "signature":  "ldtk_field_float :: proc(entity: ^Ldtk_Entity, name: string, fallback: f32 = 0) -\u003e f32",
                                             "doc":  "Read a float custom field from entity, returning fallback if missing or a different kind.",
-                                            "line":  800,
+                                            "line":  808,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8763,7 +8772,7 @@
                                             "name":  "ldtk_field_bool",
                                             "signature":  "ldtk_field_bool :: proc(entity: ^Ldtk_Entity, name: string, fallback: bool = false) -\u003e bool",
                                             "doc":  "Read a boolean custom field from entity, returning fallback if missing or a different kind.",
-                                            "line":  813,
+                                            "line":  821,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8772,7 +8781,7 @@
                                             "name":  "ldtk_field_string",
                                             "signature":  "ldtk_field_string :: proc(entity: ^Ldtk_Entity, name: string, fallback: string = \"\") -\u003e string",
                                             "doc":  "Read a string (or enum) custom field from entity, returning fallback if missing.",
-                                            "line":  821,
+                                            "line":  829,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8781,7 +8790,7 @@
                                             "name":  "ldtk_field_color",
                                             "signature":  "ldtk_field_color :: proc(entity: ^Ldtk_Entity, name: string, fallback: Color = WHITE) -\u003e Color",
                                             "doc":  "Read a Color custom field from entity, returning fallback if missing.",
-                                            "line":  829,
+                                            "line":  837,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8790,7 +8799,7 @@
                                             "name":  "ldtk_field_point",
                                             "signature":  "ldtk_field_point :: proc(entity: ^Ldtk_Entity, name: string, fallback: [2]i32 =",
                                             "doc":  "Read a grid Point ({cx, cy}) custom field from entity, returning fallback if missing.",
-                                            "line":  837,
+                                            "line":  845,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8799,7 +8808,7 @@
                                             "name":  "ldtk_cell_matches",
                                             "signature":  "ldtk_cell_matches :: proc(cell_val: i32, match_values: []i32) -\u003e bool",
                                             "doc":  "Internal helper: return whether cell_val matches any value in match_values (or \u003e 0 if match_values is empty).",
-                                            "line":  845,
+                                            "line":  853,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8808,7 +8817,7 @@
                                             "name":  "ldtk_build_merged_aabbs",
                                             "signature":  "ldtk_build_merged_aabbs :: proc(\n\tlayer: ^Ldtk_Layer,\n\tmatch_values: []i32,\n\tallocator: mem.Allocator,\n\tworld_offset: [2]f32 =",
                                             "doc":  "Build 2D greedy rectangle-merged collision AABBs from layer.int_grid for all cells matching\nmatch_values (or any non-zero cell when match_values is empty). Merging contiguous tile\nruns into minimal rectangles eliminates internal tile-seam snags and shrinks broad-phase counts.",
-                                            "line":  860,
+                                            "line":  868,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8817,7 +8826,7 @@
                                             "name":  "ldtk_append_colliders",
                                             "signature":  "ldtk_append_colliders :: proc(\n\tout: ^[dynamic]Collider,\n\tlayer: ^Ldtk_Layer,\n\tmatch_values: []i32,\n\tcategory: Collision_Mask,\n\tbase_entity_index: u32 = 0xFFFF_0000,\n\tworld_offset: [2]f32 =",
                                             "doc":  "Build greedy rectangle-merged AABBs from layer.int_grid and append them directly as\nactive framework Collider entries into out (ready for Spatial_Grid_Provider or sweeps).\nReturns the number of merged colliders appended.",
-                                            "line":  930,
+                                            "line":  939,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8826,7 +8835,7 @@
                                             "name":  "draw_ldtk_layer",
                                             "signature":  "draw_ldtk_layer :: proc(\n\tdraw: ^Draw,\n\tlayer: ^Ldtk_Layer,\n\torigin: [2]f32 =",
                                             "doc":  "Draw all tiles in one LDtk layer via batched draw_sprite submissions inside an active\nworld or target pass. Returns true immediately if the layer is hidden or has no tiles.",
-                                            "line":  952,
+                                            "line":  961,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         },
@@ -8835,7 +8844,7 @@
                                             "name":  "draw_ldtk_level",
                                             "signature":  "draw_ldtk_level :: proc(\n\tdraw: ^Draw,\n\tlevel: ^Ldtk_Level,\n\torigin: [2]f32 =",
                                             "doc":  "Draw all visible tile and auto-layers in level in bottom-to-top order inside an active\nworld or target pass.",
-                                            "line":  994,
+                                            "line":  1003,
                                             "kind":  "proc",
                                             "file":  "ldtk.odin"
                                         }
@@ -8848,7 +8857,7 @@
                         "desc":  "Zero-dependency LDtk 1.5.x (.ldtk / external .ldtkl) JSON loader with deduplicated tileset textures, batched layer drawing, typed entity custom fields, and greedy rectangle-merged collision AABBs."
                     }
                 ],
-    "generatedAt":  "2026-12-04 17:36 UTC",
-    "totalSymbols":  967
+    "generatedAt":  "2026-12-04 20:36 UTC",
+    "totalSymbols":  968
 };
 
