@@ -109,6 +109,7 @@ Audio_Store :: struct {
 	sounds:           [dynamic]Sound_Slot,
 	sound_free:       [dynamic]u32,
 	voices:           [MAX_AUDIO_VOICES]Voice_Slot,
+	music:            Music_Store,
 	next_play_order:  u64,
 	debounce_ns:      u64,
 	poll_interval:    u64,
@@ -131,6 +132,7 @@ audio_store_init :: proc(store: ^Audio_Store, disable_device: bool, debounce_ms:
 	for g in Audio_Group {
 		store.group_volumes[g] = 1.0
 	}
+	music_store_init(&store.music)
 
 	if disable_device {
 		store.device_name = strings.clone("silent (disabled)", allocator)
@@ -214,6 +216,8 @@ audio_store_destroy :: proc(store: ^Audio_Store) {
 			fmt.eprintf("Audio_Store shutdown cleaned up %d unreleased sound(s).\n", leaked_sounds)
 		}
 	}
+
+	music_store_destroy(store)
 
 	for &voice in store.voices {
 		if voice.stream != nil {
@@ -338,6 +342,8 @@ audio_store_update :: proc(store: ^Audio_Store, now_ns: u64) {
 			audio_stop_voice_slot(&voice)
 		}
 	}
+
+	music_store_update(store, now_ns)
 }
 
 // Stop all voices playing .World-scoped sounds and release all .World-scoped sound buffers.
@@ -914,6 +920,7 @@ audio_refresh_gains :: proc(store: ^Audio_Store) {
 			_ = sdl.SetAudioStreamGain(voice.stream, audio_voice_effective_gain(store, voice))
 		}
 	}
+	music_refresh_gains(store)
 }
 
 // Set the master output volume multiplier (clamped to [0, 2]) across all audio groups.
@@ -945,6 +952,9 @@ stop_audio_group :: proc(host: ^Host, group: Audio_Group) {
 			audio_stop_voice_slot(&voice)
 		}
 	}
+	if group == .Music {
+		stop_music(host)
+	}
 }
 
 // Pause all active unpaused voices belonging to group.
@@ -959,6 +969,9 @@ pause_audio_group :: proc(host: ^Host, group: Audio_Group) {
 		if host.audio.device_available && voice.stream != nil {
 			sdl.UnbindAudioStream(voice.stream)
 		}
+	}
+	if group == .Music {
+		pause_music(host)
 	}
 }
 
@@ -975,6 +988,9 @@ resume_audio_group :: proc(host: ^Host, group: Audio_Group) {
 			_ = sdl.BindAudioStream(host.audio.device, voice.stream)
 		}
 	}
+	if group == .Music {
+		resume_music(host)
+	}
 }
 
 // Stop and clear every active voice across all audio groups.
@@ -984,6 +1000,7 @@ stop_all_sounds :: proc(host: ^Host) {
 			audio_stop_voice_slot(&voice)
 		}
 	}
+	stop_music(host)
 }
 
 // Pause every active voice across all audio groups (useful when gameplay pauses).

@@ -478,12 +478,12 @@ All post-M9 follow-up features are ordered below from **lowest to highest comple
 
 ### Tier 3 — Substantial systems (external codecs/libraries or deeper UX)
 
-| # | Feature | Complexity | Boundary preserved now | Later work |
+| # | Feature | Complexity | Status | Notes |
 | --- | --- | --- | --- | --- |
-| 10 | Music streaming & additional codecs | Medium–High | `Audio_Store`, volume groups, and `SDL_AudioStream` playback | Stream OGG/MP3/FLAC (e.g., `vendor:stb/vorbis`) in chunks into `SDL_AudioStream`, add music crossfade/seek/ducking controls, and update `THIRD_PARTY_NOTICES.md` |
-| 11 | More text support | Medium–High | `Font_Handle`, `measure_text`, and batched `draw_text` | Dynamic TTF-to-atlas glyph baking (`vendor:stb/truetype` — Medium); full HarfBuzz shaping, kerning, RTL/BiDi, and localization (High) |
-| 12 | UI layout | Medium–High | Text measurement, drawing, and screen-pass clipping | Integrate Clay or a custom Odin flex/stack layout pass with nested clip rects, pointer hit-testing, and keyboard/gamepad focus navigation |
-| 13 | Box2D integration | High | Game-owned collision responses and clean entity/collider separation | Optional Box2D v3 module with explicit body-to-`Entity_Id` sync, fixed-step alignment, world-reset teardown, and updated notices |
+| 10 | Music streaming & additional codecs | Medium–High | **Done** | Added dual-deck chunked streaming music player in `framework/music.odin` supporting both OGG Vorbis (`vendor:stb/vorbis`) and streamed WAV (8/16/24/32-bit PCM & 32-bit float) over `SDL_AudioStream`, with gapless crossfade, fade-out, pause/resume, seek, smooth ducking, silent headless fallback, `examples/basics/16_music_streaming/`, and updated `THIRD_PARTY_NOTICES.md`. |
+| 11 | More text support | Medium–High | **Done (TrueType + Kerning)** | Added `load_truetype_font` / `load_truetype_font_bytes` (`vendor:stb/truetype`) in `framework/font.odin` with auto-sized 2× oversampled glyph atlases, optional Unicode ranges (`FONT_RANGE_LATIN_1`), pair kerning across `measure_text` & `draw_text`, and `examples/basics/15_truetype_fonts/`. *(HarfBuzz/RTL/BiDi shaping deferred until needed.)* |
+| 12 | UI layout | Medium–High | **Pending decision** | Evaluating Clay (`nicbarker/clay/bindings/odin`, zlib-licensed, `clay.lib`) vs hand-rolled pure-Odin flex/stack layout on top of `draw_solid_rect`, `draw_text`, and `set_draw_clip_rect`. |
+| 13 | Box2D integration | High | **Deferred** | Skipped for now; revisit when a concrete physics-heavy game needs rigid-body dynamics. |
 
 ### Tier 4 — Major architectural & cross-platform investments
 

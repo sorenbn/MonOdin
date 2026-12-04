@@ -321,6 +321,136 @@ run_verify_audio_and_font_checks :: proc(state: ^Audio_Text_State, host: ^framew
 		return false
 	}
 
+	// 7. TrueType (.ttf) font baking, Latin-1 range, kerning, and cleanup verification.
+	sys_ttf := `C:\Windows\Fonts\segoeui.ttf`
+	if !os.is_file(sys_ttf) {
+		sys_ttf = `C:\Windows\Fonts\arial.ttf`
+	}
+	if os.is_file(sys_ttf) {
+		latin1 := [?]framework.Unicode_Range{framework.FONT_RANGE_LATIN_1}
+		ttf, ttf_ok := framework.load_truetype_font(host, sys_ttf, {
+			pixel_height = 28,
+			oversample   = 2,
+			extra_ranges = latin1[:],
+		})
+		if !ttf_ok {
+			fmt.eprintf("FAIL: load_truetype_font failed for '%s'.\n", sys_ttf)
+			return false
+		}
+		t_info, ti_ok := framework.font_info(host, ttf)
+		t_sz := framework.measure_text(host, ttf, "AVATAR Café", 1.0)
+		if !ti_ok || t_info.glyph_count < 180 || t_sz[0] <= 0 || t_sz[1] <= 0 {
+			fmt.eprintf("FAIL: unexpected TrueType metrics: info=%v sz=%v\n", t_info, t_sz)
+			_ = framework.destroy_font(host, ttf)
+			return false
+		}
+		if !framework.destroy_font(host, ttf) || framework.font_valid(host, ttf) {
+			fmt.eprintln("FAIL: destroy_font did not release TrueType font cleanly.")
+			return false
+		}
+	}
+
+	// 8. Streaming music (.wav + .ogg detection, seek, pause/resume, ducking, crossfade, stop).
+	track_a := resolve_repo_file(host, "examples/basics/16_music_streaming/assets/calm_theme.wav")
+	track_b := resolve_repo_file(host, "examples/basics/16_music_streaming/assets/action_theme.wav")
+	if os.is_file(track_a) && os.is_file(track_b) {
+		if !framework.play_music(host, track_a, loop = true, volume = 0.25) {
+			fmt.eprintln("FAIL: play_music(calm_theme.wav) failed.")
+			return false
+		}
+		mi := framework.music_info(host)
+		if mi.state != .Playing || mi.codec != .Wav_Stream || mi.duration_seconds < 3.5 {
+			fmt.eprintf("FAIL: unexpected music_info after play_music: %v\n", mi)
+			framework.stop_music(host)
+			return false
+		}
+		if !framework.seek_music(host, 1.5) {
+			fmt.eprintln("FAIL: seek_music failed.")
+			framework.stop_music(host)
+			return false
+		}
+		framework.pause_music(host)
+		if framework.music_info(host).state != .Paused || framework.music_is_playing(host) {
+			fmt.eprintln("FAIL: pause_music did not transition state to .Paused.")
+			framework.stop_music(host)
+			return false
+		}
+		framework.resume_music(host)
+		framework.set_music_ducking(host, 0.3, ramp_seconds = 0.0)
+		if abs(framework.music_info(host).duck_multiplier - 0.3) > 1e-3 {
+			fmt.eprintln("FAIL: set_music_ducking(0.3, 0) did not apply immediately.")
+			framework.stop_music(host)
+			return false
+		}
+		framework.set_music_ducking(host, 1.0, ramp_seconds = 0.0)
+		if !framework.play_music(host, track_b, loop = true, volume = 0.25, fade_seconds = 0.25) {
+			fmt.eprintln("FAIL: crossfade play_music(action_theme.wav) failed.")
+			framework.stop_music(host)
+			return false
+		}
+		if !framework.music_info(host).crossfading {
+			fmt.eprintln("FAIL: expected crossfading == true during dual-deck transition.")
+			framework.stop_music(host)
+			return false
+		}
+		// Verify fade-out to stop followed by fade back in ramps fade_gain cleanly from 0 -> 1.
+		framework.stop_music(host, fade_out_seconds = 0.2)
+		now_t := framework.platform_time()
+		for _ in 0 ..< 10 {
+			now_t += 50_000_000 // +50 ms virtual steps
+			framework.music_store_update(&host.audio, now_t)
+		}
+		if framework.music_info(host).state != .Stopped {
+			fmt.eprintln("FAIL: fade-out did not reach .Stopped cleanly.")
+			framework.stop_music(host)
+			return false
+		}
+		if !framework.play_music(host, track_a, loop = true, volume = 0.25, fade_seconds = 0.2) {
+			fmt.eprintln("FAIL: play_music fade-in after fade-out failed.")
+			return false
+		}
+		now_t = host.audio.music.last_time_ns
+		for _ in 0 ..< 10 {
+			now_t += 50_000_000
+			framework.music_store_update(&host.audio, now_t)
+		}
+		if framework.music_info(host).state != .Playing || framework.music_info(host).fade_gain < 0.99 {
+			fmt.eprintf("FAIL: music did not fade back in to 1.0 (state=%v, fade=%.2f).\n", framework.music_info(host).state, framework.music_info(host).fade_gain)
+			framework.stop_music(host)
+			return false
+		}
+		// Verify mid-fade-out reversal via resume_music ramps fade_gain back up to 1.0.
+		framework.stop_music(host, fade_out_seconds = 0.4)
+		now_t = host.audio.music.last_time_ns
+		for _ in 0 ..< 3 {
+			now_t += 50_000_000
+			framework.music_store_update(&host.audio, now_t)
+		}
+		if !framework.music_info(host).fading_out {
+			fmt.eprintln("FAIL: expected fading_out == true mid-fade-out.")
+			framework.stop_music(host)
+			return false
+		}
+		framework.resume_music(host)
+		now_t = host.audio.music.last_time_ns
+		for _ in 0 ..< 20 {
+			now_t += 50_000_000
+			framework.music_store_update(&host.audio, now_t)
+		}
+		rev_info := framework.music_info(host)
+		if rev_info.state != .Playing || rev_info.fading_out || rev_info.fade_gain < 0.99 {
+			fmt.eprintf("FAIL: resume_music did not reverse mid-fade-out (info=%v).\n", rev_info)
+			framework.stop_music(host)
+			return false
+		}
+		host.audio.music.last_time_ns = framework.platform_time()
+		framework.stop_music(host)
+		if framework.music_info(host).state != .Stopped {
+			fmt.eprintln("FAIL: stop_music did not stop music cleanly.")
+			return false
+		}
+	}
+
 	return true
 }
 

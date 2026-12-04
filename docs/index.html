@@ -90,7 +90,7 @@
 ├── scripts/            # build.ps1, run.ps1, test.ps1, package.ps1, generate-docs.ps1
 ├── checks/             # Automated framework regression checks (run via test.ps1 -All)
 └── examples/           # Delete this folder anytime!
-    ├── basics/         # 14 focused single-feature examples (01_window_and_input .. 14_diagnostics)
+    ├── basics/         # 16 focused single-feature examples (01_window_and_input .. 16_music_streaming)
     └── games/          # Playable game samples (brick_breaker, platformer)</code></pre>
 
         <h2>Architecture Overview</h2>
@@ -366,6 +366,8 @@ return framework.draw_inspector(target, host)</code></pre>
             <tr><td><code>12_bitmap_text</code></td><td><code>.\scripts\run.ps1 -Target 12_bitmap_text</code></td><td>Built-in font + custom <code>.font</code>/PNG, <code>.Left</code>/<code>.Center</code>/<code>.Right</code> alignment, <code>measure_text</code> bounds, drop shadows, world vs UI text</td></tr>
             <tr><td><code>13_ldtk_tilemap</code></td><td><code>.\scripts\run.ps1 -Target 13_ldtk_tilemap</code></td><td><code>load_ldtk_map</code>, batched <code>draw_ldtk_level</code>, greedy rectangle-merged collision AABBs, reading entity spawn fields</td></tr>
             <tr><td><code>14_diagnostics</code></td><td><code>.\scripts\run.ps1 -Target 14_diagnostics</code></td><td>Live <code>F3</code> profiler overlay, <code>host_set_world_diagnostics</code>, and sorted vs interleaved sprite batching comparison</td></tr>
+            <tr><td><code>15_truetype_fonts</code></td><td><code>.\scripts\run.ps1 -Target 15_truetype_fonts</code></td><td>Dynamic TrueType <code>.ttf</code>/<code>.otf</code> baking (<code>load_truetype_font</code>), 2× oversampling, Latin-1 Unicode range, pair kerning, and <code>measure_text</code></td></tr>
+            <tr><td><code>16_music_streaming</code></td><td><code>.\scripts\run.ps1 -Target 16_music_streaming</code></td><td>Chunked <code>.ogg</code> Vorbis &amp; <code>.wav</code> music streaming (<code>play_music</code>), dual-deck crossfade, seek, pause/resume, smooth ducking, and fade-out</td></tr>
           </tbody>
         </table>
 

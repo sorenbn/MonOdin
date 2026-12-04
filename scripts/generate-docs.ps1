@@ -53,14 +53,14 @@ $ModuleDefs = @(
     }
     @{
         id    = 'audio'
-        title = 'Audio & Voice Pool'
-        desc  = 'WAV loading, bounded SDL_AudioStream voice pooling, volume groups, pause/stop/reset safety, and silent no-op fallback.'
-        files = @('audio.odin')
+        title = 'Audio, Voice Pool & Streaming Music'
+        desc  = 'WAV sound effects, bounded 32-voice SDL_AudioStream pooling, dual-deck chunked OGG Vorbis & WAV music streaming (crossfade, seek, ducking), volume groups, and silent no-op fallback.'
+        files = @('audio.odin', 'music.odin')
     }
     @{
         id    = 'font'
-        title = 'Bitmap Fonts & Text'
-        desc  = 'MonOdin .font + PNG loader, built-in default bitmap font, multi-line text measurement, and batched sprite text drawing.'
+        title = 'Bitmap & TrueType Fonts'
+        desc  = 'MonOdin .font + PNG loader, TrueType .ttf/.otf dynamic glyph-atlas baking (2x oversampling, Unicode ranges, kerning), built-in default font, multi-line text measurement, and batched sprite text drawing.'
         files = @('font.odin')
     }
     @{

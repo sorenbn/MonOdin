@@ -4521,7 +4521,7 @@
                                             "file":  "audio.odin"
                                         },
                                         {
-                                            "body":  "Audio_Store :: struct {\n\tallocator:        mem.Allocator,\n\tsdl_audio_inited: bool,\n\tdevice_available: bool,\n\tdevice:           sdl.AudioDeviceID,\n\tdevice_spec:      sdl.AudioSpec,\n\tdevice_name:      string,\n\tmaster_volume:    f32,\n\tgroup_volumes:    [Audio_Group]f32,\n\tsounds:           [dynamic]Sound_Slot,\n\tsound_free:       [dynamic]u32,\n\tvoices:           [MAX_AUDIO_VOICES]Voice_Slot,\n\tnext_play_order:  u64,\n\tdebounce_ns:      u64,\n\tpoll_interval:    u64,\n\tlast_poll_ns:     u64,\n\treload_count:     u64,\n\treload_policy:    Audio_Reload_Policy,\n}",
+                                            "body":  "Audio_Store :: struct {\n\tallocator:        mem.Allocator,\n\tsdl_audio_inited: bool,\n\tdevice_available: bool,\n\tdevice:           sdl.AudioDeviceID,\n\tdevice_spec:      sdl.AudioSpec,\n\tdevice_name:      string,\n\tmaster_volume:    f32,\n\tgroup_volumes:    [Audio_Group]f32,\n\tsounds:           [dynamic]Sound_Slot,\n\tsound_free:       [dynamic]u32,\n\tvoices:           [MAX_AUDIO_VOICES]Voice_Slot,\n\tmusic:            Music_Store,\n\tnext_play_order:  u64,\n\tdebounce_ns:      u64,\n\tpoll_interval:    u64,\n\tlast_poll_ns:     u64,\n\treload_count:     u64,\n\treload_policy:    Audio_Reload_Policy,\n}",
                                             "name":  "Audio_Store",
                                             "signature":  "Audio_Store :: struct {",
                                             "doc":  "",
@@ -4534,7 +4534,7 @@
                                             "name":  "audio_store_init",
                                             "signature":  "audio_store_init :: proc(store: ^Audio_Store, disable_device: bool, debounce_ms: int, allocator: mem.Allocator)",
                                             "doc":  "Initialize the Host audio store and pre-allocate the bounded SDL_AudioStream voice pool.\nWhen disable_device is true or no audio playback device is available, degrades cleanly\nto a silent no-op backend with a clear diagnostic message.",
-                                            "line":  123,
+                                            "line":  124,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4543,7 +4543,7 @@
                                             "name":  "audio_store_destroy",
                                             "signature":  "audio_store_destroy :: proc(store: ^Audio_Store)",
                                             "doc":  "Stop all active voices, destroy all SDL_AudioStream instances, close the playback device,\nand release all decoded PCM sound buffers owned by store.",
-                                            "line":  205,
+                                            "line":  207,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4552,7 +4552,7 @@
                                             "name":  "audio_voice_effective_gain",
                                             "signature":  "audio_voice_effective_gain :: proc(store: ^Audio_Store, voice: Voice_Slot) -\u003e f32",
                                             "doc":  "Compute the effective SDL stream gain for voice from master, group, and voice volume.",
-                                            "line":  255,
+                                            "line":  259,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4561,7 +4561,7 @@
                                             "name":  "audio_stop_voice_slot",
                                             "signature":  "audio_stop_voice_slot :: proc(voice: ^Voice_Slot)",
                                             "doc":  "Stop and clear a single voice slot safely, invalidating its previous Voice_Handle.",
-                                            "line":  261,
+                                            "line":  265,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4570,7 +4570,7 @@
                                             "name":  "audio_resolve_sound",
                                             "signature":  "audio_resolve_sound :: proc(store: ^Audio_Store, handle: Sound_Handle) -\u003e ^Sound_Slot",
                                             "doc":  "Resolve a Sound_Handle to its live Sound_Slot, or nil if invalid or destroyed.",
-                                            "line":  278,
+                                            "line":  282,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4579,7 +4579,7 @@
                                             "name":  "audio_resolve_voice",
                                             "signature":  "audio_resolve_voice :: proc(store: ^Audio_Store, handle: Voice_Handle) -\u003e ^Voice_Slot",
                                             "doc":  "Resolve a Voice_Handle to its live Voice_Slot, or nil if invalid or finished.",
-                                            "line":  290,
+                                            "line":  294,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4588,7 +4588,7 @@
                                             "name":  "audio_store_update",
                                             "signature":  "audio_store_update :: proc(store: ^Audio_Store, now_ns: u64)",
                                             "doc":  "Advance looping voices and reap finished one-shot voices. Called once per outer frame\nand before allocating a new voice so finished slots are reclaimed promptly.",
-                                            "line":  303,
+                                            "line":  307,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4597,7 +4597,7 @@
                                             "name":  "audio_release_world_sounds",
                                             "signature":  "audio_release_world_sounds :: proc(store: ^Audio_Store)",
                                             "doc":  "Stop all voices playing .World-scoped sounds and release all .World-scoped sound buffers.\nCalled automatically by release_world_assets(host) before world memory resets.",
-                                            "line":  345,
+                                            "line":  351,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4606,7 +4606,7 @@
                                             "name":  "audio_store_stats",
                                             "signature":  "audio_store_stats :: proc(store: ^Audio_Store) -\u003e Audio_Stats",
                                             "doc":  "Collect live audio backend, voice-pool, and reload counts for diagnostics.",
-                                            "line":  376,
+                                            "line":  382,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4615,7 +4615,7 @@
                                             "name":  "decode_wav_file_tolerant",
                                             "signature":  "decode_wav_file_tolerant :: proc(\n\tpath: string,\n\tpcm_allocator: mem.Allocator,\n\terr_allocator: mem.Allocator,\n) -\u003e (\n\tpcm: []u8,\n\tspec: sdl.AudioSpec,\n\tduration_ns: u64,\n\tsharing_locked: bool,\n\terr_msg: string,\n\tok: bool,\n)",
                                             "doc":  "Decode a WAV file from disk using Win32 sharing-tolerant reads and SDL_LoadWAV_IO.\nReturns sharing_locked = true when the file is transiently locked or 0 bytes mid-save.",
-                                            "line":  405,
+                                            "line":  411,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4624,7 +4624,7 @@
                                             "name":  "audio_set_slot_error",
                                             "signature":  "audio_set_slot_error :: proc(store: ^Audio_Store, slot: ^Sound_Slot, msg: string)",
                                             "doc":  "Replace slot.last_error cleanly on store.allocator.",
-                                            "line":  456,
+                                            "line":  462,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4633,7 +4633,7 @@
                                             "name":  "reload_sound_slot",
                                             "signature":  "reload_sound_slot :: proc(store: ^Audio_Store, handle: Sound_Handle, slot: ^Sound_Slot, now_ns: u64)",
                                             "doc":  "Attempt transactional hot reload of one watched Sound_Slot, keeping the previous PCM\nbuffer intact on any read/decode failure and applying store.reload_policy to active voices.",
-                                            "line":  463,
+                                            "line":  469,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4642,7 +4642,7 @@
                                             "name":  "audio_store_poll_reloads",
                                             "signature":  "audio_store_poll_reloads :: proc(store: ^Audio_Store, now_ns: u64)",
                                             "doc":  "Poll watched WAV sound files and install validated reloads at the top-of-frame boundary.",
-                                            "line":  534,
+                                            "line":  540,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4651,7 +4651,7 @@
                                             "name":  "set_audio_reload_policy",
                                             "signature":  "set_audio_reload_policy :: proc(host: ^Host, policy: Audio_Reload_Policy)",
                                             "doc":  "Configure how currently active voices behave when a watched WAV file reloads live.",
-                                            "line":  567,
+                                            "line":  573,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4660,7 +4660,7 @@
                                             "name":  "reload_audio_now",
                                             "signature":  "reload_audio_now :: proc(host: ^Host)",
                                             "doc":  "Mark all watched WAV sounds dirty so they reload on the next top-of-frame reload pass.\nNo-op when LIVE_RELOAD_ENABLED is false (default in Release builds).",
-                                            "line":  573,
+                                            "line":  579,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4669,7 +4669,7 @@
                                             "name":  "sound_revision",
                                             "signature":  "sound_revision :: proc(host: ^Host, handle: Sound_Handle) -\u003e u32",
                                             "doc":  "Return the monotonic reload revision of handle (starts at 1, increments on each live reload),\nor 0 if handle is invalid.",
-                                            "line":  589,
+                                            "line":  595,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4678,7 +4678,7 @@
                                             "name":  "sound_last_error",
                                             "signature":  "sound_last_error :: proc(host: ^Host, handle: Sound_Handle) -\u003e string",
                                             "doc":  "Return the last reload error string for handle, or \"\" if no error is active.",
-                                            "line":  595,
+                                            "line":  601,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4687,7 +4687,7 @@
                                             "name":  "host_audio_reload_errors",
                                             "signature":  "host_audio_reload_errors :: proc(host: ^Host) -\u003e int",
                                             "doc":  "Count currently active WAV reload errors across all watched sounds on host.",
-                                            "line":  601,
+                                            "line":  607,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4696,7 +4696,7 @@
                                             "name":  "audio_device_available",
                                             "signature":  "audio_device_available :: proc(host: ^Host) -\u003e bool",
                                             "doc":  "Return whether host currently has a live audio playback device open (false in silent mode).",
-                                            "line":  612,
+                                            "line":  618,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4705,7 +4705,7 @@
                                             "name":  "audio_device_name",
                                             "signature":  "audio_device_name :: proc(host: ^Host) -\u003e string",
                                             "doc":  "Return the active audio output device name (or a diagnostic label when in silent mode).",
-                                            "line":  617,
+                                            "line":  623,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4714,7 +4714,7 @@
                                             "name":  "load_sound",
                                             "signature":  "load_sound :: proc(\n\thost: ^Host,\n\tpath: string,\n\tdesc: Sound_Load_Desc =",
                                             "doc":  "Load a WAV file from disk into a Host-owned sound buffer and return its Sound_Handle.\nWorks in both live playback and silent fallback modes. When desc.watch is true, edits\nto path reload cleanly at top-of-frame while keeping handle valid and bumping revision.",
-                                            "line":  624,
+                                            "line":  630,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4723,7 +4723,7 @@
                                             "name":  "destroy_sound",
                                             "signature":  "destroy_sound :: proc(host: ^Host, handle: Sound_Handle) -\u003e bool",
                                             "doc":  "Destroy a loaded WAV sound buffer, stopping any voices currently playing it.\nReturns false if handle is invalid or already destroyed.",
-                                            "line":  690,
+                                            "line":  696,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4732,7 +4732,7 @@
                                             "name":  "sound_valid",
                                             "signature":  "sound_valid :: proc(host: ^Host, handle: Sound_Handle) -\u003e bool",
                                             "doc":  "Return whether handle refers to a currently live sound buffer on host.",
-                                            "line":  723,
+                                            "line":  729,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4741,7 +4741,7 @@
                                             "name":  "sound_info",
                                             "signature":  "sound_info :: proc(host: ^Host, handle: Sound_Handle) -\u003e (Sound_Info, bool)",
                                             "doc":  "Query format, duration, ownership, and reload metadata for a live sound handle.",
-                                            "line":  728,
+                                            "line":  734,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4750,7 +4750,7 @@
                                             "name":  "play_sound",
                                             "signature":  "play_sound :: proc(\n\thost: ^Host,\n\tsound: Sound_Handle,\n\tgroup: Audio_Group = .SFX,\n\tvolume: f32 = 1.0,\n\tpitch: f32 = 1.0,\n\tloop: bool = false,\n) -\u003e Voice_Handle",
                                             "doc":  "Play a loaded sound on a pooled voice and return its generational Voice_Handle.\nCopies PCM into SDL\u0027s audio stream queue (zero shared buffer ownership). When all\nMAX_AUDIO_VOICES slots are busy, steals the oldest voice cleanly without allocating.",
-                                            "line":  748,
+                                            "line":  754,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4759,7 +4759,7 @@
                                             "name":  "voice_active",
                                             "signature":  "voice_active :: proc(host: ^Host, handle: Voice_Handle) -\u003e bool",
                                             "doc":  "Return whether handle refers to a currently active (playing or paused) voice.",
-                                            "line":  855,
+                                            "line":  861,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4768,7 +4768,7 @@
                                             "name":  "voice_paused",
                                             "signature":  "voice_paused :: proc(host: ^Host, handle: Voice_Handle) -\u003e bool",
                                             "doc":  "Return whether handle refers to a currently active voice that is paused.",
-                                            "line":  861,
+                                            "line":  867,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4777,7 +4777,7 @@
                                             "name":  "stop_voice",
                                             "signature":  "stop_voice :: proc(host: ^Host, handle: Voice_Handle) -\u003e bool",
                                             "doc":  "Stop and clear the voice identified by handle. Safe to call with stale handles.",
-                                            "line":  867,
+                                            "line":  873,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4786,7 +4786,7 @@
                                             "name":  "pause_voice",
                                             "signature":  "pause_voice :: proc(host: ^Host, handle: Voice_Handle) -\u003e bool",
                                             "doc":  "Pause a single active voice without discarding its queued audio data.",
-                                            "line":  877,
+                                            "line":  883,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4795,7 +4795,7 @@
                                             "name":  "resume_voice",
                                             "signature":  "resume_voice :: proc(host: ^Host, handle: Voice_Handle) -\u003e bool",
                                             "doc":  "Resume a paused voice from where it paused.",
-                                            "line":  893,
+                                            "line":  899,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4804,7 +4804,7 @@
                                             "name":  "audio_refresh_gains",
                                             "signature":  "audio_refresh_gains :: proc(store: ^Audio_Store)",
                                             "doc":  "Refresh SDL stream gains on all active voices after master or group volume changes.",
-                                            "line":  908,
+                                            "line":  914,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4813,7 +4813,7 @@
                                             "name":  "set_master_volume",
                                             "signature":  "set_master_volume :: proc(host: ^Host, volume: f32)",
                                             "doc":  "Set the master output volume multiplier (clamped to [0, 2]) across all audio groups.",
-                                            "line":  920,
+                                            "line":  927,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4822,7 +4822,7 @@
                                             "name":  "master_volume",
                                             "signature":  "master_volume :: proc(host: ^Host) -\u003e f32",
                                             "doc":  "Return the current master volume multiplier.",
-                                            "line":  926,
+                                            "line":  933,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4831,7 +4831,7 @@
                                             "name":  "set_audio_group_volume",
                                             "signature":  "set_audio_group_volume :: proc(host: ^Host, group: Audio_Group, volume: f32)",
                                             "doc":  "Set the volume multiplier (clamped to [0, 2]) for a specific Audio_Group (.SFX, .Music, .UI).",
-                                            "line":  931,
+                                            "line":  938,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4840,7 +4840,7 @@
                                             "name":  "audio_group_volume",
                                             "signature":  "audio_group_volume :: proc(host: ^Host, group: Audio_Group) -\u003e f32",
                                             "doc":  "Return the current volume multiplier for group.",
-                                            "line":  937,
+                                            "line":  944,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4849,7 +4849,7 @@
                                             "name":  "stop_audio_group",
                                             "signature":  "stop_audio_group :: proc(host: ^Host, group: Audio_Group)",
                                             "doc":  "Stop all active voices belonging to group.",
-                                            "line":  942,
+                                            "line":  949,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4858,7 +4858,7 @@
                                             "name":  "pause_audio_group",
                                             "signature":  "pause_audio_group :: proc(host: ^Host, group: Audio_Group)",
                                             "doc":  "Pause all active unpaused voices belonging to group.",
-                                            "line":  951,
+                                            "line":  961,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4867,7 +4867,7 @@
                                             "name":  "resume_audio_group",
                                             "signature":  "resume_audio_group :: proc(host: ^Host, group: Audio_Group)",
                                             "doc":  "Resume all paused voices belonging to group.",
-                                            "line":  966,
+                                            "line":  979,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4876,7 +4876,7 @@
                                             "name":  "stop_all_sounds",
                                             "signature":  "stop_all_sounds :: proc(host: ^Host)",
                                             "doc":  "Stop and clear every active voice across all audio groups.",
-                                            "line":  981,
+                                            "line":  997,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4885,7 +4885,7 @@
                                             "name":  "pause_all_sounds",
                                             "signature":  "pause_all_sounds :: proc(host: ^Host)",
                                             "doc":  "Pause every active voice across all audio groups (useful when gameplay pauses).",
-                                            "line":  990,
+                                            "line":  1007,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4894,17 +4894,297 @@
                                             "name":  "resume_all_sounds",
                                             "signature":  "resume_all_sounds :: proc(host: ^Host)",
                                             "doc":  "Resume every paused voice across all audio groups.",
-                                            "line":  997,
+                                            "line":  1014,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MUSIC_DECK_COUNT",
+                                            "signature":  "MUSIC_DECK_COUNT :: 2",
+                                            "doc":  "",
+                                            "line":  12,
+                                            "kind":  "const",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MUSIC_CHUNK_FRAMES",
+                                            "signature":  "MUSIC_CHUNK_FRAMES :: 4096",
+                                            "doc":  "",
+                                            "line":  13,
+                                            "kind":  "const",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MUSIC_TARGET_BUFFER_SECONDS",
+                                            "signature":  "MUSIC_TARGET_BUFFER_SECONDS :: f32(0.35)",
+                                            "doc":  "",
+                                            "line":  14,
+                                            "kind":  "const",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MUSIC_MAX_CHUNKS_PER_UPDATE",
+                                            "signature":  "MUSIC_MAX_CHUNKS_PER_UPDATE :: 4",
+                                            "doc":  "",
+                                            "line":  15,
+                                            "kind":  "const",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "Music_Codec :: enum {\n\tNone,\n\tOgg_Vorbis,\n\tWav_Stream,\n}",
+                                            "name":  "Music_Codec",
+                                            "signature":  "Music_Codec :: enum {",
+                                            "doc":  "Audio codec used by a streaming music track.",
+                                            "line":  18,
+                                            "kind":  "enum",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "Music_State :: enum {\n\tStopped,\n\tPlaying,\n\tPaused,\n}",
+                                            "name":  "Music_State",
+                                            "signature":  "Music_State :: enum {",
+                                            "doc":  "Playback state of the streaming music player.",
+                                            "line":  25,
+                                            "kind":  "enum",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "Music_Info :: struct {\n\tstate:            Music_State,\n\tcodec:            Music_Codec,\n\tpath:             string,\n\tsample_rate:      int,\n\tchannels:         int,\n\tposition_seconds: f32,\n\tduration_seconds: f32,\n\tvolume:           f32,\n\tfade_gain:        f32,\n\tduck_multiplier:  f32,\n\tloop:             bool,\n\tfading_out:       bool,\n\tcrossfading:      bool,\n}",
+                                            "name":  "Music_Info",
+                                            "signature":  "Music_Info :: struct {",
+                                            "doc":  "Snapshot describing the currently active (primary) streaming music track.",
+                                            "line":  32,
+                                            "kind":  "struct",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "Music_Deck :: struct {\n\tactive:         bool,\n\tpaused:         bool,\n\tloop:           bool,\n\tfading_out:     bool,\n\tcodec:          Music_Codec,\n\tpath:           string,\n\tstream:         ^sdl.AudioStream,\n\tspec:           sdl.AudioSpec,\n\tsample_rate:    int,\n\tchannels:       int,\n\ttotal_frames:   u64,\n\tcursor_frames:  u64,\n\teof_reached:    bool,\n\tvolume:         f32, // Track-level volume multiplier.\n\tfade_gain:      f32, // Current envelope gain in [0..1].\n\tfade_target:    f32, // Target envelope gain (1 for fade-in, 0 for fade-out).\n\tfade_rate:      f32, // Envelope ramp speed in gain/sec (0 = instant).\n\n\t// OGG Vorbis decoder state.\n\tvorbis:         ^stb_vorbis.vorbis,\n\n\t// Chunked WAV file streaming state.\n\twav_file:       ^os.File,\n\twav_data_start: i64,\n\twav_data_bytes: i64,\n\twav_pos_bytes:  i64,\n\twav_frame_sz:   int,\n\twav_is_24bit:   bool,\n}",
+                                            "name":  "Music_Deck",
+                                            "signature":  "Music_Deck :: struct {",
+                                            "doc":  "Internal streaming deck holding either an OGG Vorbis decoder or a chunked WAV file reader\nfeeding a dedicated SDL_AudioStream. Two decks enable gapless crossfades.",
+                                            "line":  50,
+                                            "kind":  "struct",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "Music_Store :: struct {\n\tdecks:        [MUSIC_DECK_COUNT]Music_Deck,\n\tprimary:      int, // Index (0 or 1) of the primary active music deck.\n\tduck_current: f32, // Current music ducking multiplier (default 1.0).\n\tduck_target:  f32, // Target music ducking multiplier.\n\tduck_rate:    f32, // Ramp speed in gain/sec (0 = instant).\n\tlast_time_ns: u64,\n}",
+                                            "name":  "Music_Store",
+                                            "signature":  "Music_Store :: struct {",
+                                            "doc":  "Host-owned streaming music subsystem embedded inside Audio_Store.",
+                                            "line":  82,
+                                            "kind":  "struct",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_store_init",
+                                            "signature":  "music_store_init :: proc(music: ^Music_Store)",
+                                            "doc":  "Initialize music streaming state to neutral defaults (1.0 ducking, no open files).",
+                                            "line":  92,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_deck_close",
+                                            "signature":  "music_deck_close :: proc(store: ^Audio_Store, deck: ^Music_Deck)",
+                                            "doc":  "Close one music deck, freeing its decoder/file handle, cloned path, and SDL_AudioStream.",
+                                            "line":  102,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_store_destroy",
+                                            "signature":  "music_store_destroy :: proc(store: ^Audio_Store)",
+                                            "doc":  "Close all music decks cleanly during Audio_Store shutdown.",
+                                            "line":  125,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_deck_effective_gain",
+                                            "signature":  "music_deck_effective_gain :: proc(store: ^Audio_Store, deck: Music_Deck) -\u003e f32",
+                                            "doc":  "Compute effective SDL gain for a music deck from master, Music group, track volume, fade, and ducking.",
+                                            "line":  133,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_refresh_gains",
+                                            "signature":  "music_refresh_gains :: proc(store: ^Audio_Store)",
+                                            "doc":  "Apply current effective gain to every active music deck\u0027s SDL_AudioStream.",
+                                            "line":  139,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_detect_codec",
+                                            "signature":  "music_detect_codec :: proc(path: string) -\u003e Music_Codec",
+                                            "doc":  "Detect whether path contains an OGG Vorbis (\"OggS\") or WAV (\"RIFF\"...\"WAVE\") header.",
+                                            "line":  151,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_open_wav_stream",
+                                            "signature":  "music_open_wav_stream :: proc(path: string, deck: ^Music_Deck) -\u003e bool",
+                                            "doc":  "Open a WAV file for chunked disk streaming by parsing RIFF/WAVE fmt and data chunks.",
+                                            "line":  175,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_open_ogg_stream",
+                                            "signature":  "music_open_ogg_stream :: proc(path: string, deck: ^Music_Deck) -\u003e bool",
+                                            "doc":  "Open an OGG Vorbis file for chunked disk streaming via vendor:stb/vorbis.",
+                                            "line":  302,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_deck_seek_frame",
+                                            "signature":  "music_deck_seek_frame :: proc(deck: ^Music_Deck, target_frame: u64) -\u003e bool",
+                                            "doc":  "Seek a deck\u0027s underlying OGG or WAV decoder to target_frame and clear any stale queued PCM.",
+                                            "line":  333,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_deck_pump_chunk",
+                                            "signature":  "music_deck_pump_chunk :: proc(deck: ^Music_Deck) -\u003e int",
+                                            "doc":  "Decode and push one fixed chunk of PCM frames into deck.stream. Returns frames pushed (0 on EOF).",
+                                            "line":  375,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_deck_bytes_per_second",
+                                            "signature":  "music_deck_bytes_per_second :: proc(deck: Music_Deck) -\u003e int",
+                                            "doc":  "Compute approximate byte size of one second of decoded PCM in deck\u0027s SDL stream format.",
+                                            "line":  486,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_store_update",
+                                            "signature":  "music_store_update :: proc(store: ^Audio_Store, now_ns: u64)",
+                                            "doc":  "Advance music fades, ducking ramp, chunked streaming refill, and silent virtual clocks.\nCalled automatically once per outer frame from audio_store_update.",
+                                            "line":  501,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "play_music",
+                                            "signature":  "play_music :: proc(\n\thost: ^Host,\n\tpath: string,\n\tloop: bool = true,\n\tvolume: f32 = 1.0,\n\tfade_seconds: f32 = 0.0,\n\tstart_seconds: f32 = 0.0,\n) -\u003e bool",
+                                            "doc":  "Stream an OGG Vorbis (.ogg) or WAV (.wav) music track from disk in fixed chunks without\ndecoding the full file into memory. When another music track is already playing and\nfade_seconds \u003e 0, smoothly crossfades from the old track to the new track; otherwise\nreplaces immediately. Respects Audio_Group.Music volume, master volume, and ducking.",
+                                            "line":  598,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "stop_music",
+                                            "signature":  "stop_music :: proc(host: ^Host, fade_out_seconds: f32 = 0.0)",
+                                            "doc":  "Stop streaming music immediately, or smoothly fade out over fade_out_seconds.",
+                                            "line":  700,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "pause_music",
+                                            "signature":  "pause_music :: proc(host: ^Host)",
+                                            "doc":  "Pause streaming music playback while preserving the current stream position.",
+                                            "line":  727,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "resume_music",
+                                            "signature":  "resume_music :: proc(host: ^Host)",
+                                            "doc":  "Resume paused streaming music from its saved stream position.\nIf the active primary deck is currently fading out via stop_music, cancels the fade-out\nand smoothly fades it back up to full volume.",
+                                            "line":  745,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "seek_music",
+                                            "signature":  "seek_music :: proc(host: ^Host, seconds: f32) -\u003e bool",
+                                            "doc":  "Seek the active primary music track to seconds from the beginning of the file.\nReturns false if no music track is active or seeking fails.",
+                                            "line":  772,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "set_music_volume",
+                                            "signature":  "set_music_volume :: proc(host: ^Host, volume: f32)",
+                                            "doc":  "Set the track-level volume multiplier (clamped to [0, 4]) on the active primary music track.",
+                                            "line":  799,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_volume",
+                                            "signature":  "music_volume :: proc(host: ^Host) -\u003e f32",
+                                            "doc":  "Return the active primary music track\u0027s volume multiplier (or 1.0 if stopped).",
+                                            "line":  812,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "set_music_ducking",
+                                            "signature":  "set_music_ducking :: proc(host: ^Host, target_multiplier: f32, ramp_seconds: f32 = 0.25)",
+                                            "doc":  "Smoothly duck or restore streaming music gain (e.g., 0.35 during dialogue or pause menu,\n1.0 for normal playback) over ramp_seconds without altering Audio_Group.Music volume.",
+                                            "line":  822,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_info",
+                                            "signature":  "music_info :: proc(host: ^Host) -\u003e Music_Info",
+                                            "doc":  "Return a snapshot of the primary streaming music track\u0027s state, codec, timing, and gain.",
+                                            "line":  839,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "music_is_playing",
+                                            "signature":  "music_is_playing :: proc(host: ^Host) -\u003e bool",
+                                            "doc":  "Return whether a streaming music track is currently active and not paused.",
+                                            "line":  885,
+                                            "kind":  "proc",
+                                            "file":  "music.odin"
                                         }
                                     ],
-                        "title":  "Audio \u0026 Voice Pool",
+                        "title":  "Audio, Voice Pool \u0026 Streaming Music",
                         "files":  [
-                                      "audio.odin"
+                                      "audio.odin",
+                                      "music.odin"
                                   ],
                         "id":  "audio",
-                        "desc":  "WAV loading, bounded SDL_AudioStream voice pooling, volume groups, pause/stop/reset safety, and silent no-op fallback."
+                        "desc":  "WAV sound effects, bounded 32-voice SDL_AudioStream pooling, dual-deck chunked OGG Vorbis \u0026 WAV music streaming (crossfade, seek, ducking), volume groups, and silent no-op fallback."
                     },
                     {
                         "symbols":  [
@@ -4913,7 +5193,7 @@
                                             "name":  "FONT_ASCII_FIRST",
                                             "signature":  "FONT_ASCII_FIRST :: 32",
                                             "doc":  "",
-                                            "line":  11,
+                                            "line":  13,
                                             "kind":  "const",
                                             "file":  "font.odin"
                                         },
@@ -4922,7 +5202,7 @@
                                             "name":  "FONT_ASCII_LAST",
                                             "signature":  "FONT_ASCII_LAST :: 126",
                                             "doc":  "",
-                                            "line":  12,
+                                            "line":  14,
                                             "kind":  "const",
                                             "file":  "font.odin"
                                         },
@@ -4931,7 +5211,7 @@
                                             "name":  "FONT_ASCII_COUNT",
                                             "signature":  "FONT_ASCII_COUNT :: FONT_ASCII_LAST - FONT_ASCII_FIRST + 1",
                                             "doc":  "",
-                                            "line":  13,
+                                            "line":  15,
                                             "kind":  "const",
                                             "file":  "font.odin"
                                         },
@@ -4940,7 +5220,7 @@
                                             "name":  "Font_Handle",
                                             "signature":  "Font_Handle :: struct {",
                                             "doc":  "Generational handle identifying a loaded bitmap font owned by Host.",
-                                            "line":  16,
+                                            "line":  18,
                                             "kind":  "struct",
                                             "file":  "font.odin"
                                         },
@@ -4949,7 +5229,34 @@
                                             "name":  "Font_Load_Desc",
                                             "signature":  "Font_Load_Desc :: struct {",
                                             "doc":  "",
-                                            "line":  21,
+                                            "line":  23,
+                                            "kind":  "struct",
+                                            "file":  "font.odin"
+                                        },
+                                        {
+                                            "body":  "Unicode_Range :: struct {\n\tfirst: rune,\n\tlast:  rune,\n}",
+                                            "name":  "Unicode_Range",
+                                            "signature":  "Unicode_Range :: struct {",
+                                            "doc":  "Inclusive Unicode codepoint range [first ..= last] to bake into a TrueType font atlas.",
+                                            "line":  29,
+                                            "kind":  "struct",
+                                            "file":  "font.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "FONT_RANGE_LATIN_1",
+                                            "signature":  "FONT_RANGE_LATIN_1 :: Unicode_Range{0x00A0, 0x00FF}",
+                                            "doc":  "Convenience Unicode range covering Latin-1 Supplement (U+00A0..U+00FF: accented letters, symbols).",
+                                            "line":  35,
+                                            "kind":  "const",
+                                            "file":  "font.odin"
+                                        },
+                                        {
+                                            "body":  "Truetype_Font_Desc :: struct {\n\tpixel_height: f32,             // Target pixel height from ascender to descender (defaults to 24 when \u003c= 0).\n\tscope:        Asset_Scope,     // Lifetime scope (.Application by default).\n\tfilter:       Texture_Filter,  // Sampling filter (.Linear by default for smooth anti-aliased glyphs).\n\toversample:   int,             // Oversampling factor (1 or 2; 0 selects 2 for crisp subpixel rendering).\n\textra_ranges: []Unicode_Range, // Optional extra codepoint ranges baked in addition to printable ASCII 32..126.\n}",
+                                            "name":  "Truetype_Font_Desc",
+                                            "signature":  "Truetype_Font_Desc :: struct {",
+                                            "doc":  "Options passed to load_truetype_font and load_truetype_font_bytes.",
+                                            "line":  38,
                                             "kind":  "struct",
                                             "file":  "font.odin"
                                         },
@@ -4958,7 +5265,7 @@
                                             "name":  "Font_Info",
                                             "signature":  "Font_Info :: struct {",
                                             "doc":  "",
-                                            "line":  26,
+                                            "line":  46,
                                             "kind":  "struct",
                                             "file":  "font.odin"
                                         },
@@ -4967,7 +5274,7 @@
                                             "name":  "Glyph_Metrics",
                                             "signature":  "Glyph_Metrics :: struct {",
                                             "doc":  "",
-                                            "line":  34,
+                                            "line":  54,
                                             "kind":  "struct",
                                             "file":  "font.odin"
                                         },
@@ -4976,7 +5283,7 @@
                                             "name":  "Text_Align",
                                             "signature":  "Text_Align :: enum {",
                                             "doc":  "",
-                                            "line":  42,
+                                            "line":  62,
                                             "kind":  "enum",
                                             "file":  "font.odin"
                                         },
@@ -4985,16 +5292,16 @@
                                             "name":  "Text_Draw_Desc",
                                             "signature":  "Text_Draw_Desc :: struct {",
                                             "doc":  "Styling options for draw_text. Zero-valued scale defaults to 1.0 and zero-valued color\ndefaults to WHITE so callers can pass only the fields they want to customize.",
-                                            "line":  50,
+                                            "line":  70,
                                             "kind":  "struct",
                                             "file":  "font.odin"
                                         },
                                         {
-                                            "body":  "Font_Slot :: struct {\n\ttexture:         Texture_Handle,\n\tfilter:          Texture_Filter,\n\tscope:           Asset_Scope,\n\tline_height:     f32,\n\tbaseline:        f32,\n\tletter_spacing:  f32,\n\tdefault_advance: f32,\n\tglyph_count:     int,\n\tascii_glyphs:    [128]Glyph_Metrics,\n\textra_glyphs:    map[rune]Glyph_Metrics,\n\tgeneration:      u32,\n\talive:           bool,\n\tinternal:        bool,\n}",
+                                            "body":  "Font_Slot :: struct {\n\ttexture:         Texture_Handle,\n\tfilter:          Texture_Filter,\n\tscope:           Asset_Scope,\n\tline_height:     f32,\n\tbaseline:        f32,\n\tletter_spacing:  f32,\n\tdefault_advance: f32,\n\tglyph_scale:     f32, // Sprite draw scale multiplier (1.0 for bitmap fonts, 1/oversample for oversampled TrueType).\n\tglyph_count:     int,\n\tascii_glyphs:    [128]Glyph_Metrics,\n\textra_glyphs:    map[rune]Glyph_Metrics,\n\tkerning:         map[u64]f32, // Scaled kerning advances keyed by (u64(r1) \u003c\u003c 32) | u64(r2).\n\tgeneration:      u32,\n\talive:           bool,\n\tinternal:        bool,\n}",
                                             "name":  "Font_Slot",
                                             "signature":  "Font_Slot :: struct {",
                                             "doc":  "",
-                                            "line":  59,
+                                            "line":  79,
                                             "kind":  "struct",
                                             "file":  "font.odin"
                                         },
@@ -5003,7 +5310,7 @@
                                             "name":  "Font_Store",
                                             "signature":  "Font_Store :: struct {",
                                             "doc":  "",
-                                            "line":  75,
+                                            "line":  97,
                                             "kind":  "struct",
                                             "file":  "font.odin"
                                         },
@@ -5012,7 +5319,7 @@
                                             "name":  "font_store_alloc_slot",
                                             "signature":  "font_store_alloc_slot :: proc(store: ^Font_Store) -\u003e (u32, u32)",
                                             "doc":  "Allocate a new Font_Slot in store and return its index and generation.",
-                                            "line":  183,
+                                            "line":  205,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5021,7 +5328,7 @@
                                             "name":  "font_store_init",
                                             "signature":  "font_store_init :: proc(store: ^Font_Store, host: ^Host, allocator: mem.Allocator) -\u003e bool",
                                             "doc":  "Initialize Host\u0027s Font_Store and upload the built-in crisp bitmap font texture.\nMust run after texture_store_init.",
-                                            "line":  200,
+                                            "line":  222,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5030,7 +5337,7 @@
                                             "name":  "destroy_font_slot",
                                             "signature":  "destroy_font_slot :: proc(store: ^Font_Store, host: ^Host, idx: u32)",
                                             "doc":  "Destroy a single Font_Slot, releasing its owned texture and extra glyph map.",
-                                            "line":  277,
+                                            "line":  299,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5039,7 +5346,7 @@
                                             "name":  "font_store_destroy",
                                             "signature":  "font_store_destroy :: proc(store: ^Font_Store, host: ^Host)",
                                             "doc":  "Release all fonts owned by store (must run before texture_store_destroy on shutdown).",
-                                            "line":  299,
+                                            "line":  323,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5048,7 +5355,7 @@
                                             "name":  "font_release_world_fonts",
                                             "signature":  "font_release_world_fonts :: proc(store: ^Font_Store, host: ^Host)",
                                             "doc":  "Release all .World-scoped bitmap fonts and their textures before world memory resets.",
-                                            "line":  324,
+                                            "line":  348,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5057,7 +5364,7 @@
                                             "name":  "font_store_count",
                                             "signature":  "font_store_count :: proc(store: ^Font_Store) -\u003e int",
                                             "doc":  "Return the count of live user-loaded bitmap fonts on host (excluding the built-in default font).",
-                                            "line":  333,
+                                            "line":  357,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5066,7 +5373,7 @@
                                             "name":  "font_resolve",
                                             "signature":  "font_resolve :: proc(store: ^Font_Store, handle: Font_Handle) -\u003e ^Font_Slot",
                                             "doc":  "Resolve a Font_Handle to its live Font_Slot, or nil if invalid or destroyed.",
-                                            "line":  344,
+                                            "line":  368,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5075,7 +5382,7 @@
                                             "name":  "host_default_font",
                                             "signature":  "host_default_font :: proc(host: ^Host) -\u003e Font_Handle",
                                             "doc":  "Return the handle to Host\u0027s built-in crisp bitmap font (always valid while Host is open).",
-                                            "line":  356,
+                                            "line":  380,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5084,7 +5391,25 @@
                                             "name":  "load_bitmap_font",
                                             "signature":  "load_bitmap_font :: proc(\n\thost: ^Host,\n\tpath: string,\n\tdesc: Font_Load_Desc =",
                                             "doc":  "Load a bitmap font from a MonOdin .font metadata file and its companion PNG texture.\nSupports both explicit per-glyph lines (`glyph \u003ccp\u003e: x y w h xoff yoff advance`) and\nuniform sheets (`grid: cell_w cell_h cols first_char count`). Returns false on error.",
-                                            "line":  363,
+                                            "line":  387,
+                                            "kind":  "proc",
+                                            "file":  "font.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "load_truetype_font_bytes",
+                                            "signature":  "load_truetype_font_bytes :: proc(\n\thost: ^Host,\n\tttf_bytes: []u8,\n\tdesc: Truetype_Font_Desc =",
+                                            "doc":  "Bake a TrueType/OpenType (.ttf / .otf) font from raw in-memory bytes into a GPU glyph\natlas with optional 2x oversampling and pair kerning. Returns a standard Font_Handle\nusable with draw_text, measure_text, font_info, and destroy_font.",
+                                            "line":  673,
+                                            "kind":  "proc",
+                                            "file":  "font.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "load_truetype_font",
+                                            "signature":  "load_truetype_font :: proc(\n\thost: ^Host,\n\tpath: string,\n\tdesc: Truetype_Font_Desc =",
+                                            "doc":  "Load a TrueType/OpenType (.ttf / .otf) font file from disk, bake its glyphs into a GPU\natlas at desc.pixel_height with kerning, and return a Font_Handle owned by host.\nRelease with destroy_font (or release_world_assets for .World-scoped fonts).",
+                                            "line":  859,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5093,7 +5418,7 @@
                                             "name":  "destroy_font",
                                             "signature":  "destroy_font :: proc(host: ^Host, handle: Font_Handle) -\u003e bool",
                                             "doc":  "Destroy a user-loaded bitmap font and release its texture. Cannot destroy the built-in default font.",
-                                            "line":  647,
+                                            "line":  876,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5102,7 +5427,7 @@
                                             "name":  "font_valid",
                                             "signature":  "font_valid :: proc(host: ^Host, handle: Font_Handle) -\u003e bool",
                                             "doc":  "Return whether handle refers to a currently live bitmap font on host.",
-                                            "line":  657,
+                                            "line":  886,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5111,7 +5436,7 @@
                                             "name":  "font_info",
                                             "signature":  "font_info :: proc(host: ^Host, handle: Font_Handle) -\u003e (Font_Info, bool)",
                                             "doc":  "Query texture, line metrics, glyph count, and scope of a live bitmap font.",
-                                            "line":  662,
+                                            "line":  891,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5120,7 +5445,16 @@
                                             "name":  "font_lookup_glyph",
                                             "signature":  "font_lookup_glyph :: proc(slot: ^Font_Slot, r: rune) -\u003e Glyph_Metrics",
                                             "doc":  "Look up glyph metrics for r in slot, falling back to \u0027?\u0027 or a blank default advance.",
-                                            "line":  678,
+                                            "line":  907,
+                                            "kind":  "proc",
+                                            "file":  "font.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "font_kern_advance",
+                                            "signature":  "font_kern_advance :: proc(slot: ^Font_Slot, prev_r, cur_r: rune) -\u003e f32",
+                                            "doc":  "Return the unscaled kerning adjustment between consecutive runes prev_r and cur_r.",
+                                            "line":  925,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5129,7 +5463,7 @@
                                             "name":  "font_measure_line_unscaled",
                                             "signature":  "font_measure_line_unscaled :: proc(slot: ^Font_Slot, line: string) -\u003e f32",
                                             "doc":  "Measure the unscaled width of a single line (no newline characters) in slot.",
-                                            "line":  696,
+                                            "line":  934,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5138,7 +5472,7 @@
                                             "name":  "measure_text",
                                             "signature":  "measure_text :: proc(\n\thost: ^Host,\n\tfont: Font_Handle,\n\ttext: string,\n\tscale: f32 = 1.0,\n\tline_spacing: f32 = 0.0,\n) -\u003e [2]f32",
                                             "doc":  "Measure the bounding box {width, height} of text rendered with font at scale and line_spacing.\nHandles multi-line \u0027\\n\u0027 strings accurately; returns {0, 0} if font is invalid or text is empty.",
-                                            "line":  715,
+                                            "line":  955,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5147,7 +5481,7 @@
                                             "name":  "draw_text_pass",
                                             "signature":  "draw_text_pass :: proc(\n\tdraw: ^Draw,\n\tslot: ^Font_Slot,\n\tposition: [2]f32,\n\ttext: string,\n\tscale: f32,\n\tcolor: Color,\n\talign: Text_Align,\n\tline_spacing: f32,\n) -\u003e bool",
                                             "doc":  "Internal helper to submit all glyphs of text in a single color pass through draw_sprite.",
-                                            "line":  757,
+                                            "line":  997,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         },
@@ -5156,17 +5490,17 @@
                                             "name":  "draw_text",
                                             "signature":  "draw_text :: proc(\n\tdraw: ^Draw,\n\tfont: Font_Handle,\n\tposition: [2]f32,\n\ttext: string,\n\tdesc: Text_Draw_Desc =",
                                             "doc":  "Draw bitmap text inside any active World, Screen, or Target render pass using font.\nAll glyphs submit as batched sprites sharing font\u0027s texture. Supports alignment,\nmulti-line \u0027\\n\u0027 text, scaling, and optional crisp drop shadows.",
-                                            "line":  849,
+                                            "line":  1093,
                                             "kind":  "proc",
                                             "file":  "font.odin"
                                         }
                                     ],
-                        "title":  "Bitmap Fonts \u0026 Text",
+                        "title":  "Bitmap \u0026 TrueType Fonts",
                         "files":  [
                                       "font.odin"
                                   ],
                         "id":  "font",
-                        "desc":  "MonOdin .font + PNG loader, built-in default bitmap font, multi-line text measurement, and batched sprite text drawing."
+                        "desc":  "MonOdin .font + PNG loader, TrueType .ttf/.otf dynamic glyph-atlas baking (2x oversampling, Unicode ranges, kerning), built-in default font, multi-line text measurement, and batched sprite text drawing."
                     },
                     {
                         "symbols":  [
@@ -5955,7 +6289,7 @@
                         "desc":  "Zero-dependency LDtk 1.5.x (.ldtk / external .ldtkl) JSON loader with deduplicated tileset textures, batched layer drawing, typed entity custom fields, and greedy rectangle-merged collision AABBs."
                     }
                 ],
-    "generatedAt":  "2026-12-04 11:04 UTC",
-    "totalSymbols":  648
+    "generatedAt":  "2026-12-04 15:38 UTC",
+    "totalSymbols":  685
 };
 

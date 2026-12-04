@@ -1,5 +1,6 @@
 package framework
 
+import "core:c"
 import "core:fmt"
 import "core:math"
 import "core:mem"
@@ -7,6 +8,7 @@ import "core:os"
 import "core:path/filepath"
 import "core:strconv"
 import "core:strings"
+import stbtt "vendor:stb/truetype"
 
 FONT_ASCII_FIRST :: 32
 FONT_ASCII_LAST :: 126
@@ -21,6 +23,24 @@ Font_Handle :: struct {
 Font_Load_Desc :: struct {
 	scope:  Asset_Scope,    // Defaults to .Application.
 	filter: Texture_Filter, // Defaults to .Nearest when left .Default for crisp bitmap glyphs.
+}
+
+// Inclusive Unicode codepoint range [first ..= last] to bake into a TrueType font atlas.
+Unicode_Range :: struct {
+	first: rune,
+	last:  rune,
+}
+
+// Convenience Unicode range covering Latin-1 Supplement (U+00A0..U+00FF: accented letters, symbols).
+FONT_RANGE_LATIN_1 :: Unicode_Range{0x00A0, 0x00FF}
+
+// Options passed to load_truetype_font and load_truetype_font_bytes.
+Truetype_Font_Desc :: struct {
+	pixel_height: f32,             // Target pixel height from ascender to descender (defaults to 24 when <= 0).
+	scope:        Asset_Scope,     // Lifetime scope (.Application by default).
+	filter:       Texture_Filter,  // Sampling filter (.Linear by default for smooth anti-aliased glyphs).
+	oversample:   int,             // Oversampling factor (1 or 2; 0 selects 2 for crisp subpixel rendering).
+	extra_ranges: []Unicode_Range, // Optional extra codepoint ranges baked in addition to printable ASCII 32..126.
 }
 
 Font_Info :: struct {
@@ -64,9 +84,11 @@ Font_Slot :: struct {
 	baseline:        f32,
 	letter_spacing:  f32,
 	default_advance: f32,
+	glyph_scale:     f32, // Sprite draw scale multiplier (1.0 for bitmap fonts, 1/oversample for oversampled TrueType).
 	glyph_count:     int,
 	ascii_glyphs:    [128]Glyph_Metrics,
 	extra_glyphs:    map[rune]Glyph_Metrics,
+	kerning:         map[u64]f32, // Scaled kerning advances keyed by (u64(r1) << 32) | u64(r2).
 	generation:      u32,
 	alive:           bool,
 	internal:        bool,
@@ -285,6 +307,8 @@ destroy_font_slot :: proc(store: ^Font_Store, host: ^Host, idx: u32) {
 	}
 	delete(slot.extra_glyphs)
 	slot.extra_glyphs = nil
+	delete(slot.kerning)
+	slot.kerning = nil
 	slot.texture = {}
 	slot.alive = false
 	slot.internal = false
@@ -643,6 +667,211 @@ load_bitmap_font :: proc(
 	return {index = idx, generation = gen}, true
 }
 
+// Bake a TrueType/OpenType (.ttf / .otf) font from raw in-memory bytes into a GPU glyph
+// atlas with optional 2x oversampling and pair kerning. Returns a standard Font_Handle
+// usable with draw_text, measure_text, font_info, and destroy_font.
+load_truetype_font_bytes :: proc(
+	host: ^Host,
+	ttf_bytes: []u8,
+	desc: Truetype_Font_Desc = {},
+) -> (
+	Font_Handle,
+	bool,
+) {
+	if host == nil || len(ttf_bytes) == 0 {
+		fmt.eprintln("load_truetype_font_bytes received empty font data.")
+		return {}, false
+	}
+
+	offset := stbtt.GetFontOffsetForIndex(raw_data(ttf_bytes), 0)
+	if offset < 0 {
+		fmt.eprintln("Invalid TrueType/OpenType font data (could not locate font offset).")
+		return {}, false
+	}
+
+	fi: stbtt.fontinfo
+	if !stbtt.InitFont(&fi, raw_data(ttf_bytes), offset) {
+		fmt.eprintln("stb_truetype failed to initialize TrueType font.")
+		return {}, false
+	}
+
+	pixel_height := desc.pixel_height if desc.pixel_height > 0 else f32(24)
+	oversample := 2 if desc.oversample <= 0 else clamp(desc.oversample, 1, 2)
+	filter := desc.filter if desc.filter != .Default else .Linear
+
+	scale := stbtt.ScaleForPixelHeight(&fi, pixel_height)
+	ascent_i, descent_i, line_gap_i: c.int
+	stbtt.GetFontVMetrics(&fi, &ascent_i, &descent_i, &line_gap_i)
+	baseline := f32(ascent_i) * scale
+	line_height := f32(ascent_i - descent_i + line_gap_i) * scale
+	if line_height <= 0 {
+		line_height = pixel_height
+	}
+
+	// Build unified codepoint range list: always include printable ASCII 32..126 first.
+	ranges_spec := make([dynamic]Unicode_Range, 0, 1 + len(desc.extra_ranges), context.temp_allocator)
+	append(&ranges_spec, Unicode_Range{FONT_ASCII_FIRST, FONT_ASCII_LAST})
+	for r in desc.extra_ranges {
+		if r.last >= r.first && r.first >= 0 {
+			append(&ranges_spec, r)
+		}
+	}
+
+	total_chars := 0
+	for r in ranges_spec {
+		total_chars += int(r.last - r.first) + 1
+	}
+
+	packed_buf := make([]stbtt.packedchar, total_chars, context.temp_allocator)
+	pack_ranges := make([]stbtt.pack_range, len(ranges_spec), context.temp_allocator)
+	cursor := 0
+	for r, i in ranges_spec {
+		count := int(r.last - r.first) + 1
+		pack_ranges[i] = {
+			font_size                        = pixel_height,
+			first_unicode_codepoint_in_range = c.int(r.first),
+			num_chars                        = c.int(count),
+			chardata_for_range               = &packed_buf[cursor],
+		}
+		cursor += count
+	}
+
+	// Grow power-of-two atlas dimensions until all requested glyphs pack cleanly.
+	atlas_sizes := [?]i32{256, 512, 1024, 2048}
+	atlas_w: i32 = 0
+	atlas_h: i32 = 0
+	alpha_pixels: []u8
+	packed_ok := false
+
+	for dim in atlas_sizes {
+		buf := make([]u8, int(dim) * int(dim), context.temp_allocator)
+		pc: stbtt.pack_context
+		if !stbtt.PackBegin(&pc, raw_data(buf), c.int(dim), c.int(dim), 0, 1, nil) {
+			continue
+		}
+		stbtt.PackSetOversampling(&pc, c.uint(oversample), c.uint(oversample))
+		ok := stbtt.PackFontRanges(&pc, raw_data(ttf_bytes), 0, raw_data(pack_ranges), c.int(len(pack_ranges)))
+		stbtt.PackEnd(&pc)
+		if ok {
+			atlas_w = dim
+			atlas_h = dim
+			alpha_pixels = buf
+			packed_ok = true
+			break
+		}
+	}
+
+	if !packed_ok {
+		fmt.eprintf("TrueType font (%.1f px, %d glyphs) exceeded 2048x2048 atlas limit.\n", pixel_height, total_chars)
+		return {}, false
+	}
+
+	// Expand 1-channel coverage bitmap to RGBA32 (white RGB with alpha coverage) for tinted draw_sprite.
+	rgba := make([]Color, int(atlas_w) * int(atlas_h), context.temp_allocator)
+	for a, i in alpha_pixels {
+		rgba[i] = {255, 255, 255, a}
+	}
+
+	tex_handle, tex_ok := create_texture_rgba(host, atlas_w, atlas_h, rgba, filter, .Alpha, desc.scope)
+	if !tex_ok {
+		return {}, false
+	}
+
+	store := &host.fonts
+	idx, gen := font_store_alloc_slot(store)
+	slot := &store.slots[idx]
+	slot^ = {
+		texture         = tex_handle,
+		filter          = filter,
+		scope           = desc.scope,
+		line_height     = line_height,
+		baseline        = baseline,
+		letter_spacing  = 0,
+		default_advance = pixel_height * 0.5,
+		glyph_scale     = 1.0 / f32(oversample),
+		generation      = gen,
+		alive           = true,
+		internal        = false,
+	}
+
+	baked_runes := make([dynamic]rune, 0, total_chars, context.temp_allocator)
+	has_non_ascii := false
+	cursor = 0
+	for r in ranges_spec {
+		count := int(r.last - r.first) + 1
+		for k in 0 ..< count {
+			cp := rune(int(r.first) + k)
+			pc := packed_buf[cursor + k]
+			gm := Glyph_Metrics{
+				source = {
+					x = f32(pc.x0),
+					y = f32(pc.y0),
+					w = f32(pc.x1 - pc.x0),
+					h = f32(pc.y1 - pc.y0),
+				},
+				x_offset = pc.xoff,
+				y_offset = baseline + pc.yoff,
+				advance  = pc.xadvance,
+				valid    = true,
+			}
+			if cp >= 0 && cp < 128 {
+				if !slot.ascii_glyphs[int(cp)].valid {
+					slot.glyph_count += 1
+				}
+				slot.ascii_glyphs[int(cp)] = gm
+			} else {
+				if !has_non_ascii {
+					slot.extra_glyphs = make(map[rune]Glyph_Metrics, 32, store.allocator)
+					has_non_ascii = true
+				}
+				if _, exists := slot.extra_glyphs[cp]; !exists {
+					slot.glyph_count += 1
+				}
+				slot.extra_glyphs[cp] = gm
+			}
+			append(&baked_runes, cp)
+		}
+		cursor += count
+	}
+
+	// Cache non-zero kerning pairs across baked glyphs for fast O(1) lookup in measure_text & draw_text.
+	if len(baked_runes) <= 512 {
+		for r1 in baked_runes {
+			for r2 in baked_runes {
+				kern := stbtt.GetCodepointKernAdvance(&fi, r1, r2)
+				if kern != 0 {
+					if slot.kerning == nil {
+						slot.kerning = make(map[u64]f32, 128, store.allocator)
+					}
+					key := (u64(u32(r1)) << 32) | u64(u32(r2))
+					slot.kerning[key] = f32(kern) * scale
+				}
+			}
+		}
+	}
+
+	return {index = idx, generation = gen}, true
+}
+
+// Load a TrueType/OpenType (.ttf / .otf) font file from disk, bake its glyphs into a GPU
+// atlas at desc.pixel_height with kerning, and return a Font_Handle owned by host.
+// Release with destroy_font (or release_world_assets for .World-scoped fonts).
+load_truetype_font :: proc(
+	host: ^Host,
+	path: string,
+	desc: Truetype_Font_Desc = {},
+) -> (
+	Font_Handle,
+	bool,
+) {
+	raw_bytes, read_err := os.read_entire_file(path, context.temp_allocator)
+	if read_err != nil || len(raw_bytes) == 0 {
+		fmt.eprintf("Could not read TrueType font file '%s'.\n", path)
+		return {}, false
+	}
+	return load_truetype_font_bytes(host, raw_bytes, desc)
+}
+
 // Destroy a user-loaded bitmap font and release its texture. Cannot destroy the built-in default font.
 destroy_font :: proc(host: ^Host, handle: Font_Handle) -> bool {
 	slot := font_resolve(&host.fonts, handle)
@@ -692,19 +921,30 @@ font_lookup_glyph :: proc(slot: ^Font_Slot, r: rune) -> Glyph_Metrics {
 	return {advance = slot.default_advance, valid = true}
 }
 
+// Return the unscaled kerning adjustment between consecutive runes prev_r and cur_r.
+font_kern_advance :: proc(slot: ^Font_Slot, prev_r, cur_r: rune) -> f32 {
+	if slot.kerning == nil {
+		return 0
+	}
+	key := (u64(u32(prev_r)) << 32) | u64(u32(cur_r))
+	return slot.kerning[key]
+}
+
 // Measure the unscaled width of a single line (no newline characters) in slot.
 font_measure_line_unscaled :: proc(slot: ^Font_Slot, line: string) -> f32 {
 	width: f32 = 0
 	count := 0
+	prev_r: rune
 	for r in line {
 		if r == '\r' {
 			continue
 		}
 		if count > 0 {
-			width += slot.letter_spacing
+			width += slot.letter_spacing + font_kern_advance(slot, prev_r, r)
 		}
 		g := font_lookup_glyph(slot, r)
 		width += g.advance
+		prev_r = r
 		count += 1
 	}
 	return width
@@ -797,13 +1037,16 @@ draw_text_pass :: proc(
 			pen_y = math.round(pen_y)
 		}
 
+		glyph_scale := slot.glyph_scale if slot.glyph_scale > 0 else f32(1.0)
+		sprite_scale := scale * glyph_scale
 		glyph_idx := 0
+		prev_r: rune
 		for r in line {
 			if r == '\r' {
 				continue
 			}
 			if glyph_idx > 0 {
-				pen_x += slot.letter_spacing * scale
+				pen_x += (slot.letter_spacing + font_kern_advance(slot, prev_r, r)) * scale
 			}
 			g := font_lookup_glyph(slot, r)
 
@@ -820,7 +1063,7 @@ draw_text_pass :: proc(
 						},
 						transform = {
 							position = {gx, gy},
-							scale    = {scale, scale},
+							scale    = {sprite_scale, sprite_scale},
 						},
 						tint   = color,
 						filter = slot.filter,
@@ -831,6 +1074,7 @@ draw_text_pass :: proc(
 			}
 
 			pen_x += g.advance * scale
+			prev_r = r
 			glyph_idx += 1
 		}
 
