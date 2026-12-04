@@ -1,6 +1,6 @@
 package main
 
-import "../framework"
+import "../../framework"
 
 LAYER_WALL :: framework.Collision_Mask(1 << 0)
 LAYER_PADDLE :: framework.Collision_Mask(1 << 1)

@@ -312,7 +312,7 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 	}
 
 	// Load a standalone PNG texture (Application scope, live watched).
-	standalone_path := state.standalone_path if state.verify_mode else resolve_repo_path(host, "assets/sprites/brick_breaker.png")
+	standalone_path := state.standalone_path if state.verify_mode else resolve_repo_path(host, "examples/brick_breaker/assets/sprites/brick_breaker.png")
 	standalone, s_ok := framework.load_texture_png(
 		host,
 		standalone_path,
@@ -358,7 +358,7 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 	}
 
 	// Load the sprite atlas + clips (Application scope, live transactional watch).
-	atlas_path := state.atlas_path if state.verify_mode else resolve_repo_path(host, "assets/sprites/brick_breaker.atlas")
+	atlas_path := state.atlas_path if state.verify_mode else resolve_repo_path(host, "examples/brick_breaker/assets/sprites/brick_breaker.atlas")
 	atlas, a_ok := framework.load_atlas(host, atlas_path, {scope = .Application, watch = true})
 	if !a_ok {
 		return false

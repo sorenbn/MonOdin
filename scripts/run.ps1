@@ -1,7 +1,7 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [switch]$NoBuild,
-    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game'
+    [ValidateSet('Game', 'BrickBreaker', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game'
 )
 
 . "$PSScriptRoot/common.ps1"
@@ -11,6 +11,7 @@ if (-not $NoBuild) {
 }
 
 $executable = switch ($Target) {
+    'BrickBreaker' { 'brick_breaker.exe' }
     'Renderer' { 'rendering.exe' }
     'Presentation' { 'presentation.exe' }
     'Materials' { 'materials.exe' }
@@ -20,6 +21,7 @@ $executable = switch ($Target) {
     'AudioText' { 'audio_text.exe' }
     default { 'game.exe' }
 }
+
 Push-Location -LiteralPath $ProjectRoot
 try {
     Invoke-Checked (Join-Path (Get-BuildDirectory $Configuration) $executable) @()

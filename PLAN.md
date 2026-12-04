@@ -227,7 +227,7 @@ Check off each milestone when its acceptance criteria pass.
 - [x] M6 — Implement entity storage and collision queries
 - [x] M7 — Add sound, text, and development diagnostics
 - [x] M8 — Complete the brick-breaker game
-- [ ] M9 — Validate, package, and write the getting-started guide
+- [x] M9 — Validate, package, and write the getting-started guide
 
 ### M0 — Establish the toolchain and renderer contract
 
@@ -444,31 +444,56 @@ Keep development file/compiler work off the critical frame path where possible. 
 
 These cross-cutting repository, script, and polish items sit outside a single feature milestone. Pick them up opportunistically when touching the affected scripts/files, and resolve all non-optional items before closing M9:
 
-- [ ] **Reconcile the unit-testing policy across docs and scripts** — `PLAN.md` (§6, M1, M6) calls for automated headless checks, `AGENTS.md` restricts writing/running unit tests to explicit developer requests, and `scripts/test.ps1 -Unit` still targets deleted `framework` test files. Decide the canonical workflow and align `AGENTS.md`, `PLAN.md`, and `scripts/test.ps1`.
+- [x] **Reconcile the unit-testing policy across docs and scripts** — aligned `scripts/test.ps1` with `AGENTS.md` by replacing the stale `-Unit` switch (which targeted deleted `framework` test files) with `-All` running the starter build and every standalone milestone acceptance check (`Renderer --test`, `Presentation`, `Materials`, `Assets`, `Config`, `Collision`, `AudioText`, `BrickBreaker`).
 - [x] **Keep `-vet` and `-strict-style` enabled in `run.ps1` (`build.ps1 -Play`)** — `.play-toolchain` already caches the expensive SDL hash check; skipping `-vet -strict-style` during `-Play` builds saves negligible compile time while letting style/vet errors accumulate silently until `build.ps1` is run manually.
-- [ ] **Clean stray build and verification artefacts** — remove the untracked/ignored `examples/rendering/rendering.exe` binary from the source tree so binaries live strictly under `build/` and `dist/`, and prune ad-hoc verification copies under `build/`.
+- [x] **Clean stray build and verification artefacts** — removed `examples/rendering/rendering.exe` from the source tree so all build and package outputs stay strictly under `build/` and `dist/`.
 - [ ] **Optional Win32 polish: live redraw during modal window drag/resize** — M2 resets stalled wall time after Win32's modal `WM_ENTERSIZEMOVE` loop so dragging the title bar or border cannot cause simulation bursts or dropped-time warnings; if continuous live redraw *while* holding the Win32 border is desired later, hook `SDL_AddEventWatch` / `WM_TIMER` after core milestones are done.
 
 ## 8. Deferred work
 
-| Feature | Boundary preserved now | Later work |
-| --- | --- | --- |
-| DLL code reload | Host-owned services/storage, explicit `^Host` callback parameter (no TLS runtime globals), lifecycle descriptor, explicit state schema | DLL build/export adapter, copied-library loading, ABI checks, safe swap, callback and schema-metadata rebinding |
-| State migration | Versioned persistent state descriptor | Explicit migrations; initially incompatible layouts require restart |
-| In-game config/entity inspector | Config metadata, validated field access, entity/config IDs | Dear ImGui or another UI integration, selection, controls, shared-vs-instance editing |
-| Saving edited config | Source tracking and parsed values and hints | Explicit save, atomic file replacement, external-change conflicts, override policy |
-| Linux and macOS | Platform-specific framework files and a platform-neutral game package | Toolchains, native shader artifacts, packaging, platform testing |
-| Web | Single-frame entry, asset/storage boundaries, statically linkable game | Browser runner, WASM build, renderer/shader validation, loading, persistence, audio activation |
-| More collision shapes | Shape/query API and supported-query matrix | Capsules, rotated boxes, convex polygons |
-| Spatial acceleration | Candidate provider separated from narrow-phase queries | Grid/tree selected through measurements |
-| Box2D integration | Game-owned response and geometry/query boundary | Optional integration with explicit semantics, rather than a promised drop-in physics replacement |
-| UI layout | Text measurement and drawing | Clay or another layout layer, input/focus, clipping |
-| More text support | Font handles and drawing API | Font rasterization, shaping, localisation requirements |
-| Music and additional codecs | Audio service and resource lifetimes | Streaming/decoder integration and music controls |
-| Audio hot reload | Stable sound handles and voice ownership | Policy for active voices and resource replacement |
-| Tile-editor import | Data-driven world loading | Importers for a selected external format |
-| Replay support | Fixed ticks and explicit input consumption | Input recording, stable ordering, RNG/state capture and determinism validation |
-| Platformer showcase | Collision queries, timing, cameras, animation | Character controller and its required query extensions |
+All post-M9 follow-up features are ordered below from **lowest to highest complexity/work** based on the boundaries already established in `framework/`.
+
+### Tier 1 — Quick & easy wins (self-contained, zero new dependencies)
+
+| # | Feature | Complexity | Boundary preserved now | Later work |
+| --- | --- | --- | --- | --- |
+| 1 | Audio hot reload | Very Low | Stable `Sound_Handle`s, copied `SDL_AudioStream` PCM queues, file-stamp poller & sharing-lock retry in `asset.odin` | Watch WAV paths on `Sound_Slot`, decode candidate WAV on change, swap at top-of-frame, and define looping-voice reload policy |
+| 2 | Spatial acceleration | Low | `Linear_Collider_Provider` (`collect_candidates`) separated from all narrow-phase math in `collision.odin` | Add a 2D uniform `Spatial_Grid_Provider` backed by `world_allocator`/`temp_allocator` and benchmark against the 1,000-entity linear baseline |
+| 3 | Saving edited config | Low | Source path tracking, Odin struct reflection, parsed values, and `[Slider(min, max)]` hints in `config.odin` | Serialize `.cfg` records preserving hints, atomic temp-file replacement, self-save stamp update, and external-change conflict policy |
+| 4 | Win32 live redraw during modal drag/resize | Low | Modal `WM_ENTERSIZEMOVE` stall reset in `platform_sdl3.odin` | Hook `SDL_AddEventWatch` on `EVENT_WINDOW_EXPOSED` to re-render the current frame (without stepping simulation) with a re-entrancy guard |
+
+### Tier 2 — Medium scope, high leverage (pure Odin, 1–2 focused sessions)
+
+| # | Feature | Complexity | Boundary preserved now | Later work |
+| --- | --- | --- | --- | --- |
+| 5 | In-game config/entity inspector | Low–Medium (pure Odin) / High (Dear ImGui) | Config field metadata, `[Slider(min, max)]` ranges, validated field access, entity/config IDs | Pure-Odin immediate-mode debug UI on `draw_solid_rect` + `draw_text` (zero C++ deps, live sliders, toggles, entity selection, Save button) — or Dear ImGui integration for a richer desktop UI |
+| 6 | Tile-editor import | Medium | Data-driven world loading and batched `draw_sprite` | Import LDtk (`.ldtk`) or Tiled (`.tmj`) via Odin's stdlib `core:encoding/json` into tile layers, entity spawn markers, and merged collision AABBs |
+| 7 | More collision shapes | Medium | Shape union, narrow-phase math, and supported-query matrix in `collision.odin` (`sweep_circle_segment` already halfway to capsules) | Add `Capsule`, `OBB` (rotated boxes), and `Convex_Polygon` with SAT/GJK overlap and swept queries |
+| 8 | Replay support | Medium | Fixed 60 Hz ticks and explicit per-tick `Input` snapshots | Record initial RNG seed + per-tick action/pointer deltas, inject recorded inputs on playback, and validate same-machine determinism |
+| 9 | Platformer showcase | Medium | `Entity_Pool`, collision sweeps, cameras, animation clips | Build `examples/platformer/` with swept character controller (coyote time, jump buffer, slopes/one-way platforms), camera follow, and tilemap levels |
+
+### Tier 3 — Substantial systems (external codecs/libraries or deeper UX)
+
+| # | Feature | Complexity | Boundary preserved now | Later work |
+| --- | --- | --- | --- | --- |
+| 10 | Music streaming & additional codecs | Medium–High | `Audio_Store`, volume groups, and `SDL_AudioStream` playback | Stream OGG/MP3/FLAC (e.g., `vendor:stb/vorbis`) in chunks into `SDL_AudioStream`, add music crossfade/seek/ducking controls, and update `THIRD_PARTY_NOTICES.md` |
+| 11 | More text support | Medium–High | `Font_Handle`, `measure_text`, and batched `draw_text` | Dynamic TTF-to-atlas glyph baking (`vendor:stb/truetype` — Medium); full HarfBuzz shaping, kerning, RTL/BiDi, and localization (High) |
+| 12 | UI layout | Medium–High | Text measurement, drawing, and screen-pass clipping | Integrate Clay or a custom Odin flex/stack layout pass with nested clip rects, pointer hit-testing, and keyboard/gamepad focus navigation |
+| 13 | Box2D integration | High | Game-owned collision responses and clean entity/collider separation | Optional Box2D v3 module with explicit body-to-`Entity_Id` sync, fixed-step alignment, world-reset teardown, and updated notices |
+
+### Tier 4 — Major architectural & cross-platform investments
+
+| # | Feature | Complexity | Boundary preserved now | Later work |
+| --- | --- | --- | --- | --- |
+| 14 | DLL code reload | High | Host-owned services/storage, explicit `^Host` callback parameter (no `@(thread_local)` runtime globals), lifecycle descriptor | Split game into DLL target, copy `.dll`/`.pdb` before `LoadLibrary`, versioned lifecycle vtable, ABI/layout hash checks, and safe swap/rollback |
+| 15 | State migration | High *(depends on #14)* | Versioned persistent state descriptor | Explicit field-by-field migration hooks across DLL reloads or save-format changes; incompatible layouts fall back cleanly to restart |
+| 16 | Linux and macOS | Very High | Platform-specific framework files and platform-neutral game packages | Replace Windows-only compiler/diagnostics/scripts, compile shaders to SPIR-V (Vulkan) & MSL (Metal), native packaging, and real hardware testing |
+| 17 | Web (WASM) | Very High | Single-frame entry (`run_frame`), explicit asset/storage boundaries, statically linkable game | Invert loop for `requestAnimationFrame`, Emscripten/WASM build, WebGPU/WebGL2 shader translation, async asset preloading, audio gesture unlock, and IndexedDB persistence |
+
+### Recommended quick-win bundles
+
+- **Dev-Experience Bundle:** `#1 Audio hot reload` + `#3 Saving edited config` + `#5 Pure-Odin in-game config/entity inspector` — turns existing `[Slider(min, max)]` configs into a live in-game tuning panel with one-click Save and zero external C++ dependencies.
+- **2D Game-Making Bundle:** `#2 Spatial grid broad-phase` + `#6 LDtk/Tiled tilemap import` + `#10 OGG music streaming` — unlocks building larger multi-level 2D games directly on the framework.
 
 Custom vertex shaders, direct graphics-API backends, multiplayer, and a general editor have no initial milestone. Revisit them when a concrete game requires them.
 

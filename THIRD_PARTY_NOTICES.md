@@ -1,10 +1,12 @@
 # Third-party notices
 
-The Windows renderer example includes the following software. Keep the bundled license texts with redistributed copies.
+Packaged Windows builds of MonOdin (`monodin-brick-breaker-windows-x64`, `monodin-game-windows-x64`, and `monodin-renderer-windows-x64`) include the following third-party software. Keep the bundled `licenses/` folder and this notice file with redistributed copies.
 
 | Component | Where it is used | License |
 | --- | --- | --- |
-| SDL 3.4.18 | Bundled `SDL3.dll` | [zlib](https://github.com/libsdl-org/SDL/blob/release-3.4.18/LICENSE.txt) |
-| Odin core and runtime | Compiled into `rendering.exe` | [zlib](https://github.com/odin-lang/Odin/blob/dev-2026-11/LICENSE) |
+| SDL 3.4.18 | Bundled `SDL3.dll` (windowing, Direct3D 12 GPU 2D renderer, PNG/WAV loading, `SDL_AudioStream` playback, input) | [zlib](https://github.com/libsdl-org/SDL/blob/release-3.4.18/LICENSE.txt) |
+| Odin core and runtime | Compiled into the packaged `.exe` | [zlib](https://github.com/odin-lang/Odin/blob/dev-2026-11/LICENSE) |
 
-The example generates its atlas in code and uses SDL's built-in debug text. DXC from the Windows SDK builds the bundled DXIL shader during development. The SDK, compiler, and optional [RenderDoc](https://github.com/baldurk/renderdoc/blob/v1.x/LICENSE.md) tooling are developer dependencies kept outside the package.
+All bundled showcase sprites (`brick_breaker.png`), bitmap fonts (`ui_font.png`), WAV sound effects (`assets/audio/*.wav`), config files, and HLSL shaders are original first-party project assets with no external C static libraries or third-party asset licenses.
+
+DXC (`dxc.exe` / `dxil.dll`) from the Windows SDK is used only during development and packaging to compile HLSL fragment shaders into precompiled `.dxil` binaries. The Windows SDK, Odin compiler, and optional [RenderDoc](https://github.com/baldurk/renderdoc/blob/v1.x/LICENSE.md) capture tooling are developer dependencies excluded from distributed packages.

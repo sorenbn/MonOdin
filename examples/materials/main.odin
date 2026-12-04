@@ -361,8 +361,8 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 	source_path := state.temp_fog_path
 	dxil_path := ""
 	if !state.verify_mode {
-		// Locate assets/shaders/fog.hlsl from either the working directory or relative to build/<cfg>/.
-		candidate := "assets/shaders/fog.hlsl"
+		// Locate examples/brick_breaker/assets/shaders/fog.hlsl from either the working directory or relative to build/<cfg>/.
+		candidate := "examples/brick_breaker/assets/shaders/fog.hlsl"
 		if !os.is_file(candidate) {
 			base := framework.host_base_path(host)
 			if len(base) > 0 {
@@ -879,7 +879,7 @@ draw :: proc(
 			if !framework.draw_debug_text(
 				target,
 				{24, 326},
-				"Edit assets/shaders/fog.hlsl or sprite_common.hlsl to reload live.",
+				"Edit examples/brick_breaker/assets/shaders/fog.hlsl to reload live.",
 				{120, 220, 180, 255},
 			) {
 				return false

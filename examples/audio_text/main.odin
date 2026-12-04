@@ -112,23 +112,23 @@ demo_init :: proc(state: ^Audio_Text_State, host: ^framework.Host) -> bool {
 	state.camera = framework.Camera{}
 	state.show_diagnostics = true
 
-	font, font_ok := framework.load_bitmap_font(host, resolve_repo_file(host, "assets/fonts/ui_font.font"), {scope = .Application, filter = .Nearest})
+	font, font_ok := framework.load_bitmap_font(host, resolve_repo_file(host, "examples/brick_breaker/assets/fonts/ui_font.font"), {scope = .Application, filter = .Nearest})
 	if !font_ok {
 		return false
 	}
 	state.ui_font = font
 
 	ok: bool
-	if state.sfx_brick, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/brick_hit.wav")); !ok {
+	if state.sfx_brick, ok = framework.load_sound(host, resolve_repo_file(host, "examples/brick_breaker/assets/audio/brick_hit.wav")); !ok {
 		return false
 	}
-	if state.sfx_paddle, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/paddle_hit.wav")); !ok {
+	if state.sfx_paddle, ok = framework.load_sound(host, resolve_repo_file(host, "examples/brick_breaker/assets/audio/paddle_hit.wav")); !ok {
 		return false
 	}
-	if state.sfx_wall, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/wall_hit.wav")); !ok {
+	if state.sfx_wall, ok = framework.load_sound(host, resolve_repo_file(host, "examples/brick_breaker/assets/audio/wall_hit.wav")); !ok {
 		return false
 	}
-	if state.sfx_win, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/win.wav")); !ok {
+	if state.sfx_win, ok = framework.load_sound(host, resolve_repo_file(host, "examples/brick_breaker/assets/audio/win.wav")); !ok {
 		return false
 	}
 
@@ -256,8 +256,8 @@ run_verify_audio_and_font_checks :: proc(state: ^Audio_Text_State, host: ^framew
 	}
 
 	// 5. World-scoped audio & font cleanup via release_world_assets(host).
-	wsfx, wsfx_ok := framework.load_sound(host, resolve_repo_file(host, "assets/audio/win.wav"), {scope = .World})
-	wfont, wf_ok := framework.load_bitmap_font(host, resolve_repo_file(host, "assets/fonts/ui_font.font"), {scope = .World})
+	wsfx, wsfx_ok := framework.load_sound(host, resolve_repo_file(host, "examples/brick_breaker/assets/audio/win.wav"), {scope = .World})
+	wfont, wf_ok := framework.load_bitmap_font(host, resolve_repo_file(host, "examples/brick_breaker/assets/fonts/ui_font.font"), {scope = .World})
 	if !wsfx_ok || !wf_ok {
 		fmt.eprintln("FAIL: could not load .World-scoped sound/font.")
 		return false

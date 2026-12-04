@@ -1,6 +1,6 @@
 package main
 
-import "../framework"
+import "../../framework"
 import "core:math"
 import "core:math/linalg"
 

@@ -290,7 +290,7 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 		{field = "speed", has_min = true, min_val = 20, has_max = true, max_val = 600},
 		{field = "width", has_min = true, min_val = 16, has_max = true, max_val = 200},
 	}
-	p_path := state.paddle_path if state.verify_mode else resolve_repo_path(host, "config/paddle.cfg")
+	p_path := state.paddle_path if state.verify_mode else resolve_repo_path(host, "examples/brick_breaker/config/paddle.cfg")
 	p_cfg, ok_p := framework.register_config(
 		host,
 		framework.Config_Desc(Paddle_Config){
@@ -310,7 +310,7 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 		{field = "minimum_vertical_speed", has_min = true, min_val = 1, has_max = true, max_val = 600},
 		{field = "speed", has_min = true, min_val = 10, has_max = true, max_val = 600},
 	}
-	b_path := state.ball_path if state.verify_mode else resolve_repo_path(host, "config/ball.cfg")
+	b_path := state.ball_path if state.verify_mode else resolve_repo_path(host, "examples/brick_breaker/config/ball.cfg")
 	b_cfg, ok_b := framework.register_config(
 		host,
 		framework.Config_Desc(Ball_Config){
@@ -327,7 +327,7 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 	}
 	state.ball_cfg = b_cfg
 
-	br_path := state.bricks_path if state.verify_mode else resolve_repo_path(host, "config/bricks.cfg")
+	br_path := state.bricks_path if state.verify_mode else resolve_repo_path(host, "examples/brick_breaker/config/bricks.cfg")
 	br_cfg, ok_br := framework.register_config(
 		host,
 		framework.Config_Desc(Brick_Layout_Config){

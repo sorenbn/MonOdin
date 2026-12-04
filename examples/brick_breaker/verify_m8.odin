@@ -13,7 +13,7 @@
 //   with zero Debug memory leaks or bad frees.
 package main
 
-import "../framework"
+import "../../framework"
 import "core:fmt"
 import "core:math"
 import "core:math/linalg"
@@ -326,6 +326,30 @@ verify_m8_init :: proc(v: ^Verify_M8_State, host: ^framework.Host) -> bool {
 		}
 	}
 
+	// 8. Repeated world resets verify stable live resource counts and zero world-arena growth.
+	{
+		baseline_res := framework.host_diagnostics(host).resources
+		baseline_arena := framework.host_diagnostics(host).memory.world_arena_used
+		for _ in 0 ..< 10 {
+			if !reset_world(state, host) {
+				v.failed = true
+				return true
+			}
+		}
+		after_res := framework.host_diagnostics(host).resources
+		after_arena := framework.host_diagnostics(host).memory.world_arena_used
+		if after_res.textures != baseline_res.textures ||
+		   after_res.atlases != baseline_res.atlases ||
+		   after_res.fonts != baseline_res.fonts ||
+		   after_res.shaders != baseline_res.shaders ||
+		   after_res.materials != baseline_res.materials ||
+		   after_arena > baseline_arena {
+			fmt.eprintf("FAIL [reset-stability]: res %v -> %v, arena %d -> %d.\n", baseline_res, after_res, baseline_arena, after_arena)
+			v.failed = true
+			return true
+		}
+	}
+
 	// Leave world in active playing state with sparks for render-pass verification (.Direct + .Canvas).
 	launch_ball(state.world, host, state.audio, ball_cfg)
 	spawn_hit_sparks(state.world, {320, 180}, {0, -1}, {248, 113, 113, 255}, 6)
@@ -343,12 +367,28 @@ verify_m8_update :: proc(v: ^Verify_M8_State, host: ^framework.Host, tick: frame
 		return false
 	}
 
-	if v.step == 1 {
+	if v.step == 5 {
 		if !framework.set_render_mode(host, .Canvas) {
 			v.failed = true
 			return false
 		}
-	} else if v.step >= 2 {
+	} else if v.step >= 10 {
+		diag := framework.host_diagnostics(host)
+		fmt.printf(
+			"Showcase profile (%s): frame=%.2f ms (cpu=%.2f ms, upd=%.2f ms, draw=%.2f ms, pres=%.2f ms) | subs=%d, ~%d est. batches (%d spr, %d prim) | ent=%d | world=%d B\n",
+			"Debug" if ODIN_DEBUG else "Release",
+			diag.timings.frame_ms,
+			diag.timings.cpu_ms,
+			diag.timings.update_ms,
+			diag.timings.draw_ms,
+			diag.timings.present_ms,
+			diag.draw.submissions,
+			diag.draw.estimated_batches,
+			diag.draw.sprite_draws,
+			diag.draw.primitive_draws,
+			diag.world.entity_count,
+			diag.memory.world_arena_used,
+		)
 		framework.request_quit(host)
 	}
 	return true

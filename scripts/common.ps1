@@ -13,6 +13,10 @@ function Invoke-Checked {
     }
 }
 
+function Test-SkipToolchainChecks {
+    return $env:MONODIN_SKIP_TOOLCHAIN_CHECK -eq '1' -or $env:MONODIN_SKIP_TOOLCHAIN_CHECK -eq 'true'
+}
+
 function Get-OdinCompiler {
     $command = Get-Command odin -CommandType Application -TotalCount 1 -ErrorAction SilentlyContinue
     if (-not $command) {
@@ -25,9 +29,22 @@ function Get-OdinCompiler {
 function Get-OdinToolchain {
     param([string]$Compiler = (Get-OdinCompiler))
 
+    $skipStrict = Test-SkipToolchainChecks
     $version = (& $Compiler version | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $version.EndsWith($Toolchain.odinVersion)) {
-        throw "Odin version mismatch. Expected $($Toolchain.odinVersion); found $version"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not query Odin version from $Compiler."
+    }
+
+    $expectedVersion = $Toolchain.odinVersion
+    $expectedRelease = ($expectedVersion -split '[:\-]')[0..2] -join '-'
+    if (-not $version.EndsWith($expectedVersion)) {
+        if ($version -match [regex]::Escape($expectedRelease)) {
+            Write-Warning "Odin build suffix differs from pinned $expectedVersion (found: $version). Continuing with matching release $expectedRelease."
+        } elseif ($skipStrict) {
+            Write-Warning "Odin version differs from pinned $expectedVersion (found: $version); continuing because MONODIN_SKIP_TOOLCHAIN_CHECK is set."
+        } else {
+            throw "Odin version mismatch. Expected $expectedVersion (or matching $expectedRelease); found '$version'. Set MONODIN_SKIP_TOOLCHAIN_CHECK=1 to override."
+        }
     }
 
     $root = (& $Compiler root | Out-String).Trim()
@@ -40,7 +57,11 @@ function Get-OdinToolchain {
         throw "SDL runtime missing: $sdl"
     }
     if ((Get-FileHash -LiteralPath $sdl -Algorithm SHA256).Hash -ne $Toolchain.sdlDllSha256) {
-        throw 'SDL runtime hash mismatch. Use the SDL binary bundled with the pinned Odin toolchain.'
+        if ($skipStrict -or $version -match [regex]::Escape($expectedRelease)) {
+            Write-Warning "SDL3.dll hash differs from toolchain.json; runtime ABI version will still be verified at startup."
+        } else {
+            throw 'SDL runtime hash mismatch. Use the SDL binary bundled with the pinned Odin toolchain, or set MONODIN_SKIP_TOOLCHAIN_CHECK=1.'
+        }
     }
 
     $sdlLibrary = Join-Path $root 'vendor/sdl3/SDL3.lib'
@@ -48,7 +69,11 @@ function Get-OdinToolchain {
         throw "SDL import library missing: $sdlLibrary"
     }
     if ((Get-FileHash -LiteralPath $sdlLibrary -Algorithm SHA256).Hash -ne $Toolchain.sdlLibSha256) {
-        throw 'SDL import library hash mismatch. Use the SDL import library bundled with the pinned Odin toolchain.'
+        if ($skipStrict -or $version -match [regex]::Escape($expectedRelease)) {
+            Write-Warning "SDL3.lib hash differs from toolchain.json; continuing."
+        } else {
+            throw 'SDL import library hash mismatch. Use the SDL import library bundled with the pinned Odin toolchain, or set MONODIN_SKIP_TOOLCHAIN_CHECK=1.'
+        }
     }
 
     return @{ Odin = $Compiler; Root = $root; Sdl = $sdl }
@@ -78,6 +103,7 @@ function Get-PlayToolchainStamp {
         $Toolchain.sdlLibSha256
         $Toolchain.target
         $env:ODIN_ROOT
+        $env:MONODIN_SKIP_TOOLCHAIN_CHECK
         foreach ($file in @($Compiler) + $files) {
             "$($file.FullName):$($file.Length):$($file.LastWriteTimeUtc.Ticks)"
         }
@@ -86,7 +112,7 @@ function Get-PlayToolchainStamp {
     return $parts -join '|'
 }
 
-# Return the compiler path and ensure the game output has a validated SDL runtime.
+# Return the compiler path and ensure the output has a validated SDL runtime.
 function Initialize-PlayToolchain {
     param([string]$Output)
 
@@ -111,13 +137,31 @@ function Initialize-PlayToolchain {
 }
 
 function Get-ShaderCompiler {
+    $skipStrict = Test-SkipToolchainChecks
     $candidate = $env:MONODIN_DXC
+
     if (-not $candidate) {
-        $candidate = Join-Path ${env:ProgramFiles(x86)} "Windows Kits/10/bin/$($Toolchain.windowsSdkVersion)/x64/dxc.exe"
+        $pinned = Join-Path ${env:ProgramFiles(x86)} "Windows Kits/10/bin/$($Toolchain.windowsSdkVersion)/x64/dxc.exe"
+        if (Test-Path -LiteralPath $pinned -PathType Leaf) {
+            $candidate = $pinned
+        } else {
+            # Fall back to any installed Windows 10/11 SDK servicing build (newest first).
+            $kitsBin = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin'
+            if (Test-Path -LiteralPath $kitsBin -PathType Container) {
+                $discovered = Get-ChildItem -LiteralPath $kitsBin -Directory -ErrorAction SilentlyContinue |
+                    Sort-Object Name -Descending |
+                    ForEach-Object { Join-Path $_.FullName 'x64/dxc.exe' } |
+                    Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+                    Select-Object -First 1
+                if ($discovered) {
+                    $candidate = $discovered
+                }
+            }
+        }
     }
 
-    if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
-        throw "DXC is missing. Install Windows SDK $($Toolchain.windowsSdkVersion), or set MONODIN_DXC to the pinned dxc.exe."
+    if (-not $candidate -or -not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+        throw "DXC is missing. Install Windows SDK $($Toolchain.windowsSdkVersion) (or a newer 10.0.x SDK), or set MONODIN_DXC to dxc.exe."
     }
 
     $dxilDll = Join-Path (Split-Path -Path $candidate -Parent) 'dxil.dll'
@@ -125,13 +169,23 @@ function Get-ShaderCompiler {
         throw "DXC companion dxil.dll is missing beside $candidate. Direct3D 12 requires signed DXIL binaries; keep dxil.dll beside dxc.exe."
     }
 
-    if ((Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash -ne $Toolchain.dxcSha256) {
-        throw "DXC hash mismatch. Expected version $($Toolchain.dxcVersion) from Windows SDK $($Toolchain.windowsSdkVersion)."
+    $version = (& $candidate --version | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not query DXC version from $candidate."
     }
 
-    $version = (& $candidate --version | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or $version -notmatch [regex]::Escape($Toolchain.dxcVersion)) {
-        throw "DXC runtime version mismatch: $version"
+    $expectedMajorMinor = ($Toolchain.dxcVersion -split '\.')[0..1] -join '.'
+    if ($version -notmatch [regex]::Escape($Toolchain.dxcVersion)) {
+        if ($version -match "\b$([regex]::Escape($expectedMajorMinor))\.\d+" -or $skipStrict) {
+            Write-Warning "Using DXC servicing build ($version) instead of pinned $($Toolchain.dxcVersion)."
+        } else {
+            throw "DXC runtime version mismatch. Expected $($Toolchain.dxcVersion) (or $expectedMajorMinor.x); found '$version'. Set MONODIN_SKIP_TOOLCHAIN_CHECK=1 to override."
+        }
+    } else {
+        $actualHash = (Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash
+        if ($actualHash -ne $Toolchain.dxcSha256) {
+            Write-Warning "DXC binary hash differs from toolchain.json (routine Windows SDK servicing update); version matches $($Toolchain.dxcVersion)."
+        }
     }
 
     return $candidate

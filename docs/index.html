@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonOdin — 2D Odin Game Framework Documentation</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">M</span>
+      <span>MonOdin</span>
+      <span class="brand-tag">Odin · SDL3 · D3D12</span>
+    </div>
+
+    <div class="search-wrap">
+      <input id="global-search" class="search-input" type="search" placeholder="Search 540+ framework procedures, structs, enums..." autocomplete="off" />
+      <span class="search-hint">/</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="theme-toggle" class="btn">Light Theme</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="nav-group">
+        <div class="nav-group-title">Getting Started</div>
+        <button class="nav-item" data-nav="overview">Overview &amp; Quickstart</button>
+        <button class="nav-item" data-nav="walkthrough">Hands-On Walkthrough</button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Framework Manual</div>
+        <button class="nav-item" data-nav="lifecycle">Lifecycle, Time &amp; Memory</button>
+        <button class="nav-item" data-nav="rendering">Rendering &amp; Passes</button>
+        <button class="nav-item" data-nav="shaders">Shader Contract &amp; Reload</button>
+        <button class="nav-item" data-nav="formats">Formats (.atlas / .cfg / .font)</button>
+        <button class="nav-item" data-nav="world">Entities, Collision &amp; Audio</button>
+        <button class="nav-item" data-nav="packaging">Packaging &amp; Limitations</button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">API Reference</div>
+        <div id="api-nav-list"></div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- ==================== OVERVIEW ==================== -->
+      <section id="view-overview" class="section-view">
+        <h1>MonOdin Framework Documentation</h1>
+        <p class="lead">
+          A procedural, data-oriented 2D game framework written in Odin for Windows x64, built directly over SDL3's GPU-backed Direct3D 12 renderer.
+        </p>
+
+        <div class="callout tip">
+          <strong>Clone &amp; Start Immediately:</strong> The root <code>game/</code> folder is a clean, bare-minimum starter template (~95 lines). Every sample and the full Brick Breaker showcase live inside <code>examples/</code> — delete <code>examples/</code> whenever you are ready to build your own game!
+        </div>
+
+        <div class="card-grid">
+          <div class="card">
+            <h3>Explicit Host Loop</h3>
+            <p>Fixed 60 Hz simulation with accumulator interpolation, catch-up caps, and explicit <code>^Host</code> borrows (zero thread-local globals).</p>
+          </div>
+          <div class="card">
+            <h3>Batched 2D &amp; Custom HLSL</h3>
+            <p>Explicit World, native-resolution Screen/UI, and offscreen Target passes with DXC async shader reload and 16-byte cbuffer validation.</p>
+          </div>
+          <div class="card">
+            <h3>Live Reload Workflows</h3>
+            <p>Transactional PNG/<code>.atlas</code> repacks, typed <code>.cfg</code> records with <code>[Slider]</code> hints, and HLSL shaders reload cleanly at top-of-frame.</p>
+          </div>
+          <div class="card">
+            <h3>Headless World &amp; Collision</h3>
+            <p>Contiguous generational <code>Entity_Pool</code>, exact rounded-Minkowski circle/AABB sweeps, and flush-adjacent seam safety with zero SDL dependency.</p>
+          </div>
+        </div>
+
+        <h2>Repository Structure</h2>
+<pre><code class="lang-tree">MonOdin/
+├── framework/          # Reusable 2D engine package (no game-specific code)
+├── game/               # Bare-minimum starter template (edit this to build your game!)
+├── assets/shaders/     # Shared HLSL fragment shader contract (sprite_common.hlsl)
+├── docs/               # This local HTML manual &amp; auto-generated API reference
+├── scripts/            # build.ps1, run.ps1, test.ps1, package.ps1, generate-docs.ps1
+└── examples/           # Delete this folder anytime! Contains BrickBreaker + M0–M7 samples</code></pre>
+
+        <h2>Architecture Overview</h2>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 820 220" width="100%" height="220" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+              </marker>
+            </defs>
+            <rect x="16" y="20" width="170" height="64" rx="10" fill="var(--bg-elev)" stroke="var(--accent)" stroke-width="1.5"/>
+            <text x="101" y="48" text-anchor="middle" fill="var(--text-strong)" font-size="14" font-weight="700">game/main.odin</text>
+            <text x="101" y="68" text-anchor="middle" fill="var(--text-muted)" font-size="11">Run_Config + Game callbacks</text>
+
+            <rect x="235" y="20" width="190" height="64" rx="10" fill="var(--bg-elev)" stroke="var(--accent-2)" stroke-width="1.5"/>
+            <text x="330" y="48" text-anchor="middle" fill="var(--text-strong)" font-size="14" font-weight="700">framework.Host</text>
+            <text x="330" y="68" text-anchor="middle" fill="var(--text-muted)" font-size="11">Loop, Time, Allocators, Reload</text>
+
+            <rect x="475" y="20" width="160" height="64" rx="10" fill="var(--bg-elev)" stroke="var(--accent)" stroke-width="1.5"/>
+            <text x="555" y="48" text-anchor="middle" fill="var(--text-strong)" font-size="14" font-weight="700">game/game.odin</text>
+            <text x="555" y="68" text-anchor="middle" fill="var(--text-muted)" font-size="11">init / update / draw / shutdown</text>
+
+            <rect x="670" y="20" width="134" height="64" rx="10" fill="var(--bg-elev)" stroke="var(--purple)" stroke-width="1.5"/>
+            <text x="737" y="48" text-anchor="middle" fill="var(--text-strong)" font-size="14" font-weight="700">SDL3 D3D12</text>
+            <text x="737" y="68" text-anchor="middle" fill="var(--text-muted)" font-size="11">GPU 2D + AudioStream</text>
+
+            <line x1="186" y1="52" x2="233" y2="52" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <line x1="425" y1="52" x2="473" y2="52" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <line x1="635" y1="52" x2="668" y2="52" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="16" y="128" width="180" height="62" rx="8" fill="var(--bg-code)" stroke="var(--border)"/>
+            <text x="106" y="154" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="600">World &amp; Collision</text>
+            <text x="106" y="174" text-anchor="middle" fill="var(--text-muted)" font-size="11">Entity_Pool · Rounded Sweeps</text>
+
+            <rect x="216" y="128" width="180" height="62" rx="8" fill="var(--bg-code)" stroke="var(--border)"/>
+            <text x="306" y="154" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="600">Assets &amp; Config</text>
+            <text x="306" y="174" text-anchor="middle" fill="var(--text-muted)" font-size="11">PNG · .atlas · .cfg · .font</text>
+
+            <rect x="416" y="128" width="180" height="62" rx="8" fill="var(--bg-code)" stroke="var(--border)"/>
+            <text x="506" y="154" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="600">Shaders &amp; Passes</text>
+            <text x="506" y="174" text-anchor="middle" fill="var(--text-muted)" font-size="11">World / Screen / Target · DXC</text>
+
+            <rect x="616" y="128" width="188" height="62" rx="8" fill="var(--bg-code)" stroke="var(--border)"/>
+            <text x="710" y="154" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="600">Audio &amp; Diagnostics</text>
+            <text x="710" y="174" text-anchor="middle" fill="var(--text-muted)" font-size="11">32 Voices · Silent Fallback · F3</text>
+          </svg>
+        </div>
+
+        <h2>Quickstart Commands</h2>
+<pre><code class="lang-ps1"># 1. Run the bare-minimum starter template (game/)
+.\scripts\run.ps1
+
+# 2. Play the full Brick Breaker showcase game
+.\scripts\run.ps1 -Target BrickBreaker
+
+# 3. Run any focused framework example
+.\scripts\run.ps1 -Target Collision
+.\scripts\run.ps1 -Target Materials
+.\scripts\run.ps1 -Target AudioText
+
+# 4. Run all automated acceptance checks (Debug or Release)
+.\scripts\test.ps1 -All
+.\scripts\test.ps1 -All -Configuration Release
+
+# 5. Package Brick Breaker (or your own Game) for distribution
+.\scripts\package.ps1 -Target BrickBreaker
+.\scripts\package.ps1 -Target Game
+
+# 6. Regenerate this site's API reference after editing framework/*.odin
+.\scripts\generate-docs.ps1</code></pre>
+
+        <p class="source-loc" id="api-meta"></p>
+      </section>
+
+      <!-- ==================== WALKTHROUGH ==================== -->
+      <section id="view-walkthrough" class="section-view">
+        <h1>Hands-On Walkthrough</h1>
+        <p class="lead">
+          Starting from the bare-minimum <code>game/</code> template, here is how to add each core game building block cleanly using the public <code>framework</code> API.
+        </p>
+
+        <h2>1. Add a Sprite &amp; Atlas Region</h2>
+        <p>Load a <code>.atlas</code> + PNG pair in <code>init</code> with <code>.Application</code> scope so it survives world resets, then resolve named regions once into stable handles:</p>
+<pre><code class="lang-odin">atlas, ok := framework.load_atlas(host, "assets/sprites/hero.atlas", {
+    scope = .Application,
+    watch = true, // Live reloads PNG + .atlas transactionally on save!
+})
+hero_region, _ := framework.atlas_find_region(host, atlas, "hero_idle")
+
+// Inside draw(), inside begin_world_pass(...) / end_world_pass(...):
+if sprite, ok := framework.atlas_region_sprite(host, state.hero_region); ok {
+    _ = framework.draw_sprite(target, {
+        region    = sprite,
+        transform = {position = {320, 180}, scale = {1, 1}},
+        tint      = framework.WHITE,
+    })
+}</code></pre>
+
+        <h2>2. Add a Frame Animation</h2>
+        <p>Animation playback is explicit in <code>update</code> so pause, time-scaling, and completion events remain under your control:</p>
+<pre><code class="lang-odin">// Resolve clip handle in init():
+run_clip, _ := framework.atlas_find_clip(host, atlas, "hero_run")
+anim := framework.animation_play(run_clip)
+
+// Advance explicitly in update():
+events := framework.advance_animation(host, &amp;entity.anim, tick.dt)
+if events.completed {
+    // Trigger one-shot logic when a non-looping clip finishes.
+}
+
+// Draw current frame in draw():
+if frame_sprite, ok := framework.animation_current_region(host, entity.anim); ok {
+    _ = framework.draw_sprite(target, {region = frame_sprite, transform = {position = pos}})
+}</code></pre>
+
+        <h2>3. Add a Custom Material (HLSL Fragment Shader)</h2>
+        <p>Define an Odin uniform struct that respects HLSL 16-byte <code>cbuffer</code> register boundaries (never let a <code>[4]f32</code> straddle a 16-byte register!), then bind it to a standalone texture or offscreen target:</p>
+<pre><code class="lang-odin">Tint_Wave_Params :: struct {
+    tint:   [4]f32, // Offset 0  (float4)
+    motion: [4]f32, // Offset 16 (float4: time, amp, freq, unused)
+}
+
+shader, ok := framework.create_shader(host, {
+    name           = "tint_wave",
+    source_path    = "assets/shaders/tint_wave.hlsl", // Dev live reload
+    dxil_path      = "shaders/tint_wave.dxil",        // Packaged release fallback
+    uniform_type   = Tint_Wave_Params,
+    extra_textures = 0,
+    watch          = true,
+})
+mat, _ := framework.create_material(host, {shader = shader, primary_texture = surface_tex})
+
+// Before drawing with the material:
+params := Tint_Wave_Params{tint = {0.2, 0.9, 1.0, 0.8}, motion = {elapsed, 0.03, 6.0, 0}}
+_ = framework.set_material_params(host, mat, &amp;params)
+_ = framework.draw_sprite(target, {
+    region    = framework.sprite_region(surface_tex, {0, 0, 64, 64}),
+    transform = {position = {100, 100}},
+    tint      = framework.WHITE,
+    material  = mat,
+})</code></pre>
+
+        <h2>4. Add a Typed Config Tuning Field</h2>
+        <p>Write a flat <code>.cfg</code> file with optional <code>[Slider(min, max)]</code> hints and register its matching Odin struct:</p>
+<pre><code class="lang-cfg"># config/player.cfg
+Player_Config:
+[Slider(60, 500)]
+move_speed: 220
+tint: [255, 255, 255, 255]</code></pre>
+<pre><code class="lang-odin">// Odin registration in init():
+Player_Config :: struct {
+    move_speed: f32,
+    tint:       framework.Color,
+}
+
+constraints := [?]framework.Config_Constraint{
+    {field = "move_speed", has_min = true, min_val = 20, has_max = true, max_val = 1000},
+}
+cfg_h, _ := framework.register_config(host, framework.Config_Desc(Player_Config){
+    path        = "config/player.cfg",
+    defaults    = {move_speed = 220, tint = framework.WHITE},
+    policy      = .Immediate,
+    constraints = constraints[:],
+    watch       = true,
+})
+
+// Read in update() (validated reloads publish strictly at top-of-frame):
+cfg, rev, _ := framework.config_get(host, state.player_cfg)</code></pre>
+
+        <h2>5. Add an Entity Behaviour &amp; Swept Collision</h2>
+        <p>Embed <code>using header: framework.Entity_Header</code> in your game's <code>Entity</code> struct so <code>spawn_entity</code> populates <code>id</code> automatically and <code>destroy_entity</code> immediately clears <code>.Active</code> and <code>.Collidable</code> mid-tick:</p>
+<pre><code class="lang-odin">Entity :: struct {
+    using header: framework.Entity_Header,
+    position:     [2]f32,
+    velocity:     [2]f32,
+    radius:       f32,
+    layer:        framework.Collision_Mask,
+}
+
+// Inside update():
+hit, ok := framework.world_sweep_circle(
+    provider,
+    {center = ball.position, radius = ball.radius},
+    ball.velocity * tick.dt,
+    {mask = LAYER_WALL | LAYER_BRICK, ignore = ball.id},
+    &amp;counters,
+)
+if ok {
+    ball.position = hit.position + hit.normal * 0.05
+    // Destroyed entities are immediately excluded from later sweeps this tick!
+    if hit.category == LAYER_BRICK {
+        _ = framework.destroy_entity(&amp;world.entities, hit.entity)
+    }
+}
+framework.flush_entity_pool(&amp;world.entities) // Swap-removes dead slots safely</code></pre>
+
+        <h2>6. Add WAV Audio &amp; Bitmap Text</h2>
+<pre><code class="lang-odin">sfx, _ := framework.load_sound(host, "assets/audio/hit.wav")
+_ = framework.play_sound(host, sfx, .SFX, 0.85, 1.0) // Bounded 32-voice pool, silent fallback safe
+
+font, _ := framework.load_bitmap_font(host, "assets/fonts/ui_font.font")
+_ = framework.draw_text(target, font, {320, 12}, "SCORE 01200", {
+    scale        = 1.5,
+    color        = framework.WHITE,
+    align        = .Center,
+    shadow_color = framework.Color{0, 0, 0, 200},
+})</code></pre>
+      </section>
+
+      <!-- ==================== LIFECYCLE ==================== -->
+      <section id="view-lifecycle" class="section-view">
+        <h1>Lifecycle, Timing &amp; Memory</h1>
+        <p class="lead">MonOdin owns the OS window, fixed-step clock, input polling, reload boundary, and allocators while keeping gameplay state 100% inside your game package.</p>
+
+        <h2>Host Loop Order (Per Outer Frame)</h2>
+        <ol>
+          <li><strong>Poll OS &amp; Input:</strong> Pump SDL3 events, detect Win32 modal move/resize stalls (<code>WM_ENTERSIZEMOVE</code>), and update action edges/values.</li>
+          <li><strong>Pre-Update Reload Boundary:</strong> Install validated shader, texture/atlas, and config reloads strictly before simulation ticks or draw commands, and advance audio voice streams.</li>
+          <li><strong>Fixed-Step Updates:</strong> Advance <code>game.update</code> at fixed <code>tick_hz</code> (60 Hz default), subdividing continuous pointer motion across catch-up ticks and capping catch-up bursts.</li>
+          <li><strong>Draw &amp; Present:</strong> Open a borrowed <code>^framework.Draw</code> context, invoke <code>game.draw</code> with interpolation <code>frame.alpha</code>, present, and record rolling diagnostics.</li>
+          <li><strong>Temp Reset:</strong> Call <code>free_all(context.temp_allocator)</code> once at frame end, even when drawing is skipped.</li>
+        </ol>
+
+        <h2>Memory Lifetimes</h2>
+        <table>
+          <thead><tr><th>Allocator</th><th>Access</th><th>Lifetime &amp; Rule</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Persistent</strong></td>
+              <td><code>host_allocators(host).persistent_allocator</code> (also default <code>context.allocator</code>)</td>
+              <td>Survives world resets. Owner frees explicitly before <code>shutdown</code> returns. Debug builds verify zero leaked allocations and zero invalid frees.</td>
+            </tr>
+            <tr>
+              <td><strong>World Arena</strong></td>
+              <td><code>host_allocators(host).world_allocator</code></td>
+              <td>Growing arena for entities, collider scratch, and active world state. Reclaimed in O(1) via <code>reset_world_memory</code> — always call <code>release_world_assets(host)</code> first!</td>
+            </tr>
+            <tr>
+              <td><strong>Frame Temp</strong></td>
+              <td><code>context.temp_allocator</code></td>
+              <td>Per-frame scratch (<code>fmt.tprintf</code>, candidate lists). Automatically reset at the end of every outer frame. Never retain across frames.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- ==================== RENDERING ==================== -->
+      <section id="view-rendering" class="section-view">
+        <h1>2D Rendering, Cameras &amp; Passes</h1>
+        <p class="lead">Explicit render passes let pixel-art logical worlds, offscreen render targets, and sharp native-resolution UI coexist cleanly in one frame.</p>
+
+        <h2>Render Modes</h2>
+        <table>
+          <thead><tr><th>Mode</th><th>World Pass Target</th><th>Screen / UI Pass Target</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>.Direct</code></td>
+              <td>Window backbuffer clipped to the aspect-preserving playable viewport.</td>
+              <td>Native window backbuffer (<code>.Logical_Viewport</code> or <code>.Native_Pixels</code>).</td>
+            </tr>
+            <tr>
+              <td><code>.Canvas</code></td>
+              <td>Logical-resolution offscreen canvas composited cleanly into the playable viewport on <code>end_world_pass</code>.</td>
+              <td>Native window backbuffer — UI and bitmap text remain crisp even when the world is pixelated!</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Batching Rules &amp; Counters</h2>
+        <ul>
+          <li>Consecutive <code>draw_sprite</code> calls sharing the same texture, filter, blend mode, clip rect, and material merge inside SDL3's 2D sprite batcher.</li>
+          <li>Pass an atlas's 1×1 white sprite region to <code>draw_solid_rect</code> so walls, health bars, and particles batch together with textured sprites.</li>
+          <li>The <code>F3</code> overlay reports <code>submissions</code> alongside <code>est. batches</code> (state-compatibility runs seen by <code>Draw</code>). Use RenderDoc to confirm true D3D12 draw calls when benchmarking.</li>
+        </ul>
+
+        <h2>Offscreen Render Targets</h2>
+        <p>Create targets with <code>create_render_target</code> (defaulting to <code>.Premultiplied_Alpha</code> so transparent offscreen compositing avoids dark double-alpha fringes) and wrap rendering in <code>begin_target_pass</code> / <code>end_target_pass</code>.</p>
+      </section>
+
+      <!-- ==================== SHADERS ==================== -->
+      <section id="view-shaders" class="section-view">
+        <h1>Shader Contract &amp; Live Reload</h1>
+        <p class="lead">Custom fragment shaders target HLSL Shader Model 6.0 (<code>ps_6_0</code>) compiled to signed DXIL via Windows SDK <code>dxc.exe</code> + <code>dxil.dll</code>.</p>
+
+        <h2>SDL3 GPU Fragment Interface</h2>
+        <table>
+          <thead><tr><th>Register</th><th>Binding</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>t0, space2</code> / <code>s0, space2</code></td><td>Primary Sprite Texture</td><td>Provided automatically by <code>assets/shaders/sprite_common.hlsl</code> via <code>sample_primary(uv)</code>.</td></tr>
+            <tr><td><code>t1..t4, space2</code> / <code>s1..s4, space2</code></td><td>Extra Material Textures</td><td>Optional noise/LUT textures bound via <code>Material_Desc.extra_textures</code> (0–4 slots).</td></tr>
+            <tr><td><code>cb0, space3</code></td><td>Fragment Uniform Buffer</td><td>Validated per-field against your Odin uniform struct's exact 16-byte HLSL cbuffer offsets.</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout warn">
+          <strong>16-Byte Packing Rule:</strong> In HLSL <code>cbuffer</code>s, a <code>float4</code> or <code>float2</code> cannot cross a 16-byte boundary. Prefer grouping uniforms into <code>[4]f32</code> rows (or insert explicit padding fields). MonOdin's layout validator catches straddling offsets at shader creation time!
+        </div>
+
+        <h2>Reload Safety</h2>
+        <ul>
+          <li>File edits debounce (default 75 ms), tolerate Windows editor sharing locks, track <code>#include</code> dependencies, and spawn DXC asynchronously with <code>CREATE_NO_WINDOW</code> (no console flicker).</li>
+          <li>Failed compiles or incompatible binding/layout edits preserve the previous live shader and display file/line errors in both the <code>F3</code> overlay and <code>draw_reload_error_banner</code>.</li>
+          <li>In packaged release builds, load precompiled <code>.dxil</code> binaries via <code>Shader_Desc.dxil_path</code> — zero DXC dependency at runtime.</li>
+        </ul>
+      </section>
+
+      <!-- ==================== FORMATS ==================== -->
+      <section id="view-formats" class="section-view">
+        <h1>Supported File Formats &amp; Policies</h1>
+        <p class="lead">Every MonOdin metadata format is flat, line-based, human-editable, and reports exact file/line diagnostics on error.</p>
+
+        <h2>Sprite Atlas (<code>.atlas</code> + PNG)</h2>
+<pre><code class="lang-cfg">texture: brick_breaker.png
+filter: nearest
+
+[region paddle]
+rect: 0 0 48 8
+pivot: 24 4
+
+[clip ball_pulse]
+loop: true
+frame: ball_0 0.12
+frame: ball_1 0.12</code></pre>
+        <p>PNG images decode via SDL 3.4's built-in <code>SDL_LoadPNG_IO</code> converted to <code>RGBA32</code> (zero extra C libraries). Atlas + PNG reloads validate all live regions/clips atomically as one transaction.</p>
+
+        <h2>Typed Config (<code>.cfg</code>)</h2>
+<pre><code class="lang-cfg">Ball_Config:
+[Slider(20, 200)]
+minimum_vertical_speed: 60
+
+[Slider(60, 480)]
+speed: 240
+
+tint: [255, 255, 255, 255]</code></pre>
+        <ul>
+          <li>Supports numbers, booleans, quoted strings (interned in an append-only persistent pool so copied slices never dangle across reloads!), enum names, and bracketed vectors/colors.</li>
+          <li><strong>Application Policies:</strong> <code>.Immediate</code> (game reads live each tick / reacts to monotonic revision bumps at pre-update boundary), <code>.On_Spawn</code>, or <code>.On_Reset</code> (captured on world reset, e.g., brick grid dimensions).</li>
+        </ul>
+
+        <h2>Bitmap Font (<code>.font</code> + PNG)</h2>
+<pre><code class="lang-cfg">texture: ui_font.png
+line_height: 10
+baseline: 8
+letter_spacing: 1
+default_advance: 6
+
+# Either explicit per-glyph metrics: x y w h xoff yoff advance
+glyph 65: 9 11 5 8 0 0 5
+
+# Or a uniform grid sheet: cell_w cell_h cols first_char count
+# grid: 8 10 16 32 95</code></pre>
+      </section>
+
+      <!-- ==================== WORLD / COLLISION / AUDIO ==================== -->
+      <section id="view-world" class="section-view">
+        <h1>Entities, 2D Collision &amp; Audio</h1>
+        <p class="lead"><code>framework/world.odin</code> and <code>framework/collision.odin</code> have zero SDL dependencies and run completely headlessly.</p>
+
+        <h2>Entity_Pool Lifecycle Guarantees</h2>
+        <ul>
+          <li><strong>Generational Handles:</strong> Freeing and reusing a slot increments its generation so stale <code>Entity_Id</code> handles never resolve to a new entity.</li>
+          <li><strong>Immediate Deactivation, Deferred Compaction:</strong> Calling <code>destroy_entity</code> immediately marks the slot dead and clears <code>.Active</code> and <code>.Collidable</code> on the dense element (preventing same-tick re-hits or double-scoring), while O(1) swap-removal runs safely at <code>flush_entity_pool</code>.</li>
+        </ul>
+
+        <h2>Supported 2D Collision Matrix</h2>
+        <table>
+          <thead><tr><th>Category</th><th>Supported Operations</th></tr></thead>
+          <tbody>
+            <tr><td>Point Containment</td><td><code>point_in_circle</code>, <code>point_in_aabb</code></td></tr>
+            <tr><td>Static Overlaps</td><td><code>overlap_circle_circle</code>, <code>overlap_circle_aabb</code>, <code>overlap_aabb_aabb</code>, <code>overlap_circle_segment</code></td></tr>
+            <tr><td>Bounded Ray &amp; Segment Casts</td><td><code>ray_vs_circle</code>, <code>ray_vs_aabb</code>, <code>ray_vs_segment</code>, <code>segment_vs_circle</code>, <code>segment_vs_aabb</code>, <code>segment_vs_segment</code></td></tr>
+            <tr><td>Continuous Sweeps</td><td><code>sweep_circle_circle</code>, <code>sweep_circle_aabb</code> (exact rounded-Minkowski: 4 flat faces + 4 exterior corner arcs), <code>sweep_circle_segment</code>, <code>sweep_aabb_aabb</code></td></tr>
+            <tr><td>World Queries</td><td><code>world_overlap_circle</code>, <code>world_overlap_aabb</code>, <code>world_raycast</code>, <code>world_segment_cast</code>, <code>world_sweep_circle</code> (tie-breaks <code>.Face</code> over <code>.Corner</code> + flush-seam clamping), <code>world_sweep_aabb</code></td></tr>
+          </tbody>
+        </table>
+
+        <h2>Audio &amp; Silent Fallback</h2>
+        <ul>
+          <li>WAV playback uses a fixed, pre-allocated pool of <code>MAX_AUDIO_VOICES = 32</code> <code>SDL_AudioStream</code> instances with zero per-play allocation and copied PCM queues (safe across <code>release_world_assets</code>, pause, stop, and shutdown).</li>
+          <li>Supports master + group volumes (<code>.SFX</code>, <code>.Music</code>, <code>.UI</code>), overlapping playback, looping, and oldest-voice recycling when full.</li>
+          <li>When no audio playback device is available (headless CI, RDP, muted hardware), MonOdin degrades cleanly to a silent no-op backend with identical voice-lifecycle semantics.</li>
+        </ul>
+      </section>
+
+      <!-- ==================== PACKAGING ==================== -->
+      <section id="view-packaging" class="section-view">
+        <h1>Packaging, Performance &amp; Limitations</h1>
+        <p class="lead">Distribute standalone Windows x64 builds without the Odin compiler, Windows SDK, DXC, or a console window.</p>
+
+        <h2>Creating a Release Package</h2>
+<pre><code class="lang-ps1"># Package the full Brick Breaker showcase
+.\scripts\package.ps1 -Target BrickBreaker
+# -&gt; dist\monodin-brick-breaker-windows-x64\brick_breaker.exe
+
+# Package your own starter game
+.\scripts\package.ps1 -Target Game
+# -&gt; dist\monodin-game-windows-x64\game.exe</code></pre>
+        <p>Packaged executables compile with <code>-o:speed -subsystem:windows</code> so Explorer launches open cleanly without a stray terminal window, and bundle <code>SDL3.dll</code>, precompiled <code>shaders/*.dxil</code>, runtime assets/configs, <code>THIRD_PARTY_NOTICES.md</code>, and <code>licenses/</code>.</p>
+
+        <h2>Toolchain Resilience</h2>
+        <p><code>scripts/common.ps1</code> auto-discovers Windows SDK servicing builds of <code>dxc.exe</code> (requiring companion <code>dxil.dll</code>) and warns instead of brittle-failing on minor Windows SDK servicing hash updates. Set <code>$env:MONODIN_SKIP_TOOLCHAIN_CHECK = '1'</code> when intentionally testing newer Odin releases.</p>
+
+        <h2>Recorded Release Performance Profile</h2>
+        <p>Measured in optimized Release (<code>-o:speed</code>) on Windows 11 x64 (<code>10.0.26200.0</code>, 28-thread Intel64, NVIDIA GeForce RTX 4070 Ti, Direct3D 12, SDL 3.4.18):</p>
+        <table>
+          <thead><tr><th>Workload</th><th>Measured Result</th><th>Details</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Brick Breaker Showcase</strong></td>
+              <td><code>0.21 ms</code> CPU/frame (<code>0.06 ms</code> draw, <code>7.14 ms</code> total w/ vsync)</td>
+              <td>64 live entities, 253 draw submissions merged into ~4 estimated batches (1 fog material quad, 1 atlas sprite batch, 1 UI line, 1 bitmap-font batch), 18.3 KB world arena, stable across 10 consecutive resets.</td>
+            </tr>
+            <tr>
+              <td><strong>1,000-Entity Collision Fixture</strong></td>
+              <td><code>0.064 ms</code>/tick (<code>3.83 ms</code> for 60 ticks)</td>
+              <td>1,000 entities / 1,000 AABB colliders, 16 swept circle queries/tick (960 total sweeps, 960,000 linear candidates checked, 19,184 narrow-phase tests, 954 hits).</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Current Scope &amp; Deferred Work</h2>
+        <ul>
+          <li><strong>Platform:</strong> Windows x64 + Direct3D 12 (Linux/macOS/Web backends are deferred).</li>
+          <li><strong>Audio:</strong> Uncompressed WAV playback via <code>SDL_AudioStream</code>; streaming OGG/MP3 music and audio hot-reload are deferred.</li>
+          <li><strong>Collision:</strong> Linear candidate scan separated from narrow-phase math; a spatial grid/quadtree can be swapped behind <code>collect_candidates</code> if a future game exceeds linear budgets.</li>
+          <li><strong>UI &amp; Tooling:</strong> In-game Dear ImGui config/entity inspector, saving edited <code>.cfg</code> files from UI, and DLL code hot-reload are planned follow-ups.</li>
+        </ul>
+      </section>
+
+      <!-- ==================== API REFERENCE ==================== -->
+      <section id="view-api" class="section-view">
+        <h1 id="api-view-title">Framework API Reference</h1>
+        <p class="lead" id="api-view-desc"></p>
+        <div id="api-kind-filters" class="api-toolbar"></div>
+        <div id="api-view-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="api-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

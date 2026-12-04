@@ -1,37 +1,53 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [switch]$NoBuild,
-    [Alias('Headless')][switch]$Unit
+    [switch]$All
 )
 
 . "$PSScriptRoot/common.ps1"
 
 $output = Get-BuildDirectory $Configuration
 
-if ($Unit) {
-    # M1 framework unit tests for timing, input, and world memory.
-    $tools = Get-OdinToolchain
-    New-Item -ItemType Directory -Force -Path $output | Out-Null
-    Copy-Item -LiteralPath $tools.Sdl -Destination (Join-Path $output 'SDL3.dll') -Force
-
-    $arguments = @(
-        'test'
-        (Join-Path $ProjectRoot 'framework')
-        "-out:$(Join-Path $output 'framework-tests.exe')"
-        "-target:$($Toolchain.target)"
-        '-strict-style'
-    )
-    if ($Configuration -eq 'Debug') {
-        $arguments += '-debug'
-    } else {
-        $arguments += '-o:speed'
+if ($All) {
+    # Run the starter template build plus every standalone milestone acceptance check (M0, M2-M8).
+    if (-not $NoBuild) {
+        & "$PSScriptRoot/build.ps1" -Configuration $Configuration -Target Game
     }
 
-    Invoke-Checked $tools.Odin $arguments
+    $checks = @(
+        @{ Target = 'Renderer';     Exe = 'rendering.exe';     Flag = '--test' }
+        @{ Target = 'Presentation'; Exe = 'presentation.exe';  Flag = '--verify' }
+        @{ Target = 'Materials';    Exe = 'materials.exe';     Flag = '--verify' }
+        @{ Target = 'Assets';       Exe = 'assets.exe';        Flag = '--verify' }
+        @{ Target = 'Config';       Exe = 'config.exe';        Flag = '--verify' }
+        @{ Target = 'Collision';    Exe = 'collision.exe';     Flag = '--verify' }
+        @{ Target = 'AudioText';    Exe = 'audio_text.exe';    Flag = '--verify' }
+        @{ Target = 'BrickBreaker'; Exe = 'brick_breaker.exe'; Flag = '--verify' }
+    )
+
+    Push-Location -LiteralPath $ProjectRoot
+    try {
+        foreach ($check in $checks) {
+            if (-not $NoBuild) {
+                & "$PSScriptRoot/build.ps1" -Configuration $Configuration -Target $check.Target
+            }
+            $exePath = Join-Path $output $check.Exe
+            if (-not (Test-Path -LiteralPath $exePath -PathType Leaf)) {
+                throw "Acceptance binary missing at $exePath. Run test.ps1 without -NoBuild."
+            }
+            Write-Host "=== Verifying $($check.Target) ($Configuration) ==="
+            Invoke-Checked $exePath @($check.Flag)
+        }
+    }
+    finally {
+        Pop-Location
+    }
+
+    Write-Host "All $Configuration standalone acceptance checks PASSED."
     return
 }
 
-# M0 acceptance check. The example draws to a hidden window and verifies its pixels.
+# Default: M0 renderer pixel acceptance check.
 if (-not $NoBuild) {
     & "$PSScriptRoot/build.ps1" -Configuration $Configuration -Target Renderer
 }
@@ -41,4 +57,10 @@ if (-not (Test-Path -LiteralPath $example -PathType Leaf)) {
     throw "Renderer example missing at $example. Run test.ps1 without -NoBuild."
 }
 
-Invoke-Checked $example @('--test')
+Push-Location -LiteralPath $ProjectRoot
+try {
+    Invoke-Checked $example @('--test')
+}
+finally {
+    Pop-Location
+}

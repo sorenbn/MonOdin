@@ -1,7 +1,8 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
-    [ValidateSet('Game', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game',
-    [switch]$Play
+    [ValidateSet('Game', 'BrickBreaker', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game',
+    [switch]$Play,
+    [switch]$WindowedSubsystem
 )
 
 . "$PSScriptRoot/common.ps1"
@@ -18,6 +19,10 @@ if ($quickPlay) {
 }
 
 switch ($Target) {
+    'BrickBreaker' {
+        $source = 'examples/brick_breaker'
+        $executable = 'brick_breaker.exe'
+    }
     'Renderer' {
         & "$PSScriptRoot/shader-build.ps1" -Configuration $Configuration
         $source = 'examples/rendering'
@@ -53,9 +58,14 @@ switch ($Target) {
     }
 }
 
+$sourceDir = Join-Path $ProjectRoot $source
+if (-not (Test-Path -LiteralPath $sourceDir -PathType Container)) {
+    throw "Target '$Target' source directory '$source' does not exist (the examples folder may have been removed)."
+}
+
 $arguments = @(
     'build'
-    (Join-Path $ProjectRoot $source)
+    $sourceDir
     "-out:$(Join-Path $output $executable)"
     "-target:$($Toolchain.target)"
     '-vet'
@@ -66,6 +76,10 @@ if ($Configuration -eq 'Debug') {
     $arguments += '-debug'
 } else {
     $arguments += '-o:speed'
+}
+
+if ($WindowedSubsystem) {
+    $arguments += '-subsystem:windows'
 }
 
 Invoke-Checked $compiler $arguments

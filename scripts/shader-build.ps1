@@ -115,22 +115,25 @@ function Test-ShaderReflection {
 
 $shaders = @(
     @{
-        Source           = 'assets/rendering/material.hlsl'
-        Name             = 'material'
-        MaxExtraTextures = 0
-        MaxCBufferSize   = 32
-        ExpectedFields   = @{ 0 = 'float4'; 16 = 'float4' }
-    }
-    @{
         Source           = 'assets/shaders/default_sprite.hlsl'
         Name             = 'default_sprite'
+        Optional         = $false
         MaxExtraTextures = 0
         MaxCBufferSize   = 16
         ExpectedFields   = @{ 0 = 'float4' }
     }
     @{
-        Source           = 'assets/shaders/fog.hlsl'
+        Source           = 'examples/rendering/material.hlsl'
+        Name             = 'material'
+        Optional         = $true
+        MaxExtraTextures = 0
+        MaxCBufferSize   = 32
+        ExpectedFields   = @{ 0 = 'float4'; 16 = 'float4' }
+    }
+    @{
+        Source           = 'examples/brick_breaker/assets/shaders/fog.hlsl'
         Name             = 'fog'
+        Optional         = $true
         MaxExtraTextures = 1
         MaxCBufferSize   = 48
         ExpectedFields   = @{ 0 = 'float4'; 16 = 'float4'; 32 = 'float4' }
@@ -139,6 +142,13 @@ $shaders = @(
 
 foreach ($shader in $shaders) {
     $sourcePath = Join-Path $ProjectRoot $shader.Source
+    if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
+        if ($shader.Optional) {
+            continue
+        }
+        throw "Required shader source missing: $sourcePath"
+    }
+
     $sourceDir = Split-Path -Path $sourcePath -Parent
     $binary = Join-Path $output "$($shader.Name).dxil"
     $assembly = Join-Path $output "$($shader.Name).asm"
