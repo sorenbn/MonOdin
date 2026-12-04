@@ -2,7 +2,8 @@ param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [ValidateSet('Game', 'BrickBreaker', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game',
     [switch]$Play,
-    [switch]$WindowedSubsystem
+    [switch]$WindowedSubsystem,
+    [switch]$LiveReload
 )
 
 . "$PSScriptRoot/common.ps1"
@@ -80,6 +81,10 @@ if ($Configuration -eq 'Debug') {
 
 if ($WindowedSubsystem) {
     $arguments += '-subsystem:windows'
+}
+
+if ($LiveReload) {
+    $arguments += '-define:MONODIN_LIVE_RELOAD=true'
 }
 
 Invoke-Checked $compiler $arguments

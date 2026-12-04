@@ -54,6 +54,10 @@ Audio_Text_State :: struct {
 	temp_cfg_dir:     string,
 	temp_cfg_path:    string,
 	temp_cfg:         framework.Config_Handle(Demo_Config),
+	temp_wav_path:    string,
+	watched_sfx:      framework.Sound_Handle,
+	watched_orig_sz:  int,
+	audio_reload_ok:  bool,
 	camera:           framework.Camera,
 	ui_font:          framework.Font_Handle,
 	sfx_brick:        framework.Sound_Handle,
@@ -175,6 +179,32 @@ demo_init :: proc(state: ^Audio_Text_State, host: ^framework.Host) -> bool {
 		// Trigger an invalid config edit right away to verify reload-error banner visibility.
 		_ = os.write_entire_file(state.temp_cfg_path, transmute([]u8)string("Demo_Config:\nvolume: 999.0\n"))
 		framework.reload_configs_now(host)
+
+		// Set up watched WAV file in temp dir to verify live WAV audio hot reload.
+		wav_path, _ := filepath.join({dir, "live_sfx.wav"}, context.temp_allocator)
+		brick_bytes, b_err := os.read_entire_file(resolve_repo_file(host, "examples/brick_breaker/assets/audio/brick_hit.wav"), context.temp_allocator)
+		win_bytes, w_err := os.read_entire_file(resolve_repo_file(host, "examples/brick_breaker/assets/audio/win.wav"), context.temp_allocator)
+		if b_err != nil || w_err != nil || os.write_entire_file(wav_path, brick_bytes) != nil {
+			fmt.eprintln("FAIL: could not stage temp WAV for audio hot reload verification.")
+			state.verify_failed = true
+			framework.request_quit(host)
+			return true
+		}
+		state.temp_wav_path = strings.clone(wav_path, alloc)
+		wsnd, wsnd_ok := framework.load_sound(host, state.temp_wav_path, {scope = .Application, watch = true})
+		if !wsnd_ok {
+			fmt.eprintln("FAIL: could not load watched temp WAV.")
+			state.verify_failed = true
+			framework.request_quit(host)
+			return true
+		}
+		state.watched_sfx = wsnd
+		if info, ok_i := framework.sound_info(host, wsnd); ok_i {
+			state.watched_orig_sz = info.byte_size
+		}
+		// Overwrite with win.wav and trigger immediate reload; verified on verify_step == 1.
+		_ = os.write_entire_file(state.temp_wav_path, win_bytes)
+		framework.reload_audio_now(host)
 	}
 
 	return true
@@ -299,11 +329,29 @@ demo_update :: proc(state: ^Audio_Text_State, host: ^framework.Host, tick: frame
 
 	if state.verify_mode {
 		if state.verify_step == 1 {
+			if !state.audio_reload_ok {
+				info, info_ok := framework.sound_info(host, state.watched_sfx)
+				if !info_ok || info.revision < 2 || info.byte_size == state.watched_orig_sz {
+					fmt.eprintf("FAIL: watched WAV did not hot-reload (ok=%v rev=%d sz=%d vs %d).\n", info_ok, info.revision, info.byte_size, state.watched_orig_sz)
+					state.verify_failed = true
+					framework.request_quit(host)
+					return true
+				}
+				// Corrupt WAV next and verify previous revision stays intact with error diagnostic.
+				_ = os.write_entire_file(state.temp_wav_path, transmute([]u8)string("NOT_A_WAV_FILE"))
+				framework.reload_audio_now(host)
+				state.audio_reload_ok = true
+			}
 			if !framework.set_render_mode(host, .Canvas) {
 				state.verify_failed = true
 				framework.request_quit(host)
 			}
 		} else if state.verify_step >= 2 {
+			// Confirm corrupt WAV failed safely without losing revision 2.
+			if framework.sound_revision(host, state.watched_sfx) != 2 || len(framework.sound_last_error(host, state.watched_sfx)) == 0 {
+				fmt.eprintf("FAIL: corrupt WAV did not preserve rev 2 with error (rev=%d, err='%s').\n", framework.sound_revision(host, state.watched_sfx), framework.sound_last_error(host, state.watched_sfx))
+				state.verify_failed = true
+			}
 			framework.request_quit(host)
 		}
 		return true
@@ -423,9 +471,11 @@ demo_draw :: proc(state: ^Audio_Text_State, host: ^framework.Host, target: ^fram
 		}
 	}
 
-	// In verify mode, capture pixels in both .Direct (step 0) and .Canvas (step 1) modes
-	// and confirm crisp text + reload-error banner rendered cleanly.
-	if state.verify_mode && state.verify_step < 2 {
+	// In verify mode, capture pixels in both .Direct (step 0) and .Canvas (step 1, after
+	// demo_update switches render mode and triggers the corrupt-WAV reload check).
+	can_capture := (state.verify_step == 0) ||
+		(state.verify_step == 1 && state.audio_reload_ok && framework.host_render_mode(host) == .Canvas)
+	if state.verify_mode && can_capture {
 		pixels, w, h, cap_ok := framework.capture_backbuffer_rgba(target, context.temp_allocator)
 		if !cap_ok {
 			fmt.eprintln("FAIL: backbuffer pixel capture failed.")
@@ -466,8 +516,14 @@ demo_shutdown :: proc(state: ^Audio_Text_State, host: ^framework.Host) {
 	_ = framework.destroy_sound(host, state.sfx_paddle)
 	_ = framework.destroy_sound(host, state.sfx_wall)
 	_ = framework.destroy_sound(host, state.sfx_win)
+	_ = framework.destroy_sound(host, state.watched_sfx)
 	_ = framework.destroy_font(host, state.ui_font)
 
+	if len(state.temp_wav_path) > 0 {
+		_ = os.remove(state.temp_wav_path)
+		delete(state.temp_wav_path, framework.host_allocators(host).persistent_allocator)
+		state.temp_wav_path = ""
+	}
 	if len(state.temp_cfg_path) > 0 {
 		_ = os.remove(state.temp_cfg_path)
 		delete(state.temp_cfg_path, framework.host_allocators(host).persistent_allocator)

@@ -51,8 +51,10 @@ Resource_Stats :: struct {
 	shader_reload_errors: int,
 	asset_reload_errors:  int,
 	config_reload_errors: int,
+	audio_reload_errors:  int,
 	asset_reloads:        u64,
 	config_reloads:       u64,
+	audio_reloads:        u64,
 }
 
 // Rolling frame timing summary in milliseconds and FPS.
@@ -201,8 +203,10 @@ collect_resource_stats :: proc(host: ^Host) -> Resource_Stats {
 	stats.configs = config_count(host)
 	stats.asset_reload_errors = host_asset_reload_errors(host)
 	stats.config_reload_errors = host_config_reload_errors(host)
+	stats.audio_reload_errors = host_audio_reload_errors(host)
 	stats.asset_reloads = host.assets.reload_count
 	stats.config_reloads = host.configs.reload_count
+	stats.audio_reloads = host.audio.reload_count
 
 	return stats
 }
@@ -390,6 +394,15 @@ first_reload_error :: proc(host: ^Host) -> string {
 			return err
 		}
 	}
+	for snd in host.audio.sounds {
+		if snd.alive && len(snd.last_error) > 0 {
+			err := snd.last_error
+			if nl := strings.index_byte(err, '\n'); nl >= 0 {
+				return err[:nl]
+			}
+			return err
+		}
+	}
 	return ""
 }
 
@@ -546,7 +559,7 @@ draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 = {10,
 	}
 
 	reload_err := first_reload_error(host)
-	total_errors := r.shader_reload_errors + r.asset_reload_errors + r.config_reload_errors
+	total_errors := r.shader_reload_errors + r.asset_reload_errors + r.config_reload_errors + r.audio_reload_errors
 	has_err := len(reload_err) > 0
 	if has_err {
 		max_chars := 74
@@ -633,7 +646,7 @@ draw_reload_error_banner :: proc(draw: ^Draw, host: ^Host) -> bool {
 	}
 
 	r := collect_resource_stats(host)
-	total_errors := r.shader_reload_errors + r.asset_reload_errors + r.config_reload_errors
+	total_errors := r.shader_reload_errors + r.asset_reload_errors + r.config_reload_errors + r.audio_reload_errors
 	max_chars := 92
 	snippet := reload_err[:min(len(reload_err), max_chars)]
 	msg := fmt.tprintf("RELOAD ERROR (%d): %s", total_errors, snippet)

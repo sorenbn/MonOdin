@@ -28,6 +28,8 @@ Platform :: struct {
 	canvas_filter:         Texture_Filter,
 	focused:               bool,
 	hidden:                bool,
+	in_poll:               bool,
+	modal_redraw_occurred: bool,
 }
 
 Platform_Events :: struct {
@@ -414,6 +416,10 @@ platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Eve
 	window_moved_or_resized := false
 
 	poll_start := platform_time()
+	platform.in_poll = true
+	platform.modal_redraw_occurred = false
+	defer platform.in_poll = false
+
 	event: sdl.Event
 	for sdl.PollEvent(&event) {
 		#partial switch event.type {
@@ -485,7 +491,8 @@ platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Eve
 	}
 	poll_elapsed := platform_time() - poll_start
 
-	if poll_elapsed >= MODAL_POLL_STALL_NS ||
+	if platform.modal_redraw_occurred ||
+	   poll_elapsed >= MODAL_POLL_STALL_NS ||
 	   (window_moved_or_resized && poll_elapsed >= WINDOW_DRAG_STALL_NS) {
 		result.modal_stall = true
 	}

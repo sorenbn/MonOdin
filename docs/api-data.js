@@ -3,11 +3,20 @@
                     {
                         "symbols":  [
                                         {
+                                            "body":  "",
+                                            "name":  "LIVE_RELOAD_ENABLED",
+                                            "signature":  "LIVE_RELOAD_ENABLED :: #config(MONODIN_LIVE_RELOAD, ODIN_DEBUG)",
+                                            "doc":  "Compile-time switch controlling file watching and live hot-reload polling across\nshaders, textures/atlases, configs, and WAV audio.\nEnabled by default in Debug builds (ODIN_DEBUG) and compiled out in Release builds.\nOpt in for a Release build with `-define:MONODIN_LIVE_RELOAD=true` (or `build.ps1 -LiveReload`).",
+                                            "line":  13,
+                                            "kind":  "const",
+                                            "file":  "runtime.odin"
+                                        },
+                                        {
                                             "body":  "Game :: struct($State: typeid) {\n\tinit:     proc(state: ^State, host: ^Host) -\u003e bool,\n\tupdate:   proc(state: ^State, host: ^Host, tick: Tick) -\u003e bool,\n\tdraw:     proc(state: ^State, host: ^Host, draw: ^Draw, frame: Frame) -\u003e bool,\n\tshutdown: proc(state: ^State, host: ^Host),\n}",
                                             "name":  "Game",
                                             "signature":  "Game :: struct($State: typeid) {",
                                             "doc":  "Lifecycle callbacks for a game that defines State.\nEach callback receives a borrowed ^Host handle for engine services.",
-                                            "line":  9,
+                                            "line":  17,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -16,7 +25,7 @@
                                             "name":  "Window_Mode",
                                             "signature":  "Window_Mode :: enum {",
                                             "doc":  "",
-                                            "line":  16,
+                                            "line":  24,
                                             "kind":  "enum",
                                             "file":  "runtime.odin"
                                         },
@@ -25,7 +34,7 @@
                                             "name":  "Render_Mode",
                                             "signature":  "Render_Mode :: enum {",
                                             "doc":  "",
-                                            "line":  22,
+                                            "line":  30,
                                             "kind":  "enum",
                                             "file":  "runtime.odin"
                                         },
@@ -34,7 +43,7 @@
                                             "name":  "Run_Config",
                                             "signature":  "Run_Config :: struct {",
                                             "doc":  "",
-                                            "line":  32,
+                                            "line":  40,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -43,7 +52,7 @@
                                             "name":  "Tick",
                                             "signature":  "Tick :: struct {",
                                             "doc":  "",
-                                            "line":  51,
+                                            "line":  59,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -52,17 +61,44 @@
                                             "name":  "Frame",
                                             "signature":  "Frame :: struct {",
                                             "doc":  "",
-                                            "line":  56,
+                                            "line":  64,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
                                         {
-                                            "body":  "Host :: struct {\n\tallocators:     Game_Allocators,\n\tworld_arena:    ^mem_virtual.Arena,\n\ttracking:       ^mem.Tracking_Allocator,\n\tplatform:       Platform,\n\ttextures:       Texture_Store,\n\tfonts:          Font_Store,\n\taudio:          Audio_Store,\n\tassets:         Asset_Store,\n\tconfigs:        Config_Store,\n\tmaterials:      Material_Store,\n\tclock:          Tick_Clock,\n\tinput:          Input_State,\n\tdiagnostics:    Diagnostics_State,\n\tlast_frame_ns:  u64,\n\tshow_current:   bool,\n\tquit_requested: bool,\n\tdraw_active:    bool,\n}",
+                                            "body":  "Host :: struct {\n\tallocators:     Game_Allocators,\n\tworld_arena:    ^mem_virtual.Arena,\n\ttracking:       ^mem.Tracking_Allocator,\n\tplatform:       Platform,\n\ttextures:       Texture_Store,\n\tfonts:          Font_Store,\n\taudio:          Audio_Store,\n\tassets:         Asset_Store,\n\tconfigs:        Config_Store,\n\tmaterials:      Material_Store,\n\tclock:          Tick_Clock,\n\tinput:          Input_State,\n\tdiagnostics:    Diagnostics_State,\n\tlast_frame_ns:  u64,\n\tshow_current:        bool,\n\tquit_requested:      bool,\n\tdraw_active:         bool,\n\tmodal_redraw_active: bool,\n}",
                                             "name":  "Host",
                                             "signature":  "Host :: struct {",
                                             "doc":  "Host owns the platform window, renderer, input, clocks, allocators, and GPU resources.\nBorrowed by game callbacks; do not store pointers to Host past shutdown.",
-                                            "line":  64,
+                                            "line":  72,
                                             "kind":  "struct",
+                                            "file":  "runtime.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "Modal_Draw_Thunk",
+                                            "signature":  "Modal_Draw_Thunk :: #type proc(fn: rawptr, state: rawptr, host: ^Host, draw: ^Draw, frame: Frame) -\u003e bool",
+                                            "doc":  "",
+                                            "line":  93,
+                                            "kind":  "const",
+                                            "file":  "runtime.odin"
+                                        },
+                                        {
+                                            "body":  "Modal_Redraw_Context :: struct {\n\thost:       ^Host,\n\tstate_ptr:  rawptr,\n\tdraw_fn:    rawptr,\n\tdraw_thunk: Modal_Draw_Thunk,\n\todin_ctx:   runtime.Context,\n}",
+                                            "name":  "Modal_Redraw_Context",
+                                            "signature":  "Modal_Redraw_Context :: struct {",
+                                            "doc":  "",
+                                            "line":  95,
+                                            "kind":  "struct",
+                                            "file":  "runtime.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "modal_resize_event_watch",
+                                            "signature":  "modal_resize_event_watch :: proc \"c\" (userdata: rawptr, event: ^sdl.Event) -\u003e bool",
+                                            "doc":  "SDL event watcher that redraws the current frame (without advancing simulation) on\nWINDOW_EXPOSED events delivered during Win32\u0027s modal drag/resize loop.",
+                                            "line":  105,
+                                            "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
                                         {
@@ -70,7 +106,7 @@
                                             "name":  "request_quit",
                                             "signature":  "request_quit :: proc(host: ^Host)",
                                             "doc":  "Request a clean exit from host\u0027s active run loop.\nThe current game callback continues until it returns.",
-                                            "line":  86,
+                                            "line":  157,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -79,7 +115,7 @@
                                             "name":  "host_allocators",
                                             "signature":  "host_allocators :: proc(host: ^Host) -\u003e ^Game_Allocators",
                                             "doc":  "Return the persistent and world allocators owned by host.",
-                                            "line":  93,
+                                            "line":  164,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -88,7 +124,7 @@
                                             "name":  "host_viewport",
                                             "signature":  "host_viewport :: proc(host: ^Host) -\u003e Presentation_Viewport",
                                             "doc":  "Return the current presentation viewport in drawable window pixels.",
-                                            "line":  98,
+                                            "line":  169,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -97,7 +133,7 @@
                                             "name":  "host_logical_size",
                                             "signature":  "host_logical_size :: proc(host: ^Host) -\u003e [2]i32",
                                             "doc":  "Return the active logical coordinate dimensions {width, height}.",
-                                            "line":  103,
+                                            "line":  174,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -106,7 +142,7 @@
                                             "name":  "host_window_pixels",
                                             "signature":  "host_window_pixels :: proc(host: ^Host) -\u003e [2]i32",
                                             "doc":  "Return the current window drawable size in physical pixels.",
-                                            "line":  108,
+                                            "line":  179,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -115,7 +151,7 @@
                                             "name":  "host_render_mode",
                                             "signature":  "host_render_mode :: proc(host: ^Host) -\u003e Render_Mode",
                                             "doc":  "Return the currently configured render mode (.Direct or .Canvas).",
-                                            "line":  113,
+                                            "line":  184,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -124,7 +160,7 @@
                                             "name":  "host_integer_scale",
                                             "signature":  "host_integer_scale :: proc(host: ^Host) -\u003e bool",
                                             "doc":  "Return whether integer scaling is currently enabled on host.",
-                                            "line":  118,
+                                            "line":  189,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -133,7 +169,7 @@
                                             "name":  "host_base_path",
                                             "signature":  "host_base_path :: proc(host: ^Host) -\u003e string",
                                             "doc":  "Return the directory containing the running executable (with a trailing separator),\nuseful for locating packaged shaders or assets regardless of the working directory.",
-                                            "line":  124,
+                                            "line":  195,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -142,7 +178,7 @@
                                             "name":  "host_window_mode",
                                             "signature":  "host_window_mode :: proc(host: ^Host) -\u003e Window_Mode",
                                             "doc":  "Return the currently configured window mode.",
-                                            "line":  130,
+                                            "line":  201,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -151,7 +187,7 @@
                                             "name":  "set_render_mode",
                                             "signature":  "set_render_mode :: proc(host: ^Host, mode: Render_Mode) -\u003e bool",
                                             "doc":  "Switch host\u0027s render mode (.Direct or .Canvas) outside an active draw callback.\nReturns false if called during draw or if the canvas texture cannot be created.",
-                                            "line":  136,
+                                            "line":  207,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -160,7 +196,7 @@
                                             "name":  "set_integer_scale",
                                             "signature":  "set_integer_scale :: proc(host: ^Host, enabled: bool)",
                                             "doc":  "Enable or disable integer-scale presentation on host and refresh the viewport.",
-                                            "line":  146,
+                                            "line":  217,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -169,7 +205,7 @@
                                             "name":  "set_canvas_filter",
                                             "signature":  "set_canvas_filter :: proc(host: ^Host, filter: Texture_Filter) -\u003e bool",
                                             "doc":  "Set the canvas blit filter override on host (.Default, .Nearest, or .Linear).\nReturns false if updating the active canvas texture fails.",
-                                            "line":  152,
+                                            "line":  223,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -178,7 +214,7 @@
                                             "name":  "set_window_mode",
                                             "signature":  "set_window_mode :: proc(host: ^Host, mode: Window_Mode) -\u003e bool",
                                             "doc":  "Switch host\u0027s window mode (.Windowed, .Fullscreen, or .Borderless_Fullscreen).\nReturns false if SDL rejects the display mode transition.",
-                                            "line":  158,
+                                            "line":  229,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -187,7 +223,7 @@
                                             "name":  "Frame_Result",
                                             "signature":  "Frame_Result :: enum {",
                                             "doc":  "",
-                                            "line":  162,
+                                            "line":  233,
                                             "kind":  "enum",
                                             "file":  "runtime.odin"
                                         },
@@ -196,7 +232,7 @@
                                             "name":  "run",
                                             "signature":  "run :: proc(game: Game($State), config: Run_Config) -\u003e bool",
                                             "doc":  "Run game on the main thread with config until the window closes or the game requests quit.\nThe framework allocates a zeroed State and passes it to each callback alongside ^Host.\nOnce init is called, shutdown runs even if init fails. Returns success on a clean exit.\nIn debug builds, returns false if any persistent allocation is leaked or freed invalidly.",
-                                            "line":  172,
+                                            "line":  243,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -205,7 +241,7 @@
                                             "name":  "validate_run",
                                             "signature":  "validate_run :: proc(game: Game($State), config: Run_Config) -\u003e bool",
                                             "doc":  "Check game callbacks plus config dimensions, timing,\nand action indices. Returns false and reports the first invalid setting.",
-                                            "line":  219,
+                                            "line":  290,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -214,7 +250,7 @@
                                             "name":  "run_game",
                                             "signature":  "run_game :: proc(\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tallocator: mem.Allocator,\n\ttracking: ^mem.Tracking_Allocator,\n) -\u003e bool",
                                             "doc":  "Run the validated game with allocator as the default for persistent storage.\nHost owns the platform, texture store, input state, and active world arena.\nReturns false if startup or any frame fails.",
-                                            "line":  253,
+                                            "line":  324,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -223,7 +259,7 @@
                                             "name":  "run_frame",
                                             "signature":  "run_frame :: proc(\n\thost: ^Host,\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tstate: ^State,\n) -\u003e Frame_Result",
                                             "doc":  "Poll host input, advance the game\u0027s fixed updates, and present one frame.\nFrame scratch in context.temp_allocator is reset on return, including when\ndrawing is skipped. Returns whether the main loop should continue, quit, or fail.",
-                                            "line":  357,
+                                            "line":  446,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -232,7 +268,7 @@
                                             "name":  "advance_game",
                                             "signature":  "advance_game :: proc(\n\thost: ^Host,\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tstate: ^State,\n\telapsed: u64,\n\tfocus_changed: bool,\n\tmodal_stall: bool,\n) -\u003e (\n\tFrame,\n\tint,\n\tbool,\n)",
                                             "doc":  "Advance game using the measured elapsed time and host interruption flags.\nResets accumulated wall time on host suspension, focus transitions, or modal\nOS stalls without firing catch-up bursts or recording false dropped time.\nReturns draw interpolation data, executed tick count, and whether updates succeeded.",
-                                            "line":  461,
+                                            "line":  554,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -465,7 +501,7 @@
                                             "file":  "platform_sdl3.odin"
                                         },
                                         {
-                                            "body":  "Platform :: struct {\n\tinitialized:           bool,\n\twindow:                ^sdl.Window,\n\tdevice:                ^sdl.GPUDevice,\n\trenderer:              ^sdl.Renderer,\n\tcanvas:                ^sdl.Texture,\n\tcanvas_scale_mode:     sdl.ScaleMode,\n\tgamepad:               ^sdl.Gamepad,\n\tgamepad_id:            sdl.JoystickID,\n\twindow_mode:           Window_Mode,\n\trender_mode:           Render_Mode,\n\tlogical_size:          [2]i32,\n\twindowed_size:         [2]i32,\n\twindow_size:           [2]i32,\n\twindow_pixels:         [2]i32,\n\tbackbuffer_size:       [2]i32,\n\tviewport:              Presentation_Viewport,\n\tinteger_scale:         bool,\n\tdefault_filter:        Filter_Mode,\n\tcanvas_filter:         Texture_Filter,\n\tfocused:               bool,\n\thidden:                bool,\n}",
+                                            "body":  "Platform :: struct {\n\tinitialized:           bool,\n\twindow:                ^sdl.Window,\n\tdevice:                ^sdl.GPUDevice,\n\trenderer:              ^sdl.Renderer,\n\tcanvas:                ^sdl.Texture,\n\tcanvas_scale_mode:     sdl.ScaleMode,\n\tgamepad:               ^sdl.Gamepad,\n\tgamepad_id:            sdl.JoystickID,\n\twindow_mode:           Window_Mode,\n\trender_mode:           Render_Mode,\n\tlogical_size:          [2]i32,\n\twindowed_size:         [2]i32,\n\twindow_size:           [2]i32,\n\twindow_pixels:         [2]i32,\n\tbackbuffer_size:       [2]i32,\n\tviewport:              Presentation_Viewport,\n\tinteger_scale:         bool,\n\tdefault_filter:        Filter_Mode,\n\tcanvas_filter:         Texture_Filter,\n\tfocused:               bool,\n\thidden:                bool,\n\tin_poll:               bool,\n\tmodal_redraw_occurred: bool,\n}",
                                             "name":  "Platform",
                                             "signature":  "Platform :: struct {",
                                             "doc":  "",
@@ -478,7 +514,7 @@
                                             "name":  "Platform_Events",
                                             "signature":  "Platform_Events :: struct {",
                                             "doc":  "",
-                                            "line":  33,
+                                            "line":  35,
                                             "kind":  "struct",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -487,7 +523,7 @@
                                             "name":  "sdl_check",
                                             "signature":  "sdl_check :: proc(ok: bool, operation: string) -\u003e bool",
                                             "doc":  "Report SDL\u0027s last error when ok is false. Return the original result.",
-                                            "line":  40,
+                                            "line":  42,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -496,7 +532,7 @@
                                             "name":  "platform_open",
                                             "signature":  "platform_open :: proc(platform: ^Platform, config: Run_Config) -\u003e bool",
                                             "doc":  "Open the SDL window and 2D GPU renderer in platform using config.\nThe caller must close platform, including after a failed open.",
-                                            "line":  50,
+                                            "line":  52,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -505,7 +541,7 @@
                                             "name":  "platform_refresh_window_metrics",
                                             "signature":  "platform_refresh_window_metrics :: proc(platform: ^Platform) -\u003e bool",
                                             "doc":  "Refresh window point size, drawable pixel size, and the Odin presentation viewport.",
-                                            "line":  134,
+                                            "line":  136,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -514,7 +550,7 @@
                                             "name":  "platform_draw_viewport",
                                             "signature":  "platform_draw_viewport :: proc(platform: ^Platform) -\u003e Presentation_Viewport",
                                             "doc":  "Return the presentation viewport sized to SDL\u0027s active GPU backbuffer for this frame.\nDuring a resize transition frame, this keeps all GPU viewports within the live\nbackbuffer bounds while still running game.draw without skipping or flashing.",
-                                            "line":  161,
+                                            "line":  163,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -523,7 +559,7 @@
                                             "name":  "platform_canvas_scale_mode",
                                             "signature":  "platform_canvas_scale_mode :: proc(platform: ^Platform) -\u003e sdl.ScaleMode",
                                             "doc":  "Resolve the SDL scale mode for platform\u0027s logical canvas blit.",
-                                            "line":  175,
+                                            "line":  177,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -532,7 +568,7 @@
                                             "name":  "platform_apply_canvas_filter",
                                             "signature":  "platform_apply_canvas_filter :: proc(platform: ^Platform) -\u003e bool",
                                             "doc":  "Apply the resolved scale mode to platform.canvas when it exists and changed.",
-                                            "line":  188,
+                                            "line":  190,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -541,7 +577,7 @@
                                             "name":  "platform_create_canvas",
                                             "signature":  "platform_create_canvas :: proc(platform: ^Platform) -\u003e bool",
                                             "doc":  "Create platform\u0027s logical-resolution canvas render target.",
-                                            "line":  207,
+                                            "line":  209,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -550,7 +586,7 @@
                                             "name":  "platform_set_render_mode",
                                             "signature":  "platform_set_render_mode :: proc(platform: ^Platform, mode: Render_Mode) -\u003e bool",
                                             "doc":  "Switch platform\u0027s render mode between .Direct and .Canvas, creating or releasing\nthe logical canvas texture as needed.",
-                                            "line":  237,
+                                            "line":  239,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -559,7 +595,7 @@
                                             "name":  "platform_set_integer_scale",
                                             "signature":  "platform_set_integer_scale :: proc(platform: ^Platform, enabled: bool)",
                                             "doc":  "Update integer scaling preference and recompute platform\u0027s presentation viewport.",
-                                            "line":  256,
+                                            "line":  258,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -568,7 +604,7 @@
                                             "name":  "platform_set_canvas_filter",
                                             "signature":  "platform_set_canvas_filter :: proc(platform: ^Platform, filter: Texture_Filter) -\u003e bool",
                                             "doc":  "Update the logical canvas blit filter override and apply it if the canvas is active.",
-                                            "line":  267,
+                                            "line":  269,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -577,7 +613,7 @@
                                             "name":  "platform_set_window_mode",
                                             "signature":  "platform_set_window_mode :: proc(platform: ^Platform, mode: Window_Mode) -\u003e bool",
                                             "doc":  "Switch platform\u0027s window mode (.Windowed, .Fullscreen, or .Borderless_Fullscreen).",
-                                            "line":  273,
+                                            "line":  275,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -586,7 +622,7 @@
                                             "name":  "platform_enter_fullscreen",
                                             "signature":  "platform_enter_fullscreen :: proc(window: ^sdl.Window, width, height: i32) -\u003e bool",
                                             "doc":  "Enter exclusive fullscreen on window\u0027s display using the closest supported\nmode to width and height in pixels. Returns false if no mode fits or SDL fails.",
-                                            "line":  307,
+                                            "line":  309,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -595,7 +631,7 @@
                                             "name":  "platform_close",
                                             "signature":  "platform_close :: proc(platform: ^Platform)",
                                             "doc":  "Release platform resources in reverse ownership order, including partial setup.",
-                                            "line":  329,
+                                            "line":  331,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -604,7 +640,7 @@
                                             "name":  "platform_time",
                                             "signature":  "platform_time :: proc() -\u003e u64",
                                             "doc":  "Return monotonic platform time in nanoseconds.",
-                                            "line":  353,
+                                            "line":  355,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -613,7 +649,7 @@
                                             "name":  "platform_base_path",
                                             "signature":  "platform_base_path :: proc() -\u003e string",
                                             "doc":  "Return the directory containing the running executable.",
-                                            "line":  358,
+                                            "line":  360,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -622,7 +658,7 @@
                                             "name":  "platform_drawable",
                                             "signature":  "platform_drawable :: proc(platform: ^Platform) -\u003e bool",
                                             "doc":  "Return whether platform\u0027s window is available for drawing.",
-                                            "line":  364,
+                                            "line":  366,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -631,7 +667,7 @@
                                             "name":  "platform_idle",
                                             "signature":  "platform_idle :: proc()",
                                             "doc":  "Yield briefly while the render loop has no drawable window.",
-                                            "line":  369,
+                                            "line":  371,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -640,7 +676,7 @@
                                             "name":  "platform_prepare_draw",
                                             "signature":  "platform_prepare_draw :: proc(platform: ^Platform) -\u003e (ready, ok: bool)",
                                             "doc":  "Prepare platform for a frame draw. ready is false only when the window is\nminimized or has zero drawable pixels; live resizes keep drawing every frame\nwithout presenting un-cleared swapchain buffers.",
-                                            "line":  376,
+                                            "line":  378,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -649,7 +685,7 @@
                                             "name":  "platform_finish_draw",
                                             "signature":  "platform_finish_draw :: proc(platform: ^Platform) -\u003e bool",
                                             "doc":  "Present platform\u0027s renderer and record the newly sized GPU backbuffer dimensions.\nReturns false on an SDL presentation error.",
-                                            "line":  393,
+                                            "line":  395,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -658,7 +694,7 @@
                                             "name":  "platform_poll",
                                             "signature":  "platform_poll :: proc(platform: ^Platform, input: ^Input_State) -\u003e (Platform_Events, bool)",
                                             "doc":  "Poll platform events in order and apply them to input. Detects Win32 modal\nmove/resize/menu stalls inside PollEvent and keeps viewport and pointer state\nsynchronized with the current window size and DPI.",
-                                            "line":  410,
+                                            "line":  412,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -667,7 +703,7 @@
                                             "name":  "platform_set_focus",
                                             "signature":  "platform_set_focus :: proc(platform: ^Platform, input: ^Input_State, focused: bool)",
                                             "doc":  "Set platform\u0027s focus state. Clear the held controls and queued edges in input\nwhen the window loses focus.",
-                                            "line":  503,
+                                            "line":  510,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -676,7 +712,7 @@
                                             "name":  "platform_update_pointer",
                                             "signature":  "platform_update_pointer :: proc(platform: ^Platform, input: ^Input_State)",
                                             "doc":  "Map the current mouse position to platform\u0027s logical viewport coordinates using\nexplicit Odin viewport math (independent of SDL\u0027s transient render-pass state).",
-                                            "line":  512,
+                                            "line":  519,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -685,7 +721,7 @@
                                             "name":  "platform_open_gamepad",
                                             "signature":  "platform_open_gamepad :: proc(platform: ^Platform, instance: sdl.JoystickID)",
                                             "doc":  "Open instance on platform if it has no active gamepad.",
-                                            "line":  529,
+                                            "line":  536,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -694,7 +730,7 @@
                                             "name":  "platform_find_gamepad",
                                             "signature":  "platform_find_gamepad :: proc(platform: ^Platform)",
                                             "doc":  "Select the first available gamepad when platform has an empty slot.",
-                                            "line":  544,
+                                            "line":  551,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -703,7 +739,7 @@
                                             "name":  "Gamepad_Axis_Controls",
                                             "signature":  "Gamepad_Axis_Controls :: struct {",
                                             "doc":  "",
-                                            "line":  594,
+                                            "line":  601,
                                             "kind":  "struct",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -712,7 +748,7 @@
                                             "name":  "clear_gamepad_input",
                                             "signature":  "clear_gamepad_input :: proc(input: ^Input_State)",
                                             "doc":  "Release every mapped gamepad control in input while keeping keyboard and mouse state.",
-                                            "line":  612,
+                                            "line":  619,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -721,7 +757,7 @@
                                             "name":  "apply_gamepad_axis_sample",
                                             "signature":  "apply_gamepad_axis_sample :: proc(input: ^Input_State, axis: sdl.GamepadAxis, sample: i16)",
                                             "doc":  "Apply an SDL axis sample to input. Sticks use a dead zone and release the\nopposite direction first. Triggers map their unsigned travel to [0, 1].",
-                                            "line":  631,
+                                            "line":  638,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -730,7 +766,7 @@
                                             "name":  "pad_control",
                                             "signature":  "pad_control :: proc(button: sdl.GamepadButton) -\u003e (Control, bool)",
                                             "doc":  "Map an SDL gamepad button to its framework control. The second result reports a match.",
-                                            "line":  659,
+                                            "line":  666,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -739,7 +775,7 @@
                                             "name":  "key_control",
                                             "signature":  "key_control :: proc(key: sdl.Scancode) -\u003e (Control, bool)",
                                             "doc":  "Map an SDL physical key position to its framework control. The second result reports a match.",
-                                            "line":  785,
+                                            "line":  792,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -748,7 +784,7 @@
                                             "name":  "mouse_control",
                                             "signature":  "mouse_control :: proc(button: u8) -\u003e (Control, bool)",
                                             "doc":  "Return the framework control for a supported SDL mouse button.",
-                                            "line":  795,
+                                            "line":  802,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         }
@@ -1698,7 +1734,7 @@
                                             "name":  "material_store_destroy",
                                             "signature":  "material_store_destroy :: proc(store: ^Material_Store)",
                                             "doc":  "Stop and join async compiler jobs, then release all materials, shaders, and GPU\nsamplers owned by store. In debug builds, reports any unreleased user resources.",
-                                            "line":  159,
+                                            "line":  161,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1707,7 +1743,7 @@
                                             "name":  "shader_slot_release_resources",
                                             "signature":  "shader_slot_release_resources :: proc(\n\tslot: ^Shader_Slot,\n\tdevice: ^sdl.GPUDevice,\n\tallocator: mem.Allocator,\n)",
                                             "doc":  "Release all CPU and GPU resources owned by one Shader_Slot.",
-                                            "line":  215,
+                                            "line":  219,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1716,7 +1752,7 @@
                                             "name":  "shader_store_resolve",
                                             "signature":  "shader_store_resolve :: proc(store: ^Material_Store, handle: Shader_Handle) -\u003e ^Shader_Slot",
                                             "doc":  "Resolve handle to a live Shader_Slot, or nil if invalid or destroyed.",
-                                            "line":  238,
+                                            "line":  242,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1725,7 +1761,7 @@
                                             "name":  "material_store_resolve",
                                             "signature":  "material_store_resolve :: proc(store: ^Material_Store, handle: Material_Handle) -\u003e ^Material_Slot",
                                             "doc":  "Resolve handle to a live Material_Slot, or nil if invalid or destroyed.",
-                                            "line":  252,
+                                            "line":  256,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1734,7 +1770,7 @@
                                             "name":  "material_store_sampler",
                                             "signature":  "material_store_sampler :: proc(\n\tstore: ^Material_Store,\n\tfilter: Filter_Mode,\n\taddress: Address_Mode,\n) -\u003e ^sdl.GPUSampler",
                                             "doc":  "Return or lazily create a cached SDL GPU sampler for filter and address mode.",
-                                            "line":  266,
+                                            "line":  270,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1743,7 +1779,7 @@
                                             "name":  "texture_handle_gpu_texture",
                                             "signature":  "texture_handle_gpu_texture :: proc(\n\ttextures: ^Texture_Store,\n\thandle: Texture_Handle,\n) -\u003e (\n\tgpu_tex: ^sdl.GPUTexture,\n\trevision: u32,\n\tok: bool,\n)",
                                             "doc":  "Resolve the underlying SDL_GPUTexture pointer from a live Texture_Handle.",
-                                            "line":  297,
+                                            "line":  301,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1752,7 +1788,7 @@
                                             "name":  "material_build_sdl_state",
                                             "signature":  "material_build_sdl_state :: proc(\n\tstore: ^Material_Store,\n\ttextures: ^Texture_Store,\n\tgpu_shader: ^sdl.GPUShader,\n\tshader_slot: ^Shader_Slot,\n\textra_bindings: []Material_Texture_Binding,\n\tuniform_bytes: []u8,\n) -\u003e (\n\tstate: ^sdl.GPURenderState,\n\trevisions: [MAX_MATERIAL_EXTRA_TEXTURES]u32,\n\tok: bool,\n)",
                                             "doc":  "Build a candidate SDL_GPURenderState for mat bound to gpu_shader and upload mat\u0027s\ncached uniform buffer. Does not mutate mat on failure.",
-                                            "line":  321,
+                                            "line":  325,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1761,7 +1797,7 @@
                                             "name":  "shader_set_error",
                                             "signature":  "shader_set_error :: proc(store: ^Material_Store, slot: ^Shader_Slot, msg: string)",
                                             "doc":  "Replace slot.last_error cleanly on store.allocator.",
-                                            "line":  404,
+                                            "line":  408,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1770,7 +1806,7 @@
                                             "name":  "shader_update_dependencies",
                                             "signature":  "shader_update_dependencies :: proc(\n\tstore: ^Material_Store,\n\tslot: ^Shader_Slot,\n\tworker_deps: []Tracked_File,\n)",
                                             "doc":  "Replace slot.dependencies from a worker-owned dependency list.",
-                                            "line":  410,
+                                            "line":  414,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1779,7 +1815,7 @@
                                             "name":  "set_shader_compiler_path",
                                             "signature":  "set_shader_compiler_path :: proc(host: ^Host, dxc_path: string)",
                                             "doc":  "Set an optional explicit dxc.exe path override on host (pass \"\" to restore default\nMONODIN_DXC / Windows SDK discovery). Useful for diagnostics and testing.",
-                                            "line":  430,
+                                            "line":  434,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1788,7 +1824,7 @@
                                             "name":  "create_shader",
                                             "signature":  "create_shader :: proc(host: ^Host, desc: Shader_Desc) -\u003e (Shader_Handle, bool)",
                                             "doc":  "Create a fragment shader on host from precompiled DXIL and/or an HLSL source file.\nValidates desc.uniform_type against HLSL 16-byte cbuffer packing rules immediately\nand validates compiled HLSL reflection against SDL\u0027s binding contract.\nRelease the returned handle with destroy_shader.",
-                                            "line":  439,
+                                            "line":  443,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1797,7 +1833,7 @@
                                             "name":  "destroy_shader",
                                             "signature":  "destroy_shader :: proc(host: ^Host, handle: Shader_Handle) -\u003e bool",
                                             "doc":  "Destroy a compiled shader and invalidate its handle.\nFails if any live Material still references this shader or if draw is active.",
-                                            "line":  608,
+                                            "line":  618,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1806,7 +1842,7 @@
                                             "name":  "shader_info",
                                             "signature":  "shader_info :: proc(host: ^Host, handle: Shader_Handle) -\u003e (Shader_Info, bool)",
                                             "doc":  "Query live metadata for a shader handle. Second result is false if stale/invalid.",
-                                            "line":  637,
+                                            "line":  647,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1815,7 +1851,7 @@
                                             "name":  "shader_last_error",
                                             "signature":  "shader_last_error :: proc(host: ^Host, handle: Shader_Handle) -\u003e string",
                                             "doc":  "Return the most recent reload or compilation diagnostic recorded for handle,\nor an empty string when the shader is healthy. Borrowed from Host until next reload.",
-                                            "line":  656,
+                                            "line":  666,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1824,7 +1860,7 @@
                                             "name":  "host_shader_reload_errors",
                                             "signature":  "host_shader_reload_errors :: proc(host: ^Host) -\u003e int",
                                             "doc":  "Return the number of live shaders that currently have a recorded reload error.",
-                                            "line":  666,
+                                            "line":  676,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1833,7 +1869,7 @@
                                             "name":  "reload_shader_now",
                                             "signature":  "reload_shader_now :: proc(host: ^Host, handle: Shader_Handle) -\u003e bool",
                                             "doc":  "Queue an immediate asynchronous recompile of a source-backed shader without waiting\nfor the file watcher debounce window. Returns false if handle has no source_path\nor DXC/dxil.dll validation fails.",
-                                            "line":  679,
+                                            "line":  689,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1842,7 +1878,7 @@
                                             "name":  "dispatch_shader_compile",
                                             "signature":  "dispatch_shader_compile :: proc(\n\tstore: ^Material_Store,\n\thandle: Shader_Handle,\n\tslot: ^Shader_Slot,\n) -\u003e bool",
                                             "doc":  "Dispatch one async compile job for slot, updating latest_requested_seq so older\nin-flight compiles are automatically superseded.",
-                                            "line":  691,
+                                            "line":  707,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1851,7 +1887,7 @@
                                             "name":  "create_material",
                                             "signature":  "create_material :: proc(host: ^Host, desc: Material_Desc) -\u003e (Material_Handle, bool)",
                                             "doc":  "Create a cached Material instance on host referencing desc.shader and optional\nadditional textures (t1+ / s1+ in space2). Release with destroy_material.",
-                                            "line":  729,
+                                            "line":  745,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1860,7 +1896,7 @@
                                             "name":  "destroy_material",
                                             "signature":  "destroy_material :: proc(host: ^Host, handle: Material_Handle) -\u003e bool",
                                             "doc":  "Destroy a material instance and release its cached SDL_GPURenderState.\nMust be called outside an active draw callback.",
-                                            "line":  793,
+                                            "line":  809,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1869,7 +1905,7 @@
                                             "name":  "set_material_params",
                                             "signature":  "set_material_params :: proc(host: ^Host, handle: Material_Handle, params: ^$T) -\u003e bool",
                                             "doc":  "Update a material\u0027s uniform parameters from a typed Odin struct matching the\nshader\u0027s registered uniform_type. Skips GPU uniform re-upload when bytes are unchanged.",
-                                            "line":  821,
+                                            "line":  837,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1878,7 +1914,7 @@
                                             "name":  "set_material_textures",
                                             "signature":  "set_material_textures :: proc(\n\thost: ^Host,\n\thandle: Material_Handle,\n\textra_textures: []Material_Texture_Binding,\n) -\u003e bool",
                                             "doc":  "Replace a material\u0027s additional texture bindings (t1+ / s1+ in space2) and\natomically rebuild its cached GPU render state, preserving the old state on failure.\nMust be called outside an active draw callback.",
-                                            "line":  870,
+                                            "line":  886,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1887,7 +1923,7 @@
                                             "name":  "material_revision",
                                             "signature":  "material_revision :: proc(host: ^Host, handle: Material_Handle) -\u003e (u32, bool)",
                                             "doc":  "Return the current monotonic revision of a live Material_Handle.",
-                                            "line":  921,
+                                            "line":  937,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1896,7 +1932,7 @@
                                             "name":  "material_store_refresh_texture",
                                             "signature":  "material_store_refresh_texture :: proc(\n\tstore: ^Material_Store,\n\ttextures: ^Texture_Store,\n\tresized_handle: Texture_Handle,\n) -\u003e bool",
                                             "doc":  "Rebuild any live material whose additional textures reference resized_handle so\nits SDL_GPURenderState points to the updated SDL_GPUTexture.",
-                                            "line":  932,
+                                            "line":  948,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1905,7 +1941,7 @@
                                             "name":  "material_store_references_texture",
                                             "signature":  "material_store_references_texture :: proc(store: ^Material_Store, handle: Texture_Handle) -\u003e bool",
                                             "doc":  "Return whether any live material currently references texture_handle as a primary\nor additional texture.",
-                                            "line":  985,
+                                            "line":  1001,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1914,7 +1950,7 @@
                                             "name":  "install_shader_candidate",
                                             "signature":  "install_shader_candidate :: proc(\n\tstore: ^Material_Store,\n\ttextures: ^Texture_Store,\n\thandle: Shader_Handle,\n\tslot: ^Shader_Slot,\n\tres: ^Shader_Compile_Result,\n)",
                                             "doc":  "Atomically install a validated compiled DXIL candidate into shader_slot and rebuild\nevery dependent live Material. On any failure, rolls back all candidates and keeps\nthe previous working shader and materials intact.",
-                                            "line":  1006,
+                                            "line":  1022,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -1923,7 +1959,7 @@
                                             "name":  "material_store_poll_reloads",
                                             "signature":  "material_store_poll_reloads :: proc(\n\tstore: ^Material_Store,\n\ttextures: ^Texture_Store,\n\tnow_ns: u64,\n)",
                                             "doc":  "Top-of-frame main-thread service: poll watched shader files/includes with debounce,\ndispatch async hidden DXC jobs, and atomically install completed candidates before\nany SDL_Renderer draw commands are queued for the frame.",
-                                            "line":  1099,
+                                            "line":  1115,
                                             "kind":  "proc",
                                             "file":  "material.odin"
                                         },
@@ -2484,7 +2520,7 @@
                                             "name":  "texture_last_error",
                                             "signature":  "texture_last_error :: proc(host: ^Host, handle: Texture_Handle) -\u003e string",
                                             "doc":  "Return the most recent reload diagnostic for a file-backed texture, or \"\" if healthy.",
-                                            "line":  295,
+                                            "line":  307,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2493,7 +2529,7 @@
                                             "name":  "asset_store_unwatch_texture",
                                             "signature":  "asset_store_unwatch_texture :: proc(store: ^Asset_Store, handle: Texture_Handle)",
                                             "doc":  "Remove any watched-texture record associated with handle when handle is destroyed.",
-                                            "line":  306,
+                                            "line":  318,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2502,7 +2538,7 @@
                                             "name":  "asset_store_owns_atlas_texture",
                                             "signature":  "asset_store_owns_atlas_texture :: proc(store: ^Asset_Store, handle: Texture_Handle) -\u003e bool",
                                             "doc":  "Return whether handle is the texture owned by a live Atlas_Slot.",
-                                            "line":  317,
+                                            "line":  329,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2511,7 +2547,7 @@
                                             "name":  "atlas_store_resolve",
                                             "signature":  "atlas_store_resolve :: proc(store: ^Asset_Store, handle: Atlas_Handle) -\u003e ^Atlas_Slot",
                                             "doc":  "Resolve handle to a live Atlas_Slot, or nil if invalid or destroyed.",
-                                            "line":  328,
+                                            "line":  340,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2520,7 +2556,7 @@
                                             "name":  "resolve_atlas_texture_path",
                                             "signature":  "resolve_atlas_texture_path :: proc(\n\tatlas_path: string,\n\ttex_rel: string,\n\tallocator: mem.Allocator,\n) -\u003e (\n\tstring,\n\tbool,\n)",
                                             "doc":  "Resolve an atlas\u0027s relative texture path against the .atlas file\u0027s directory.",
-                                            "line":  342,
+                                            "line":  354,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2529,7 +2565,7 @@
                                             "name":  "atlas_slot_populate",
                                             "signature":  "atlas_slot_populate :: proc(\n\tslot: ^Atlas_Slot,\n\thandle: Atlas_Handle,\n\tparsed: ^Parsed_Atlas,\n\tallocator: mem.Allocator,\n)",
                                             "doc":  "Populate an Atlas_Slot\u0027s region and clip tables from parsed metadata.",
-                                            "line":  366,
+                                            "line":  378,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2538,7 +2574,7 @@
                                             "name":  "atlas_slot_release_metadata",
                                             "signature":  "atlas_slot_release_metadata :: proc(slot: ^Atlas_Slot, allocator: mem.Allocator)",
                                             "doc":  "Release all heap strings/slices owned by an Atlas_Slot (without touching its texture).",
-                                            "line":  413,
+                                            "line":  425,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2547,7 +2583,7 @@
                                             "name":  "load_atlas",
                                             "signature":  "load_atlas :: proc(\n\thost: ^Host,\n\tpath: string,\n\tdesc: Atlas_Load_Desc =",
                                             "doc":  "Load a sprite atlas (.atlas metadata + referenced PNG texture) as one validated\nresource group owned by host. Release with destroy_atlas (or release_world_assets\nwhen desc.scope == .World).",
-                                            "line":  437,
+                                            "line":  449,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2556,7 +2592,7 @@
                                             "name":  "destroy_atlas_internal",
                                             "signature":  "destroy_atlas_internal :: proc(host: ^Host, handle: Atlas_Handle, slot: ^Atlas_Slot) -\u003e bool",
                                             "doc":  "Internal helper destroying an atlas slot and its owned texture.",
-                                            "line":  554,
+                                            "line":  576,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2565,7 +2601,7 @@
                                             "name":  "destroy_atlas",
                                             "signature":  "destroy_atlas :: proc(host: ^Host, handle: Atlas_Handle) -\u003e bool",
                                             "doc":  "Destroy an atlas and its owned PNG texture, invalidating its Atlas_Handle and\nany Region_Handle or Clip_Handle derived from it. Call outside an active draw.",
-                                            "line":  579,
+                                            "line":  601,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2574,7 +2610,7 @@
                                             "name":  "atlas_info",
                                             "signature":  "atlas_info :: proc(host: ^Host, handle: Atlas_Handle) -\u003e (Atlas_Info, bool)",
                                             "doc":  "Return metadata (texture handle, dimensions, region/clip counts, scope, revision)\nfor a live Atlas_Handle. Second result is false if stale or invalid.",
-                                            "line":  595,
+                                            "line":  617,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2583,7 +2619,7 @@
                                             "name":  "atlas_last_error",
                                             "signature":  "atlas_last_error :: proc(host: ^Host, handle: Atlas_Handle) -\u003e string",
                                             "doc":  "Return the most recent reload diagnostic for an atlas, or \"\" when healthy.",
-                                            "line":  619,
+                                            "line":  641,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2592,7 +2628,7 @@
                                             "name":  "atlas_find_region",
                                             "signature":  "atlas_find_region :: proc(\n\thost: ^Host,\n\tatlas: Atlas_Handle,\n\tname: string,\n) -\u003e (\n\tRegion_Handle,\n\tbool,\n)",
                                             "doc":  "Look up a named sprite region inside atlas and return a stable Region_Handle\nthat survives compatible live atlas repacks. Second result is false if not found.",
-                                            "line":  630,
+                                            "line":  652,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2601,7 +2637,7 @@
                                             "name":  "atlas_region_sprite",
                                             "signature":  "atlas_region_sprite :: proc(host: ^Host, region: Region_Handle) -\u003e (Sprite_Region, bool)",
                                             "doc":  "Resolve a stable Region_Handle to its current live Sprite_Region in O(1) time.\nReturns false if the owning atlas was destroyed or the handle is invalid.",
-                                            "line":  654,
+                                            "line":  676,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2610,7 +2646,7 @@
                                             "name":  "atlas_find_clip",
                                             "signature":  "atlas_find_clip :: proc(\n\thost: ^Host,\n\tatlas: Atlas_Handle,\n\tname: string,\n) -\u003e (\n\tClip_Handle,\n\tbool,\n)",
                                             "doc":  "Look up a named animation clip inside atlas and return a stable Clip_Handle\nthat survives compatible live atlas reloads. Second result is false if not found.",
-                                            "line":  670,
+                                            "line":  692,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2619,7 +2655,7 @@
                                             "name":  "advance_animation",
                                             "signature":  "advance_animation :: proc(\n\thost: ^Host,\n\tplayer: ^Animation_Player,\n\tdt: f32,\n) -\u003e Animation_Event",
                                             "doc":  "Advance player explicitly by dt seconds using the live clip frames stored in host.\nSafe across live atlas reloads (including clip length edits).",
-                                            "line":  694,
+                                            "line":  716,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2628,7 +2664,7 @@
                                             "name":  "animation_current_region",
                                             "signature":  "animation_current_region :: proc(host: ^Host, player: Animation_Player) -\u003e (Sprite_Region, bool)",
                                             "doc":  "Resolve the Sprite_Region for player\u0027s current animation frame in O(1) time.",
-                                            "line":  709,
+                                            "line":  731,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2637,7 +2673,7 @@
                                             "name":  "release_world_assets",
                                             "signature":  "release_world_assets :: proc(host: ^Host)",
                                             "doc":  "Destroy all .World-scoped audio, fonts, atlases, and textures owned by host while keeping all\n.Application-scoped assets intact. Call before reset_world_memory during a world reset.",
-                                            "line":  726,
+                                            "line":  748,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2645,8 +2681,8 @@
                                             "body":  "",
                                             "name":  "reload_assets_now",
                                             "signature":  "reload_assets_now :: proc(host: ^Host)",
-                                            "doc":  "Mark all watched standalone textures and atlases dirty so they reload on the next\ntop-of-frame reload pass without waiting for file modification polling.",
-                                            "line":  756,
+                                            "doc":  "Mark all watched standalone textures and atlases dirty so they reload on the next\ntop-of-frame reload pass without waiting for file modification polling.\nNo-op when LIVE_RELOAD_ENABLED is false (default in Release builds).",
+                                            "line":  779,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2655,7 +2691,7 @@
                                             "name":  "watched_texture_set_error",
                                             "signature":  "watched_texture_set_error :: proc(store: ^Asset_Store, wt: ^Watched_Texture, msg: string)",
                                             "doc":  "Replace a watched standalone texture\u0027s last_error string cleanly.",
-                                            "line":  776,
+                                            "line":  801,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2664,7 +2700,7 @@
                                             "name":  "atlas_set_error",
                                             "signature":  "atlas_set_error :: proc(store: ^Asset_Store, slot: ^Atlas_Slot, msg: string)",
                                             "doc":  "Replace an Atlas_Slot\u0027s last_error string cleanly.",
-                                            "line":  782,
+                                            "line":  807,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2673,7 +2709,7 @@
                                             "name":  "reload_watched_texture",
                                             "signature":  "reload_watched_texture :: proc(host: ^Host, wt: ^Watched_Texture, now_ns: u64)",
                                             "doc":  "Execute a single-texture live reload candidate -\u003e validate -\u003e replace transaction.",
-                                            "line":  788,
+                                            "line":  813,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2682,7 +2718,7 @@
                                             "name":  "reload_atlas_transaction",
                                             "signature":  "reload_atlas_transaction :: proc(\n\thost: ^Host,\n\thandle: Atlas_Handle,\n\tslot: ^Atlas_Slot,\n\tnow_ns: u64,\n)",
                                             "doc":  "Execute an atomic transactional reload for one atlas (.atlas metadata + PNG texture).\nValidates syntax, PNG decoding, bounds, and live region/clip name preservation before\ncommitting both texture and metadata together; any failure leaves live assets untouched.",
-                                            "line":  862,
+                                            "line":  887,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2691,7 +2727,7 @@
                                             "name":  "asset_store_poll_reloads",
                                             "signature":  "asset_store_poll_reloads :: proc(host: ^Host, now_ns: u64)",
                                             "doc":  "Top-of-frame main-thread service: poll watched textures and atlases with debouncing\nand apply validated transactional reloads strictly before platform_prepare_draw.",
-                                            "line":  1117,
+                                            "line":  1142,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2700,7 +2736,7 @@
                                             "name":  "host_asset_reload_errors",
                                             "signature":  "host_asset_reload_errors :: proc(host: ^Host) -\u003e int",
                                             "doc":  "Count active asset reload errors across watched textures and atlases.",
-                                            "line":  1188,
+                                            "line":  1213,
                                             "kind":  "proc",
                                             "file":  "asset.odin"
                                         },
@@ -2910,7 +2946,7 @@
                                             "name":  "DEFAULT_CONFIG_POLL_NS",
                                             "signature":  "DEFAULT_CONFIG_POLL_NS :: u64(50_000_000)      // 50 ms file poll interval.",
                                             "doc":  "",
-                                            "line":  10,
+                                            "line":  12,
                                             "kind":  "const",
                                             "file":  "config.odin"
                                         },
@@ -2919,7 +2955,7 @@
                                             "name":  "DEFAULT_CONFIG_DEBOUNCE_NS",
                                             "signature":  "DEFAULT_CONFIG_DEBOUNCE_NS :: u64(75_000_000)  // 75 ms save debounce window.",
                                             "doc":  "",
-                                            "line":  11,
+                                            "line":  13,
                                             "kind":  "const",
                                             "file":  "config.odin"
                                         },
@@ -2928,8 +2964,26 @@
                                             "name":  "MAX_CONFIG_LOCK_RETRIES",
                                             "signature":  "MAX_CONFIG_LOCK_RETRIES :: 12",
                                             "doc":  "",
-                                            "line":  12,
+                                            "line":  14,
                                             "kind":  "const",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "Config_Save_Conflict :: enum {\n\tReject_External_Changes, // Refuse to overwrite if disk File_Stamp changed externally.\n\tForce_Overwrite,         // Overwrite the file on disk regardless of external edits.\n}",
+                                            "name":  "Config_Save_Conflict",
+                                            "signature":  "Config_Save_Conflict :: enum {",
+                                            "doc":  "Policy controlling how config_save handles a file modified externally since last load/save.",
+                                            "line":  17,
+                                            "kind":  "enum",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "Config_Save_Status :: enum {\n\tSaved,\n\tInvalid_Handle,\n\tExternal_Conflict,\n\tWrite_Failed,\n}",
+                                            "name":  "Config_Save_Status",
+                                            "signature":  "Config_Save_Status :: enum {",
+                                            "doc":  "Outcome returned by config_save and config_save_by_id.",
+                                            "line":  23,
+                                            "kind":  "enum",
                                             "file":  "config.odin"
                                         },
                                         {
@@ -2937,7 +2991,7 @@
                                             "name":  "Config_Reload_Policy",
                                             "signature":  "Config_Reload_Policy :: enum {",
                                             "doc":  "Documents when game code should apply a validated config reload.",
-                                            "line":  15,
+                                            "line":  31,
                                             "kind":  "enum",
                                             "file":  "config.odin"
                                         },
@@ -2946,7 +3000,7 @@
                                             "name":  "Config_Id",
                                             "signature":  "Config_Id :: struct {",
                                             "doc":  "Untyped generational identifier used by inspection tools to query any registered config.",
-                                            "line":  22,
+                                            "line":  38,
                                             "kind":  "struct",
                                             "file":  "config.odin"
                                         },
@@ -2955,7 +3009,7 @@
                                             "name":  "Config_Handle",
                                             "signature":  "Config_Handle :: struct($T: typeid) {",
                                             "doc":  "Compile-time typed handle referencing a registered config struct T owned by Host.",
-                                            "line":  28,
+                                            "line":  44,
                                             "kind":  "struct",
                                             "file":  "config.odin"
                                         },
@@ -2964,7 +3018,7 @@
                                             "name":  "Config_Desc",
                                             "signature":  "Config_Desc :: struct($T: typeid) {",
                                             "doc":  "Descriptor passed to register_config for a typed Odin config struct T.",
-                                            "line":  33,
+                                            "line":  49,
                                             "kind":  "struct",
                                             "file":  "config.odin"
                                         },
@@ -2973,7 +3027,7 @@
                                             "name":  "Config_Meta",
                                             "signature":  "Config_Meta :: struct {",
                                             "doc":  "Read-only inspector metadata for one registered config record.",
-                                            "line":  44,
+                                            "line":  60,
                                             "kind":  "struct",
                                             "file":  "config.odin"
                                         },
@@ -2982,7 +3036,7 @@
                                             "name":  "Config_Validator_Thunk",
                                             "signature":  "Config_Validator_Thunk :: #type proc(fn: rawptr, value: rawptr, err: ^strings.Builder) -\u003e bool",
                                             "doc":  "",
-                                            "line":  55,
+                                            "line":  71,
                                             "kind":  "const",
                                             "file":  "config.odin"
                                         },
@@ -2991,7 +3045,7 @@
                                             "name":  "Config_Slot",
                                             "signature":  "Config_Slot :: struct {",
                                             "doc":  "",
-                                            "line":  57,
+                                            "line":  73,
                                             "kind":  "struct",
                                             "file":  "config.odin"
                                         },
@@ -3000,7 +3054,7 @@
                                             "name":  "Config_Store",
                                             "signature":  "Config_Store :: struct {",
                                             "doc":  "",
-                                            "line":  81,
+                                            "line":  97,
                                             "kind":  "struct",
                                             "file":  "config.odin"
                                         },
@@ -3009,7 +3063,7 @@
                                             "name":  "config_id_valid",
                                             "signature":  "config_id_valid :: proc(id: Config_Id) -\u003e bool",
                                             "doc":  "Return whether id carries a non-zero generation.",
-                                            "line":  95,
+                                            "line":  111,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3018,7 +3072,7 @@
                                             "name":  "config_handle_valid",
                                             "signature":  "config_handle_valid :: proc(handle: Config_Handle($T)) -\u003e bool",
                                             "doc":  "Return whether handle carries a non-zero generation.",
-                                            "line":  100,
+                                            "line":  116,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3027,7 +3081,7 @@
                                             "name":  "config_store_init",
                                             "signature":  "config_store_init :: proc(store: ^Config_Store, debounce_ms: int, allocator: mem.Allocator) -\u003e bool",
                                             "doc":  "Initialize store with allocator, an append-only persistent string interning arena,\nand optional debounce_ms (0 selects 75 ms). Returns false if arena init fails.",
-                                            "line":  106,
+                                            "line":  122,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3036,7 +3090,7 @@
                                             "name":  "config_store_destroy",
                                             "signature":  "config_store_destroy :: proc(store: ^Config_Store)",
                                             "doc":  "Release all registered configs and destroy the append-only string interning arena.",
-                                            "line":  123,
+                                            "line":  139,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3045,7 +3099,7 @@
                                             "name":  "config_intern_string",
                                             "signature":  "config_intern_string :: proc(store: ^Config_Store, value: string) -\u003e string",
                                             "doc":  "Intern a string into store\u0027s append-only pool (deduplicating identical values)\nso slices copied by game code stay valid across all subsequent live reloads.",
-                                            "line":  147,
+                                            "line":  163,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3054,7 +3108,7 @@
                                             "name":  "intern_struct_strings",
                                             "signature":  "intern_struct_strings :: proc(store: ^Config_Store, buf: rawptr, fields: []Config_Field_Meta)",
                                             "doc":  "Intern all string fields inside a struct buffer through store\u0027s persistent pool\nso default and parsed string fields share identical lifetime guarantees.",
-                                            "line":  164,
+                                            "line":  180,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3063,7 +3117,7 @@
                                             "name":  "config_store_resolve",
                                             "signature":  "config_store_resolve :: proc(store: ^Config_Store, id: Config_Id) -\u003e ^Config_Slot",
                                             "doc":  "Resolve id to a live Config_Slot, or nil if invalid.",
-                                            "line":  174,
+                                            "line":  190,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3072,7 +3126,7 @@
                                             "name":  "config_slot_set_error",
                                             "signature":  "config_slot_set_error :: proc(store: ^Config_Store, slot: ^Config_Slot, msg: string)",
                                             "doc":  "Replace slot.last_error cleanly on store.allocator.",
-                                            "line":  188,
+                                            "line":  204,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3081,7 +3135,7 @@
                                             "name":  "default_record_name",
                                             "signature":  "default_record_name :: proc(T: typeid) -\u003e string",
                                             "doc":  "Extract the short Odin struct name (without package qualifier) for default record_name.",
-                                            "line":  194,
+                                            "line":  210,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3090,7 +3144,7 @@
                                             "name":  "evaluate_config_candidate",
                                             "signature":  "evaluate_config_candidate :: proc(\n\tstore: ^Config_Store,\n\tslot: ^Config_Slot,\n\ttext: string,\n\tcand_buf: []u8,\n\tcand_fields: []Config_Field_Meta,\n) -\u003e (\n\terr_msg: string,\n\tok: bool,\n)",
                                             "doc":  "Validate and apply candidate file text into temporary struct/metadata buffers.\nOnly mutates candidate outputs; caller swaps into slot on success.",
-                                            "line":  204,
+                                            "line":  220,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3099,7 +3153,7 @@
                                             "name":  "clean_config_path",
                                             "signature":  "clean_config_path :: proc(path: string, allocator: mem.Allocator) -\u003e (string, bool)",
                                             "doc":  "Clean and normalize a config file path into allocator.",
-                                            "line":  257,
+                                            "line":  273,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3108,7 +3162,7 @@
                                             "name":  "register_config",
                                             "signature":  "register_config :: proc(host: ^Host, desc: Config_Desc($T)) -\u003e (Config_Handle(T), bool)",
                                             "doc":  "Register a typed Odin config struct T with host, load its initial values from\ndesc.path on top of desc.defaults, run constraints and optional semantic validator,\nand publish revision 1. Returns false with a diagnostic if schema, parse, or validation fails.",
-                                            "line":  265,
+                                            "line":  281,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3117,7 +3171,7 @@
                                             "name":  "config_get",
                                             "signature":  "config_get :: proc(host: ^Host, handle: Config_Handle($T)) -\u003e (value: T, revision: u32, ok: bool)",
                                             "doc":  "Read the currently published typed value and monotonic revision for handle.\nReturned strings point into the host\u0027s append-only intern pool and stay valid\nacross all subsequent live reloads.",
-                                            "line":  386,
+                                            "line":  402,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3126,7 +3180,7 @@
                                             "name":  "config_revision",
                                             "signature":  "config_revision :: proc(host: ^Host, handle: Config_Handle($T)) -\u003e u32",
                                             "doc":  "Return the current monotonic revision number for handle (0 if invalid).",
-                                            "line":  397,
+                                            "line":  413,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3135,7 +3189,7 @@
                                             "name":  "config_last_error",
                                             "signature":  "config_last_error :: proc(host: ^Host, handle: Config_Handle($T)) -\u003e string",
                                             "doc":  "Return the most recent reload error diagnostic for handle, or \"\" when healthy.",
-                                            "line":  407,
+                                            "line":  423,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3144,7 +3198,7 @@
                                             "name":  "config_count",
                                             "signature":  "config_count :: proc(host: ^Host) -\u003e int",
                                             "doc":  "Return the total number of registered config records on host.",
-                                            "line":  417,
+                                            "line":  433,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3153,7 +3207,7 @@
                                             "name":  "config_meta_at",
                                             "signature":  "config_meta_at :: proc(host: ^Host, index: int) -\u003e (Config_Meta, bool)",
                                             "doc":  "Return read-only inspector metadata (fields, Odin types, UI hints, revision,\nreload policy, and any error) for the registered config at index.",
-                                            "line":  423,
+                                            "line":  439,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3162,7 +3216,7 @@
                                             "name":  "config_meta",
                                             "signature":  "config_meta :: proc(host: ^Host, handle: Config_Handle($T)) -\u003e (Config_Meta, bool)",
                                             "doc":  "Return read-only inspector metadata for a typed Config_Handle.",
-                                            "line":  446,
+                                            "line":  462,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3171,7 +3225,7 @@
                                             "name":  "config_find_field",
                                             "signature":  "config_find_field :: proc(meta: Config_Meta, name: string) -\u003e (Config_Field_Meta, bool)",
                                             "doc":  "Look up one field\u0027s reflection and UI hint metadata inside meta by name.",
-                                            "line":  456,
+                                            "line":  472,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3180,7 +3234,70 @@
                                             "name":  "config_read_field_any",
                                             "signature":  "config_read_field_any :: proc(host: ^Host, id: Config_Id, field_name: string) -\u003e (any, bool)",
                                             "doc":  "Return a validated Odin `any` referencing the live published value of field_name\non config id (intended for debug inspectors). Valid until the next pre-update reload.",
-                                            "line":  468,
+                                            "line":  484,
+                                            "kind":  "proc",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "config_read_scalar_f64",
+                                            "signature":  "config_read_scalar_f64 :: proc(ptr: rawptr, kind: Config_Field_Kind, size: int) -\u003e (f64, bool)",
+                                            "doc":  "Read a scalar numeric field value as f64 for constraint checking and serialization.",
+                                            "line":  501,
+                                            "kind":  "proc",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "config_set",
+                                            "signature":  "config_set :: proc(host: ^Host, handle: Config_Handle($T), value: T) -\u003e (err_msg: string, ok: bool)",
+                                            "doc":  "Validate an in-memory config value against all registered constraints and semantic\nvalidators, intern any string fields, publish into live storage, and increment revision.\nKeeps existing live values untouched on validation failure.",
+                                            "line":  540,
+                                            "kind":  "proc",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "write_config_field_value",
+                                            "signature":  "write_config_field_value :: proc(b: ^strings.Builder, ptr: rawptr, f: Config_Field_Meta)",
+                                            "doc":  "Format a single typed scalar/array/enum/string config field value into builder b.",
+                                            "line":  595,
+                                            "kind":  "proc",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "format_config_to_string",
+                                            "signature":  "format_config_to_string :: proc(host: ^Host, id: Config_Id, allocator: mem.Allocator) -\u003e (string, bool)",
+                                            "doc":  "Serialize a registered config record (including its [Slider(min, max)] UI hints) into\nMonOdin\u0027s line-based .cfg text format allocated with allocator.",
+                                            "line":  730,
+                                            "kind":  "proc",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "write_file_atomic",
+                                            "signature":  "write_file_atomic :: proc(path: string, data: []u8) -\u003e bool",
+                                            "doc":  "Atomically write data to path by writing a sibling temp file and replacing path via\nWin32 MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH).",
+                                            "line":  758,
+                                            "kind":  "proc",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "config_save_by_id",
+                                            "signature":  "config_save_by_id :: proc(\n\thost: ^Host,\n\tid: Config_Id,\n\tconflict: Config_Save_Conflict = .Reject_External_Changes,\n) -\u003e Config_Save_Status",
+                                            "doc":  "Save the live values and UI hints of config id back to its source .cfg file atomically.\nChecks for external on-disk modifications when conflict == .Reject_External_Changes, and\nupdates the tracked File_Stamp on success so saving does not trigger a spurious reload.",
+                                            "line":  780,
+                                            "kind":  "proc",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "config_save",
+                                            "signature":  "config_save :: proc(\n\thost: ^Host,\n\thandle: Config_Handle($T),\n\tconflict: Config_Save_Conflict = .Reject_External_Changes,\n) -\u003e Config_Save_Status",
+                                            "doc":  "Save the live values and UI hints of typed config handle back to its source .cfg file\natomically. See config_save_by_id for conflict-handling semantics.",
+                                            "line":  816,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3188,8 +3305,8 @@
                                             "body":  "",
                                             "name":  "reload_configs_now",
                                             "signature":  "reload_configs_now :: proc(host: ^Host)",
-                                            "doc":  "Mark all watched configs dirty so they reload on the next pre-update boundary\nwithout waiting for the debounce window.",
-                                            "line":  486,
+                                            "doc":  "Mark all watched configs dirty so they reload on the next pre-update boundary\nwithout waiting for the debounce window.\nNo-op when LIVE_RELOAD_ENABLED is false (default in Release builds).",
+                                            "line":  827,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3198,7 +3315,7 @@
                                             "name":  "host_config_reload_errors",
                                             "signature":  "host_config_reload_errors :: proc(host: ^Host) -\u003e int",
                                             "doc":  "Count registered configs currently holding a reload diagnostic error.",
-                                            "line":  497,
+                                            "line":  842,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3207,7 +3324,7 @@
                                             "name":  "reload_config_slot",
                                             "signature":  "reload_config_slot :: proc(store: ^Config_Store, slot: ^Config_Slot, now_ns: u64)",
                                             "doc":  "Attempt to reload one config slot atomically, keeping previous live values AND\nprevious UI hints untouched if reading, parsing, constraints, or semantic validation fail.",
-                                            "line":  509,
+                                            "line":  854,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3216,7 +3333,7 @@
                                             "name":  "config_store_poll_reloads",
                                             "signature":  "config_store_poll_reloads :: proc(host: ^Host, now_ns: u64)",
                                             "doc":  "Pre-update boundary service: poll watched config files with debouncing and\npublish validated updates before any simulation ticks run for the frame.",
-                                            "line":  587,
+                                            "line":  932,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3614,7 +3731,7 @@
                                             "name":  "COLLISION_EPS",
                                             "signature":  "COLLISION_EPS :: f32(1e-5)",
                                             "doc":  "",
-                                            "line":  28,
+                                            "line":  29,
                                             "kind":  "const",
                                             "file":  "collision.odin"
                                         },
@@ -3623,7 +3740,7 @@
                                             "name":  "SWEEP_TIE_EPS",
                                             "signature":  "SWEEP_TIE_EPS :: f32(1e-4)",
                                             "doc":  "",
-                                            "line":  29,
+                                            "line":  30,
                                             "kind":  "const",
                                             "file":  "collision.odin"
                                         },
@@ -3632,7 +3749,7 @@
                                             "name":  "SEAM_EPS",
                                             "signature":  "SEAM_EPS :: f32(1e-2)",
                                             "doc":  "",
-                                            "line":  30,
+                                            "line":  31,
                                             "kind":  "const",
                                             "file":  "collision.odin"
                                         },
@@ -3641,7 +3758,7 @@
                                             "name":  "Circle",
                                             "signature":  "Circle :: struct {",
                                             "doc":  "",
-                                            "line":  32,
+                                            "line":  33,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3650,7 +3767,7 @@
                                             "name":  "AABB",
                                             "signature":  "AABB :: struct {",
                                             "doc":  "",
-                                            "line":  37,
+                                            "line":  38,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3659,7 +3776,7 @@
                                             "name":  "Segment",
                                             "signature":  "Segment :: struct {",
                                             "doc":  "",
-                                            "line":  42,
+                                            "line":  43,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3668,7 +3785,7 @@
                                             "name":  "Ray",
                                             "signature":  "Ray :: struct {",
                                             "doc":  "Bounded ray starting at origin along direction up to max_distance world units.",
-                                            "line":  48,
+                                            "line":  49,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3677,7 +3794,7 @@
                                             "name":  "Shape",
                                             "signature":  "Shape :: union {",
                                             "doc":  "",
-                                            "line":  54,
+                                            "line":  55,
                                             "kind":  "union",
                                             "file":  "collision.odin"
                                         },
@@ -3686,7 +3803,7 @@
                                             "name":  "Contact_Feature",
                                             "signature":  "Contact_Feature :: enum {",
                                             "doc":  "",
-                                            "line":  60,
+                                            "line":  61,
                                             "kind":  "enum",
                                             "file":  "collision.odin"
                                         },
@@ -3695,7 +3812,7 @@
                                             "name":  "Contact",
                                             "signature":  "Contact :: struct {",
                                             "doc":  "Result of a static overlap test between shape A and shape B.\nnormal is a unit vector pointing from B toward A (minimum push-out direction for A).",
-                                            "line":  68,
+                                            "line":  69,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3704,7 +3821,7 @@
                                             "name":  "Cast_Hit",
                                             "signature":  "Cast_Hit :: struct {",
                                             "doc":  "Result of a bounded ray or segment cast.\nt is the normalized travel fraction in [0, 1]; distance is in world units.",
-                                            "line":  77,
+                                            "line":  78,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3713,7 +3830,7 @@
                                             "name":  "Sweep_Hit",
                                             "signature":  "Sweep_Hit :: struct {",
                                             "doc":  "Result of a continuous shape sweep along displacement delta.\nposition is the swept shape\u0027s center at time of impact t in [0, 1].",
-                                            "line":  88,
+                                            "line":  89,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3722,7 +3839,7 @@
                                             "name":  "Collision_Mask",
                                             "signature":  "Collision_Mask :: distinct u32",
                                             "doc":  "",
-                                            "line":  98,
+                                            "line":  99,
                                             "kind":  "type",
                                             "file":  "collision.odin"
                                         },
@@ -3731,7 +3848,7 @@
                                             "name":  "COLLISION_MASK_ALL",
                                             "signature":  "COLLISION_MASK_ALL :: Collision_Mask(0xFFFF_FFFF)",
                                             "doc":  "",
-                                            "line":  100,
+                                            "line":  101,
                                             "kind":  "const",
                                             "file":  "collision.odin"
                                         },
@@ -3740,7 +3857,7 @@
                                             "name":  "Collider",
                                             "signature":  "Collider :: struct {",
                                             "doc":  "Static or moving collider entry supplied to world collision queries.",
-                                            "line":  103,
+                                            "line":  104,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3749,7 +3866,7 @@
                                             "name":  "Query_Filter",
                                             "signature":  "Query_Filter :: struct {",
                                             "doc":  "Filter controlling which colliders participate in a collision query.",
-                                            "line":  111,
+                                            "line":  112,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3758,7 +3875,7 @@
                                             "name":  "Collision_Counters",
                                             "signature":  "Collision_Counters :: struct {",
                                             "doc":  "Candidate and narrow-phase work counters collected across collision queries.",
-                                            "line":  117,
+                                            "line":  118,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3767,7 +3884,7 @@
                                             "name":  "World_Hit",
                                             "signature":  "World_Hit :: struct {",
                                             "doc":  "World query result combining geometric hit data with the hit collider\u0027s entity metadata.",
-                                            "line":  125,
+                                            "line":  126,
                                             "kind":  "struct",
                                             "file":  "collision.odin"
                                         },
@@ -3775,9 +3892,45 @@
                                             "body":  "Linear_Collider_Provider :: struct {\n\tcolliders: []Collider,\n}",
                                             "name":  "Linear_Collider_Provider",
                                             "signature":  "Linear_Collider_Provider :: struct {",
-                                            "doc":  "Linear collider candidate provider. Kept separate from narrow-phase geometry so a\nspatial grid can be swapped in later without changing narrow-phase code.",
-                                            "line":  141,
+                                            "doc":  "Linear collider candidate provider. Kept separate from narrow-phase geometry so a\nspatial grid can be swapped in without changing narrow-phase code.",
+                                            "line":  142,
                                             "kind":  "struct",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "Spatial_Grid_Entry :: struct {\n\tcollider_index: i32,\n\tnext:           i32,\n}",
+                                            "name":  "Spatial_Grid_Entry",
+                                            "signature":  "Spatial_Grid_Entry :: struct {",
+                                            "doc":  "",
+                                            "line":  146,
+                                            "kind":  "struct",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "Spatial_Grid_Provider :: struct {\n\tallocator:   mem.Allocator,\n\tcolliders:   []Collider,\n\tcell_size:   f32,\n\tinv_cell:    f32,\n\torigin:      [2]f32,\n\tcols:        int,\n\trows:        int,\n\tcell_heads:  [dynamic]i32,\n\tentries:     [dynamic]Spatial_Grid_Entry,\n\tvisit_marks: [dynamic]u32,\n\tvisit_stamp: u32,\n}",
+                                            "name":  "Spatial_Grid_Provider",
+                                            "signature":  "Spatial_Grid_Provider :: struct {",
+                                            "doc":  "Uniform 2D grid broad-phase candidate provider. Reuses backing arrays across rebuilds\nso steady-state ticks perform zero heap allocations and O(1) stamp-based deduplication.",
+                                            "line":  153,
+                                            "kind":  "struct",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "Collider_Source :: union {\n\tLinear_Collider_Provider,\n\t^Spatial_Grid_Provider,\n}",
+                                            "name":  "Collider_Source",
+                                            "signature":  "Collider_Source :: union {",
+                                            "doc":  "Polymorphic candidate source accepted by all world_* collision queries.\nExisting Linear_Collider_Provider values convert implicitly with zero call-site changes.",
+                                            "line":  169,
+                                            "kind":  "union",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "SPATIAL_GRID_MAX_CELLS",
+                                            "signature":  "SPATIAL_GRID_MAX_CELLS :: 65536",
+                                            "doc":  "",
+                                            "line":  174,
+                                            "kind":  "const",
                                             "file":  "collision.odin"
                                         },
                                         {
@@ -3785,7 +3938,7 @@
                                             "name":  "aabb_from_center",
                                             "signature":  "aabb_from_center :: proc(center: [2]f32, half_extents: [2]f32) -\u003e AABB",
                                             "doc":  "Construct an AABB from a center position and half-extents (half_w, half_h).",
-                                            "line":  146,
+                                            "line":  177,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3794,7 +3947,7 @@
                                             "name":  "aabb_from_rect",
                                             "signature":  "aabb_from_rect :: proc(rect: Rect) -\u003e AABB",
                                             "doc":  "Construct an AABB from a top-left Rect{x, y, w, h}.",
-                                            "line":  156,
+                                            "line":  187,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3803,7 +3956,7 @@
                                             "name":  "aabb_center",
                                             "signature":  "aabb_center :: proc(box: AABB) -\u003e [2]f32",
                                             "doc":  "Return the center point of box.",
-                                            "line":  165,
+                                            "line":  196,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3812,7 +3965,7 @@
                                             "name":  "aabb_half_extents",
                                             "signature":  "aabb_half_extents :: proc(box: AABB) -\u003e [2]f32",
                                             "doc":  "Return the half-extents (half_width, half_height) of box.",
-                                            "line":  170,
+                                            "line":  201,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3821,7 +3974,7 @@
                                             "name":  "aabb_expand",
                                             "signature":  "aabb_expand :: proc(box: AABB, margin: [2]f32) -\u003e AABB",
                                             "doc":  "Return box expanded outward on all sides by margin (which may be negative to shrink).",
-                                            "line":  175,
+                                            "line":  206,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3830,7 +3983,7 @@
                                             "name":  "aabb_union",
                                             "signature":  "aabb_union :: proc(a, b: AABB) -\u003e AABB",
                                             "doc":  "Return the smallest AABB containing both a and b.",
-                                            "line":  183,
+                                            "line":  214,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3839,7 +3992,7 @@
                                             "name":  "aabb_intersects_inclusive",
                                             "signature":  "aabb_intersects_inclusive :: proc(a, b: AABB) -\u003e bool",
                                             "doc":  "Return whether two AABBs overlap or touch inclusively (used for conservative broad-phase culling).",
-                                            "line":  191,
+                                            "line":  222,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3848,7 +4001,7 @@
                                             "name":  "shape_bounds",
                                             "signature":  "shape_bounds :: proc(shape: Shape) -\u003e AABB",
                                             "doc":  "Compute the tight world-space AABB enclosing shape.",
-                                            "line":  196,
+                                            "line":  227,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3857,7 +4010,7 @@
                                             "name":  "sweep_bounds",
                                             "signature":  "sweep_bounds :: proc(box: AABB, delta: [2]f32, margin: f32 = SEAM_EPS) -\u003e AABB",
                                             "doc":  "Compute a conservative AABB enclosing box as it sweeps by delta, padded by margin.",
-                                            "line":  216,
+                                            "line":  247,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3866,7 +4019,7 @@
                                             "name":  "point_in_circle",
                                             "signature":  "point_in_circle :: proc(point: [2]f32, circle: Circle) -\u003e bool",
                                             "doc":  "Return whether point lies inside or on the boundary of circle.",
-                                            "line":  222,
+                                            "line":  253,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3875,7 +4028,7 @@
                                             "name":  "point_in_aabb",
                                             "signature":  "point_in_aabb :: proc(point: [2]f32, box: AABB) -\u003e bool",
                                             "doc":  "Return whether point lies inside or on the boundary of box.",
-                                            "line":  231,
+                                            "line":  262,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3884,7 +4037,7 @@
                                             "name":  "overlap_circle_circle",
                                             "signature":  "overlap_circle_circle :: proc(a, b: Circle) -\u003e Contact",
                                             "doc":  "Test static overlap between circle a and circle b.\nWhen hit is true, normal points from b toward a and penetration is positive.",
-                                            "line":  237,
+                                            "line":  268,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3893,7 +4046,7 @@
                                             "name":  "overlap_circle_aabb",
                                             "signature":  "overlap_circle_aabb :: proc(circle: Circle, box: AABB) -\u003e Contact",
                                             "doc":  "Test static overlap between circle and box.\nWhen hit is true, normal points from box toward circle and penetration is positive.",
-                                            "line":  265,
+                                            "line":  296,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3902,7 +4055,7 @@
                                             "name":  "overlap_aabb_aabb",
                                             "signature":  "overlap_aabb_aabb :: proc(a, b: AABB) -\u003e Contact",
                                             "doc":  "Test static overlap between AABB a and AABB b.\nWhen hit is true, normal points from b toward a along the minimum-penetration axis.",
-                                            "line":  331,
+                                            "line":  362,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3911,7 +4064,7 @@
                                             "name":  "overlap_circle_segment",
                                             "signature":  "overlap_circle_segment :: proc(circle: Circle, seg: Segment) -\u003e Contact",
                                             "doc":  "Test static overlap between circle and a line segment (returns normal pointing from segment toward circle).",
-                                            "line":  361,
+                                            "line":  392,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3920,7 +4073,7 @@
                                             "name":  "ray_to_segment",
                                             "signature":  "ray_to_segment :: proc(ray: Ray) -\u003e (seg: Segment, unit_dir: [2]f32, ok: bool)",
                                             "doc":  "Convert a bounded Ray into an equivalent Segment; returns false if direction or max_distance is invalid.",
-                                            "line":  398,
+                                            "line":  429,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3929,7 +4082,7 @@
                                             "name":  "segment_vs_circle",
                                             "signature":  "segment_vs_circle :: proc(seg: Segment, circle: Circle) -\u003e Cast_Hit",
                                             "doc":  "Cast a segment from seg.a to seg.b against circle.\nReturns t in [0, 1], world travel distance, impact point, and outward unit normal.",
-                                            "line":  418,
+                                            "line":  449,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3938,7 +4091,7 @@
                                             "name":  "ray_vs_circle",
                                             "signature":  "ray_vs_circle :: proc(ray: Ray, circle: Circle) -\u003e Cast_Hit",
                                             "doc":  "Cast a bounded ray against circle.",
-                                            "line":  483,
+                                            "line":  514,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3947,7 +4100,7 @@
                                             "name":  "segment_vs_aabb",
                                             "signature":  "segment_vs_aabb :: proc(seg: Segment, box: AABB) -\u003e Cast_Hit",
                                             "doc":  "Cast a segment from seg.a to seg.b against box using exact slab clipping.",
-                                            "line":  492,
+                                            "line":  523,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3956,7 +4109,7 @@
                                             "name":  "ray_vs_aabb",
                                             "signature":  "ray_vs_aabb :: proc(ray: Ray, box: AABB) -\u003e Cast_Hit",
                                             "doc":  "Cast a bounded ray against box.",
-                                            "line":  600,
+                                            "line":  631,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3965,7 +4118,7 @@
                                             "name":  "cross2",
                                             "signature":  "cross2 :: proc(a, b: [2]f32) -\u003e f32",
                                             "doc":  "2D scalar cross product (a.x * b.y - a.y * b.x).",
-                                            "line":  609,
+                                            "line":  640,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3974,7 +4127,7 @@
                                             "name":  "segment_vs_segment",
                                             "signature":  "segment_vs_segment :: proc(a, b: Segment) -\u003e Cast_Hit",
                                             "doc":  "Cast segment a against segment b. Returns hit with normal facing the incoming side of a.",
-                                            "line":  614,
+                                            "line":  645,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3983,7 +4136,7 @@
                                             "name":  "ray_vs_segment",
                                             "signature":  "ray_vs_segment :: proc(ray: Ray, seg: Segment) -\u003e Cast_Hit",
                                             "doc":  "Cast a bounded ray against a line segment.",
-                                            "line":  676,
+                                            "line":  707,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -3992,7 +4145,7 @@
                                             "name":  "sweep_circle_circle",
                                             "signature":  "sweep_circle_circle :: proc(circle: Circle, delta: [2]f32, target: Circle) -\u003e Sweep_Hit",
                                             "doc":  "Sweep moving circle along delta against static target circle.",
-                                            "line":  685,
+                                            "line":  716,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -4001,7 +4154,7 @@
                                             "name":  "sweep_hit_is_better",
                                             "signature":  "sweep_hit_is_better :: proc(candidate, best: Sweep_Hit, delta: [2]f32) -\u003e bool",
                                             "doc":  "Compare two candidate sweep hits, returning true if candidate should replace best.\nPrefers earlier t; within SWEEP_TIE_EPS, prefers .Face over .Corner and stronger\nhead-on approach into the surface normal.",
-                                            "line":  747,
+                                            "line":  778,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -4010,7 +4163,7 @@
                                             "name":  "sweep_circle_aabb",
                                             "signature":  "sweep_circle_aabb :: proc(circle: Circle, delta: [2]f32, box: AABB) -\u003e Sweep_Hit",
                                             "doc":  "Sweep moving circle along delta against a static AABB using the exact rounded-Minkowski\nboundary: 4 flat offset edge segments (feature = .Face) plus 4 exterior corner circles\nof radius circle.radius (feature = .Corner). Avoids the false corner hits of a naive\nrectangularly expanded AABB.",
-                                            "line":  784,
+                                            "line":  815,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -4019,7 +4172,7 @@
                                             "name":  "sweep_circle_segment",
                                             "signature":  "sweep_circle_segment :: proc(circle: Circle, delta: [2]f32, seg: Segment) -\u003e Sweep_Hit",
                                             "doc":  "Sweep moving circle along delta against a static line segment (capsule boundary:\n2 parallel offset sides + 2 endpoint circles of radius circle.radius).",
-                                            "line":  976,
+                                            "line":  1007,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -4028,7 +4181,7 @@
                                             "name":  "sweep_aabb_aabb",
                                             "signature":  "sweep_aabb_aabb :: proc(box: AABB, delta: [2]f32, target: AABB) -\u003e Sweep_Hit",
                                             "doc":  "Sweep moving AABB along delta against static target AABB using Minkowski slab clipping.",
-                                            "line":  1094,
+                                            "line":  1125,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -4037,7 +4190,70 @@
                                             "name":  "collider_matches_filter",
                                             "signature":  "collider_matches_filter :: proc(collider: Collider, filter: Query_Filter) -\u003e bool",
                                             "doc":  "Test whether collider passes active, category mask, and ignore-entity checks.",
-                                            "line":  1196,
+                                            "line":  1227,
+                                            "kind":  "proc",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "spatial_grid_init",
+                                            "signature":  "spatial_grid_init :: proc(\n\tgrid: ^Spatial_Grid_Provider,\n\tallocator: mem.Allocator,\n\tcell_size: f32 = 32.0,\n)",
+                                            "doc":  "Initialize a reusable 2D uniform spatial grid broad-phase with cell_size in world units.",
+                                            "line":  1241,
+                                            "kind":  "proc",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "spatial_grid_destroy",
+                                            "signature":  "spatial_grid_destroy :: proc(grid: ^Spatial_Grid_Provider)",
+                                            "doc":  "Release all backing arrays owned by grid.",
+                                            "line":  1256,
+                                            "kind":  "proc",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "spatial_grid_cell_coord",
+                                            "signature":  "spatial_grid_cell_coord :: proc(coord, origin, inv_cell: f32, count: int) -\u003e int",
+                                            "doc":  "Compute the clamped cell index along one axis for world coordinate coord.",
+                                            "line":  1264,
+                                            "kind":  "proc",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "spatial_grid_build",
+                                            "signature":  "spatial_grid_build :: proc(grid: ^Spatial_Grid_Provider, colliders: []Collider)",
+                                            "doc":  "Rebuild grid from colliders for the current tick. Reuses allocated array capacity so\nsteady-state rebuilds perform zero heap allocations.",
+                                            "line":  1271,
+                                            "kind":  "proc",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "collect_candidates_grid",
+                                            "signature":  "collect_candidates_grid :: proc(\n\tgrid: ^Spatial_Grid_Provider,\n\tquery_bounds: AABB,\n\tfilter: Query_Filter,\n\tout_indices: ^[dynamic]int,\n\tcounters: ^Collision_Counters = nil,\n) -\u003e []int",
+                                            "doc":  "Collect unique candidate collider indices from a Spatial_Grid_Provider whose cell range,\nactive/filter checks, and world AABB overlap query_bounds.",
+                                            "line":  1365,
+                                            "kind":  "proc",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "collider_source_slice",
+                                            "signature":  "collider_source_slice :: proc(source: Collider_Source) -\u003e []Collider",
+                                            "doc":  "Extract the underlying collider slice from a Collider_Source.",
+                                            "line":  1425,
+                                            "kind":  "proc",
+                                            "file":  "collision.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "collect_source_candidates",
+                                            "signature":  "collect_source_candidates :: proc(\n\tsource: Collider_Source,\n\tquery_bounds: AABB,\n\tfilter: Query_Filter,\n\tout_indices: ^[dynamic]int,\n\tcounters: ^Collision_Counters = nil,\n) -\u003e []int",
+                                            "doc":  "Dispatch candidate collection to either Linear_Collider_Provider or Spatial_Grid_Provider.",
+                                            "line":  1436,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
@@ -4046,70 +4262,70 @@
                                             "name":  "collect_candidates",
                                             "signature":  "collect_candidates :: proc(\n\tprovider: Linear_Collider_Provider,\n\tquery_bounds: AABB,\n\tfilter: Query_Filter,\n\tout_indices: ^[dynamic]int,\n\tcounters: ^Collision_Counters = nil,\n) -\u003e []int",
                                             "doc":  "Collect collider indices from provider whose active/filter checks and world AABB\noverlap query_bounds. Clears out_indices and updates counters.candidates_checked.",
-                                            "line":  1211,
+                                            "line":  1455,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
                                         {
                                             "body":  "",
                                             "name":  "resolve_flush_seam_corner",
-                                            "signature":  "resolve_flush_seam_corner :: proc(\n\thit: ^Sweep_Hit,\n\thit_collider_index: int,\n\tdelta: [2]f32,\n\tprovider: Linear_Collider_Provider,\n\tcandidate_indices: []int,\n) -\u003e bool",
+                                            "signature":  "resolve_flush_seam_corner :: proc(\n\thit: ^Sweep_Hit,\n\thit_collider_index: int,\n\tdelta: [2]f32,\n\tcolliders: []Collider,\n\tcandidate_indices: []int,\n) -\u003e bool",
                                             "doc":  "Clamp internal-seam normal components on a corner hit against an AABB collider when\nan adjacent AABB candidate covers the seam flush along X or Y. Returns false if the\nresulting clamped normal has no remaining approach into the motion (ghost seam hit).",
-                                            "line":  1239,
+                                            "line":  1483,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
                                         {
                                             "body":  "",
                                             "name":  "world_overlap_circle",
-                                            "signature":  "world_overlap_circle :: proc(\n\tprovider: Linear_Collider_Provider,\n\tcircle: Circle,\n\tout_hits: ^[dynamic]World_Hit,\n\tfilter: Query_Filter =",
+                                            "signature":  "world_overlap_circle :: proc(\n\tprovider: Collider_Source,\n\tcircle: Circle,\n\tout_hits: ^[dynamic]World_Hit,\n\tfilter: Query_Filter =",
                                             "doc":  "Find all colliders overlapping circle and append them into out_hits (cleared first).",
-                                            "line":  1320,
+                                            "line":  1564,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
                                         {
                                             "body":  "",
                                             "name":  "world_overlap_aabb",
-                                            "signature":  "world_overlap_aabb :: proc(\n\tprovider: Linear_Collider_Provider,\n\tbox: AABB,\n\tout_hits: ^[dynamic]World_Hit,\n\tfilter: Query_Filter =",
+                                            "signature":  "world_overlap_aabb :: proc(\n\tprovider: Collider_Source,\n\tbox: AABB,\n\tout_hits: ^[dynamic]World_Hit,\n\tfilter: Query_Filter =",
                                             "doc":  "Find all colliders overlapping box (Circle and AABB shapes) and append into out_hits.",
-                                            "line":  1376,
+                                            "line":  1621,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
                                         {
                                             "body":  "",
                                             "name":  "world_segment_cast",
-                                            "signature":  "world_segment_cast :: proc(\n\tprovider: Linear_Collider_Provider,\n\tseg: Segment,\n\tfilter: Query_Filter =",
+                                            "signature":  "world_segment_cast :: proc(\n\tprovider: Collider_Source,\n\tseg: Segment,\n\tfilter: Query_Filter =",
                                             "doc":  "Cast a segment against all matching colliders in provider and return the closest hit.",
-                                            "line":  1439,
+                                            "line":  1685,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
                                         {
                                             "body":  "",
                                             "name":  "world_raycast",
-                                            "signature":  "world_raycast :: proc(\n\tprovider: Linear_Collider_Provider,\n\tray: Ray,\n\tfilter: Query_Filter =",
+                                            "signature":  "world_raycast :: proc(\n\tprovider: Collider_Source,\n\tray: Ray,\n\tfilter: Query_Filter =",
                                             "doc":  "Cast a bounded ray against all matching colliders in provider and return the closest hit.",
-                                            "line":  1500,
+                                            "line":  1747,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
                                         {
                                             "body":  "",
                                             "name":  "world_sweep_circle",
-                                            "signature":  "world_sweep_circle :: proc(\n\tprovider: Linear_Collider_Provider,\n\tcircle: Circle,\n\tdelta: [2]f32,\n\tfilter: Query_Filter =",
+                                            "signature":  "world_sweep_circle :: proc(\n\tprovider: Collider_Source,\n\tcircle: Circle,\n\tdelta: [2]f32,\n\tfilter: Query_Filter =",
                                             "doc":  "Sweep a moving circle along delta against all matching colliders in provider, returning\nthe earliest impact. Applies simultaneous-contact tie-breaking (.Face preferred over\n.Corner within SWEEP_TIE_EPS) and flush-adjacent AABB seam normal clamping so balls\nsliding across or hitting shared brick seams do not snag or deflect off internal edges.",
-                                            "line":  1523,
+                                            "line":  1770,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         },
                                         {
                                             "body":  "",
                                             "name":  "world_sweep_aabb",
-                                            "signature":  "world_sweep_aabb :: proc(\n\tprovider: Linear_Collider_Provider,\n\tbox: AABB,\n\tdelta: [2]f32,\n\tfilter: Query_Filter =",
+                                            "signature":  "world_sweep_aabb :: proc(\n\tprovider: Collider_Source,\n\tbox: AABB,\n\tdelta: [2]f32,\n\tfilter: Query_Filter =",
                                             "doc":  "Sweep a moving AABB along delta against all matching AABB colliders in provider and\nreturn the earliest impact.",
-                                            "line":  1596,
+                                            "line":  1844,
                                             "kind":  "proc",
                                             "file":  "collision.odin"
                                         }
@@ -4134,11 +4350,38 @@
                                             "file":  "audio.odin"
                                         },
                                         {
+                                            "body":  "",
+                                            "name":  "DEFAULT_AUDIO_POLL_NS",
+                                            "signature":  "DEFAULT_AUDIO_POLL_NS :: u64(50_000_000)      // 50 ms file poll interval.",
+                                            "doc":  "",
+                                            "line":  12,
+                                            "kind":  "const",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "DEFAULT_AUDIO_DEBOUNCE_NS",
+                                            "signature":  "DEFAULT_AUDIO_DEBOUNCE_NS :: u64(75_000_000)  // 75 ms save debounce window.",
+                                            "doc":  "",
+                                            "line":  13,
+                                            "kind":  "const",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "MAX_AUDIO_LOCK_RETRIES",
+                                            "signature":  "MAX_AUDIO_LOCK_RETRIES :: 12",
+                                            "doc":  "",
+                                            "line":  14,
+                                            "kind":  "const",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
                                             "body":  "Sound_Handle :: struct {\n\tindex:      u32,\n\tgeneration: u32,\n}",
                                             "name":  "Sound_Handle",
                                             "signature":  "Sound_Handle :: struct {",
                                             "doc":  "Generational handle identifying a loaded WAV sound buffer owned by Host.",
-                                            "line":  14,
+                                            "line":  17,
                                             "kind":  "struct",
                                             "file":  "audio.odin"
                                         },
@@ -4147,7 +4390,7 @@
                                             "name":  "Voice_Handle",
                                             "signature":  "Voice_Handle :: struct {",
                                             "doc":  "Generational handle identifying an active or paused voice in the bounded voice pool.",
-                                            "line":  20,
+                                            "line":  23,
                                             "kind":  "struct",
                                             "file":  "audio.odin"
                                         },
@@ -4156,43 +4399,52 @@
                                             "name":  "Audio_Group",
                                             "signature":  "Audio_Group :: enum {",
                                             "doc":  "",
-                                            "line":  25,
+                                            "line":  28,
                                             "kind":  "enum",
                                             "file":  "audio.odin"
                                         },
                                         {
-                                            "body":  "Sound_Load_Desc :: struct {\n\tscope: Asset_Scope, // Defaults to .Application.\n}",
+                                            "body":  "Audio_Reload_Policy :: enum {\n\tFinish_Active,   // Let one-shot voices finish queued PCM smoothly; new plays \u0026 loop refills use new WAV.\n\tRestart_Looping, // Immediately flush and restart active looping voices with the new WAV; one-shots finish cleanly.\n\tStop_Active,     // Immediately stop all active voices referencing the reloaded sound.\n}",
+                                            "name":  "Audio_Reload_Policy",
+                                            "signature":  "Audio_Reload_Policy :: enum {",
+                                            "doc":  "Policy controlling how currently playing voices react when their WAV file reloads live.",
+                                            "line":  35,
+                                            "kind":  "enum",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "Sound_Load_Desc :: struct {\n\tscope: Asset_Scope, // Defaults to .Application.\n\twatch: bool,        // Enable live WAV file watching and hot reload when true.\n}",
                                             "name":  "Sound_Load_Desc",
                                             "signature":  "Sound_Load_Desc :: struct {",
                                             "doc":  "",
-                                            "line":  31,
+                                            "line":  41,
                                             "kind":  "struct",
                                             "file":  "audio.odin"
                                         },
                                         {
-                                            "body":  "Sound_Info :: struct {\n\tsample_rate:      int,\n\tchannels:         int,\n\tduration_seconds: f32,\n\tbyte_size:        int,\n\tscope:            Asset_Scope,\n}",
+                                            "body":  "Sound_Info :: struct {\n\tsample_rate:      int,\n\tchannels:         int,\n\tduration_seconds: f32,\n\tbyte_size:        int,\n\tscope:            Asset_Scope,\n\trevision:         u32,\n\twatching:         bool,\n}",
                                             "name":  "Sound_Info",
                                             "signature":  "Sound_Info :: struct {",
                                             "doc":  "",
-                                            "line":  35,
+                                            "line":  46,
                                             "kind":  "struct",
                                             "file":  "audio.odin"
                                         },
                                         {
-                                            "body":  "Audio_Stats :: struct {\n\tbackend_active: bool,\n\tsounds_loaded:  int,\n\tactive_voices:  int,\n\tpaused_voices:  int,\n\tvoice_capacity: int,\n}",
+                                            "body":  "Audio_Stats :: struct {\n\tbackend_active: bool,\n\tsounds_loaded:  int,\n\tactive_voices:  int,\n\tpaused_voices:  int,\n\tvoice_capacity: int,\n\treloads:        u64,\n\treload_errors:  int,\n}",
                                             "name":  "Audio_Stats",
                                             "signature":  "Audio_Stats :: struct {",
                                             "doc":  "",
-                                            "line":  43,
+                                            "line":  56,
                                             "kind":  "struct",
                                             "file":  "audio.odin"
                                         },
                                         {
-                                            "body":  "Sound_Slot :: struct {\n\tpcm:         []u8,\n\tspec:        sdl.AudioSpec,\n\tduration_ns: u64,\n\tscope:       Asset_Scope,\n\tgeneration:  u32,\n\talive:       bool,\n}",
+                                            "body":  "Sound_Slot :: struct {\n\tpcm:            []u8,\n\tspec:           sdl.AudioSpec,\n\tduration_ns:    u64,\n\tscope:          Asset_Scope,\n\tpath:           string,\n\tstamp:          File_Stamp,\n\tdirty:          bool,\n\tdirty_since_ns: u64,\n\tretry_count:    int,\n\tlast_error:     string,\n\twatch:          bool,\n\tgeneration:     u32,\n\trevision:       u32,\n\talive:          bool,\n}",
                                             "name":  "Sound_Slot",
                                             "signature":  "Sound_Slot :: struct {",
                                             "doc":  "",
-                                            "line":  51,
+                                            "line":  66,
                                             "kind":  "struct",
                                             "file":  "audio.odin"
                                         },
@@ -4201,25 +4453,25 @@
                                             "name":  "Voice_Slot",
                                             "signature":  "Voice_Slot :: struct {",
                                             "doc":  "",
-                                            "line":  60,
+                                            "line":  83,
                                             "kind":  "struct",
                                             "file":  "audio.odin"
                                         },
                                         {
-                                            "body":  "Audio_Store :: struct {\n\tallocator:         mem.Allocator,\n\tsdl_audio_inited:  bool,\n\tdevice_available:  bool,\n\tdevice:            sdl.AudioDeviceID,\n\tdevice_spec:       sdl.AudioSpec,\n\tdevice_name:       string,\n\tmaster_volume:     f32,\n\tgroup_volumes:     [Audio_Group]f32,\n\tsounds:            [dynamic]Sound_Slot,\n\tsound_free:        [dynamic]u32,\n\tvoices:            [MAX_AUDIO_VOICES]Voice_Slot,\n\tnext_play_order:   u64,\n}",
+                                            "body":  "Audio_Store :: struct {\n\tallocator:        mem.Allocator,\n\tsdl_audio_inited: bool,\n\tdevice_available: bool,\n\tdevice:           sdl.AudioDeviceID,\n\tdevice_spec:      sdl.AudioSpec,\n\tdevice_name:      string,\n\tmaster_volume:    f32,\n\tgroup_volumes:    [Audio_Group]f32,\n\tsounds:           [dynamic]Sound_Slot,\n\tsound_free:       [dynamic]u32,\n\tvoices:           [MAX_AUDIO_VOICES]Voice_Slot,\n\tnext_play_order:  u64,\n\tdebounce_ns:      u64,\n\tpoll_interval:    u64,\n\tlast_poll_ns:     u64,\n\treload_count:     u64,\n\treload_policy:    Audio_Reload_Policy,\n}",
                                             "name":  "Audio_Store",
                                             "signature":  "Audio_Store :: struct {",
                                             "doc":  "",
-                                            "line":  77,
+                                            "line":  100,
                                             "kind":  "struct",
                                             "file":  "audio.odin"
                                         },
                                         {
                                             "body":  "",
                                             "name":  "audio_store_init",
-                                            "signature":  "audio_store_init :: proc(store: ^Audio_Store, disable_device: bool, allocator: mem.Allocator)",
+                                            "signature":  "audio_store_init :: proc(store: ^Audio_Store, disable_device: bool, debounce_ms: int, allocator: mem.Allocator)",
                                             "doc":  "Initialize the Host audio store and pre-allocate the bounded SDL_AudioStream voice pool.\nWhen disable_device is true or no audio playback device is available, degrades cleanly\nto a silent no-op backend with a clear diagnostic message.",
-                                            "line":  95,
+                                            "line":  123,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4228,7 +4480,7 @@
                                             "name":  "audio_store_destroy",
                                             "signature":  "audio_store_destroy :: proc(store: ^Audio_Store)",
                                             "doc":  "Stop all active voices, destroy all SDL_AudioStream instances, close the playback device,\nand release all decoded PCM sound buffers owned by store.",
-                                            "line":  175,
+                                            "line":  205,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4237,7 +4489,7 @@
                                             "name":  "audio_voice_effective_gain",
                                             "signature":  "audio_voice_effective_gain :: proc(store: ^Audio_Store, voice: Voice_Slot) -\u003e f32",
                                             "doc":  "Compute the effective SDL stream gain for voice from master, group, and voice volume.",
-                                            "line":  223,
+                                            "line":  255,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4246,7 +4498,7 @@
                                             "name":  "audio_stop_voice_slot",
                                             "signature":  "audio_stop_voice_slot :: proc(voice: ^Voice_Slot)",
                                             "doc":  "Stop and clear a single voice slot safely, invalidating its previous Voice_Handle.",
-                                            "line":  229,
+                                            "line":  261,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4255,7 +4507,7 @@
                                             "name":  "audio_resolve_sound",
                                             "signature":  "audio_resolve_sound :: proc(store: ^Audio_Store, handle: Sound_Handle) -\u003e ^Sound_Slot",
                                             "doc":  "Resolve a Sound_Handle to its live Sound_Slot, or nil if invalid or destroyed.",
-                                            "line":  246,
+                                            "line":  278,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4264,7 +4516,7 @@
                                             "name":  "audio_resolve_voice",
                                             "signature":  "audio_resolve_voice :: proc(store: ^Audio_Store, handle: Voice_Handle) -\u003e ^Voice_Slot",
                                             "doc":  "Resolve a Voice_Handle to its live Voice_Slot, or nil if invalid or finished.",
-                                            "line":  258,
+                                            "line":  290,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4273,7 +4525,7 @@
                                             "name":  "audio_store_update",
                                             "signature":  "audio_store_update :: proc(store: ^Audio_Store, now_ns: u64)",
                                             "doc":  "Advance looping voices and reap finished one-shot voices. Called once per outer frame\nand before allocating a new voice so finished slots are reclaimed promptly.",
-                                            "line":  271,
+                                            "line":  303,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4282,7 +4534,7 @@
                                             "name":  "audio_release_world_sounds",
                                             "signature":  "audio_release_world_sounds :: proc(store: ^Audio_Store)",
                                             "doc":  "Stop all voices playing .World-scoped sounds and release all .World-scoped sound buffers.\nCalled automatically by release_world_assets(host) before world memory resets.",
-                                            "line":  313,
+                                            "line":  345,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4290,8 +4542,89 @@
                                             "body":  "",
                                             "name":  "audio_store_stats",
                                             "signature":  "audio_store_stats :: proc(store: ^Audio_Store) -\u003e Audio_Stats",
-                                            "doc":  "Collect live audio backend and voice-pool counts for diagnostics.",
-                                            "line":  338,
+                                            "doc":  "Collect live audio backend, voice-pool, and reload counts for diagnostics.",
+                                            "line":  376,
+                                            "kind":  "proc",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "decode_wav_file_tolerant",
+                                            "signature":  "decode_wav_file_tolerant :: proc(\n\tpath: string,\n\tpcm_allocator: mem.Allocator,\n\terr_allocator: mem.Allocator,\n) -\u003e (\n\tpcm: []u8,\n\tspec: sdl.AudioSpec,\n\tduration_ns: u64,\n\tsharing_locked: bool,\n\terr_msg: string,\n\tok: bool,\n)",
+                                            "doc":  "Decode a WAV file from disk using Win32 sharing-tolerant reads and SDL_LoadWAV_IO.\nReturns sharing_locked = true when the file is transiently locked or 0 bytes mid-save.",
+                                            "line":  405,
+                                            "kind":  "proc",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "audio_set_slot_error",
+                                            "signature":  "audio_set_slot_error :: proc(store: ^Audio_Store, slot: ^Sound_Slot, msg: string)",
+                                            "doc":  "Replace slot.last_error cleanly on store.allocator.",
+                                            "line":  456,
+                                            "kind":  "proc",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "reload_sound_slot",
+                                            "signature":  "reload_sound_slot :: proc(store: ^Audio_Store, handle: Sound_Handle, slot: ^Sound_Slot, now_ns: u64)",
+                                            "doc":  "Attempt transactional hot reload of one watched Sound_Slot, keeping the previous PCM\nbuffer intact on any read/decode failure and applying store.reload_policy to active voices.",
+                                            "line":  463,
+                                            "kind":  "proc",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "audio_store_poll_reloads",
+                                            "signature":  "audio_store_poll_reloads :: proc(store: ^Audio_Store, now_ns: u64)",
+                                            "doc":  "Poll watched WAV sound files and install validated reloads at the top-of-frame boundary.",
+                                            "line":  534,
+                                            "kind":  "proc",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "set_audio_reload_policy",
+                                            "signature":  "set_audio_reload_policy :: proc(host: ^Host, policy: Audio_Reload_Policy)",
+                                            "doc":  "Configure how currently active voices behave when a watched WAV file reloads live.",
+                                            "line":  567,
+                                            "kind":  "proc",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "reload_audio_now",
+                                            "signature":  "reload_audio_now :: proc(host: ^Host)",
+                                            "doc":  "Mark all watched WAV sounds dirty so they reload on the next top-of-frame reload pass.\nNo-op when LIVE_RELOAD_ENABLED is false (default in Release builds).",
+                                            "line":  573,
+                                            "kind":  "proc",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "sound_revision",
+                                            "signature":  "sound_revision :: proc(host: ^Host, handle: Sound_Handle) -\u003e u32",
+                                            "doc":  "Return the monotonic reload revision of handle (starts at 1, increments on each live reload),\nor 0 if handle is invalid.",
+                                            "line":  589,
+                                            "kind":  "proc",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "sound_last_error",
+                                            "signature":  "sound_last_error :: proc(host: ^Host, handle: Sound_Handle) -\u003e string",
+                                            "doc":  "Return the last reload error string for handle, or \"\" if no error is active.",
+                                            "line":  595,
+                                            "kind":  "proc",
+                                            "file":  "audio.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "host_audio_reload_errors",
+                                            "signature":  "host_audio_reload_errors :: proc(host: ^Host) -\u003e int",
+                                            "doc":  "Count currently active WAV reload errors across all watched sounds on host.",
+                                            "line":  601,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4300,7 +4633,7 @@
                                             "name":  "audio_device_available",
                                             "signature":  "audio_device_available :: proc(host: ^Host) -\u003e bool",
                                             "doc":  "Return whether host currently has a live audio playback device open (false in silent mode).",
-                                            "line":  362,
+                                            "line":  612,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4309,7 +4642,7 @@
                                             "name":  "audio_device_name",
                                             "signature":  "audio_device_name :: proc(host: ^Host) -\u003e string",
                                             "doc":  "Return the active audio output device name (or a diagnostic label when in silent mode).",
-                                            "line":  367,
+                                            "line":  617,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4317,8 +4650,8 @@
                                             "body":  "",
                                             "name":  "load_sound",
                                             "signature":  "load_sound :: proc(\n\thost: ^Host,\n\tpath: string,\n\tdesc: Sound_Load_Desc =",
-                                            "doc":  "Load a WAV file from disk into a Host-owned sound buffer and return its Sound_Handle.\nWorks in both live playback and silent fallback modes. Returns false on I/O or decode failure.",
-                                            "line":  373,
+                                            "doc":  "Load a WAV file from disk into a Host-owned sound buffer and return its Sound_Handle.\nWorks in both live playback and silent fallback modes. When desc.watch is true, edits\nto path reload cleanly at top-of-frame while keeping handle valid and bumping revision.",
+                                            "line":  624,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4327,7 +4660,7 @@
                                             "name":  "destroy_sound",
                                             "signature":  "destroy_sound :: proc(host: ^Host, handle: Sound_Handle) -\u003e bool",
                                             "doc":  "Destroy a loaded WAV sound buffer, stopping any voices currently playing it.\nReturns false if handle is invalid or already destroyed.",
-                                            "line":  449,
+                                            "line":  690,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4336,7 +4669,7 @@
                                             "name":  "sound_valid",
                                             "signature":  "sound_valid :: proc(host: ^Host, handle: Sound_Handle) -\u003e bool",
                                             "doc":  "Return whether handle refers to a currently live sound buffer on host.",
-                                            "line":  476,
+                                            "line":  723,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4344,8 +4677,8 @@
                                             "body":  "",
                                             "name":  "sound_info",
                                             "signature":  "sound_info :: proc(host: ^Host, handle: Sound_Handle) -\u003e (Sound_Info, bool)",
-                                            "doc":  "Query format, duration, and ownership metadata for a live sound handle.",
-                                            "line":  481,
+                                            "doc":  "Query format, duration, ownership, and reload metadata for a live sound handle.",
+                                            "line":  728,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4354,7 +4687,7 @@
                                             "name":  "play_sound",
                                             "signature":  "play_sound :: proc(\n\thost: ^Host,\n\tsound: Sound_Handle,\n\tgroup: Audio_Group = .SFX,\n\tvolume: f32 = 1.0,\n\tpitch: f32 = 1.0,\n\tloop: bool = false,\n) -\u003e Voice_Handle",
                                             "doc":  "Play a loaded sound on a pooled voice and return its generational Voice_Handle.\nCopies PCM into SDL\u0027s audio stream queue (zero shared buffer ownership). When all\nMAX_AUDIO_VOICES slots are busy, steals the oldest voice cleanly without allocating.",
-                                            "line":  499,
+                                            "line":  748,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4363,7 +4696,7 @@
                                             "name":  "voice_active",
                                             "signature":  "voice_active :: proc(host: ^Host, handle: Voice_Handle) -\u003e bool",
                                             "doc":  "Return whether handle refers to a currently active (playing or paused) voice.",
-                                            "line":  606,
+                                            "line":  855,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4372,7 +4705,7 @@
                                             "name":  "voice_paused",
                                             "signature":  "voice_paused :: proc(host: ^Host, handle: Voice_Handle) -\u003e bool",
                                             "doc":  "Return whether handle refers to a currently active voice that is paused.",
-                                            "line":  612,
+                                            "line":  861,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4381,7 +4714,7 @@
                                             "name":  "stop_voice",
                                             "signature":  "stop_voice :: proc(host: ^Host, handle: Voice_Handle) -\u003e bool",
                                             "doc":  "Stop and clear the voice identified by handle. Safe to call with stale handles.",
-                                            "line":  618,
+                                            "line":  867,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4390,7 +4723,7 @@
                                             "name":  "pause_voice",
                                             "signature":  "pause_voice :: proc(host: ^Host, handle: Voice_Handle) -\u003e bool",
                                             "doc":  "Pause a single active voice without discarding its queued audio data.",
-                                            "line":  628,
+                                            "line":  877,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4399,7 +4732,7 @@
                                             "name":  "resume_voice",
                                             "signature":  "resume_voice :: proc(host: ^Host, handle: Voice_Handle) -\u003e bool",
                                             "doc":  "Resume a paused voice from where it paused.",
-                                            "line":  644,
+                                            "line":  893,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4408,7 +4741,7 @@
                                             "name":  "audio_refresh_gains",
                                             "signature":  "audio_refresh_gains :: proc(store: ^Audio_Store)",
                                             "doc":  "Refresh SDL stream gains on all active voices after master or group volume changes.",
-                                            "line":  659,
+                                            "line":  908,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4417,7 +4750,7 @@
                                             "name":  "set_master_volume",
                                             "signature":  "set_master_volume :: proc(host: ^Host, volume: f32)",
                                             "doc":  "Set the master output volume multiplier (clamped to [0, 2]) across all audio groups.",
-                                            "line":  671,
+                                            "line":  920,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4426,7 +4759,7 @@
                                             "name":  "master_volume",
                                             "signature":  "master_volume :: proc(host: ^Host) -\u003e f32",
                                             "doc":  "Return the current master volume multiplier.",
-                                            "line":  677,
+                                            "line":  926,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4435,7 +4768,7 @@
                                             "name":  "set_audio_group_volume",
                                             "signature":  "set_audio_group_volume :: proc(host: ^Host, group: Audio_Group, volume: f32)",
                                             "doc":  "Set the volume multiplier (clamped to [0, 2]) for a specific Audio_Group (.SFX, .Music, .UI).",
-                                            "line":  682,
+                                            "line":  931,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4444,7 +4777,7 @@
                                             "name":  "audio_group_volume",
                                             "signature":  "audio_group_volume :: proc(host: ^Host, group: Audio_Group) -\u003e f32",
                                             "doc":  "Return the current volume multiplier for group.",
-                                            "line":  688,
+                                            "line":  937,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4453,7 +4786,7 @@
                                             "name":  "stop_audio_group",
                                             "signature":  "stop_audio_group :: proc(host: ^Host, group: Audio_Group)",
                                             "doc":  "Stop all active voices belonging to group.",
-                                            "line":  693,
+                                            "line":  942,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4462,7 +4795,7 @@
                                             "name":  "pause_audio_group",
                                             "signature":  "pause_audio_group :: proc(host: ^Host, group: Audio_Group)",
                                             "doc":  "Pause all active unpaused voices belonging to group.",
-                                            "line":  702,
+                                            "line":  951,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4471,7 +4804,7 @@
                                             "name":  "resume_audio_group",
                                             "signature":  "resume_audio_group :: proc(host: ^Host, group: Audio_Group)",
                                             "doc":  "Resume all paused voices belonging to group.",
-                                            "line":  717,
+                                            "line":  966,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4480,7 +4813,7 @@
                                             "name":  "stop_all_sounds",
                                             "signature":  "stop_all_sounds :: proc(host: ^Host)",
                                             "doc":  "Stop and clear every active voice across all audio groups.",
-                                            "line":  732,
+                                            "line":  981,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4489,7 +4822,7 @@
                                             "name":  "pause_all_sounds",
                                             "signature":  "pause_all_sounds :: proc(host: ^Host)",
                                             "doc":  "Pause every active voice across all audio groups (useful when gameplay pauses).",
-                                            "line":  741,
+                                            "line":  990,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         },
@@ -4498,7 +4831,7 @@
                                             "name":  "resume_all_sounds",
                                             "signature":  "resume_all_sounds :: proc(host: ^Host)",
                                             "doc":  "Resume every paused voice across all audio groups.",
-                                            "line":  748,
+                                            "line":  997,
                                             "kind":  "proc",
                                             "file":  "audio.odin"
                                         }
@@ -4811,7 +5144,7 @@
                                             "file":  "diagnostics.odin"
                                         },
                                         {
-                                            "body":  "Resource_Stats :: struct {\n\ttextures:             int,\n\trender_targets:       int,\n\tatlases:              int,\n\tfonts:                int,\n\tconfigs:              int,\n\tshaders:              int,\n\tmaterials:            int,\n\tshader_reload_errors: int,\n\tasset_reload_errors:  int,\n\tconfig_reload_errors: int,\n\tasset_reloads:        u64,\n\tconfig_reloads:       u64,\n}",
+                                            "body":  "Resource_Stats :: struct {\n\ttextures:             int,\n\trender_targets:       int,\n\tatlases:              int,\n\tfonts:                int,\n\tconfigs:              int,\n\tshaders:              int,\n\tmaterials:            int,\n\tshader_reload_errors: int,\n\tasset_reload_errors:  int,\n\tconfig_reload_errors: int,\n\taudio_reload_errors:  int,\n\tasset_reloads:        u64,\n\tconfig_reloads:       u64,\n\taudio_reloads:        u64,\n}",
                                             "name":  "Resource_Stats",
                                             "signature":  "Resource_Stats :: struct {",
                                             "doc":  "Live GPU and reload resource counts owned by Host.",
@@ -4824,7 +5157,7 @@
                                             "name":  "Frame_Timings",
                                             "signature":  "Frame_Timings :: struct {",
                                             "doc":  "Rolling frame timing summary in milliseconds and FPS.\ncpu_ms isolates CPU frame work (poll + reload + update + draw) from vsync present wait.",
-                                            "line":  60,
+                                            "line":  62,
                                             "kind":  "struct",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4833,7 +5166,7 @@
                                             "name":  "World_Stats",
                                             "signature":  "World_Stats :: struct {",
                                             "doc":  "World entity and collision query counters reported by the game each tick/frame.",
-                                            "line":  76,
+                                            "line":  78,
                                             "kind":  "struct",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4842,7 +5175,7 @@
                                             "name":  "Diagnostics",
                                             "signature":  "Diagnostics :: struct {",
                                             "doc":  "Snapshot of runtime performance, draw batching, memory, world stats, audio, and live resources.",
-                                            "line":  82,
+                                            "line":  84,
                                             "kind":  "struct",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4851,7 +5184,7 @@
                                             "name":  "Diagnostics_State",
                                             "signature":  "Diagnostics_State :: struct {",
                                             "doc":  "Fixed-size rolling history stored inside Host with zero per-frame heap allocation.",
-                                            "line":  93,
+                                            "line":  95,
                                             "kind":  "struct",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4860,7 +5193,7 @@
                                             "name":  "Batch_Pipeline",
                                             "signature":  "Batch_Pipeline :: enum {",
                                             "doc":  "Internal batch-compatibility key tracked on Draw to estimate SDL3 batch breaks.",
-                                            "line":  113,
+                                            "line":  115,
                                             "kind":  "enum",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4869,7 +5202,7 @@
                                             "name":  "Batch_Key",
                                             "signature":  "Batch_Key :: struct {",
                                             "doc":  "",
-                                            "line":  120,
+                                            "line":  122,
                                             "kind":  "struct",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4878,7 +5211,7 @@
                                             "name":  "query_process_memory",
                                             "signature":  "query_process_memory :: proc() -\u003e (working_set, private_bytes: u64)",
                                             "doc":  "Query OS working set and private commit bytes for the current Windows process.",
-                                            "line":  132,
+                                            "line":  134,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4887,7 +5220,7 @@
                                             "name":  "query_temp_allocator_used",
                                             "signature":  "query_temp_allocator_used :: proc() -\u003e u64",
                                             "doc":  "Read the bytes currently used in Odin\u0027s default context.temp_allocator before reset.",
-                                            "line":  147,
+                                            "line":  149,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4896,7 +5229,7 @@
                                             "name":  "collect_resource_stats",
                                             "signature":  "collect_resource_stats :: proc(host: ^Host) -\u003e Resource_Stats",
                                             "doc":  "Count live user-owned textures, render targets, shaders, materials, and shader errors.",
-                                            "line":  158,
+                                            "line":  160,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4905,7 +5238,7 @@
                                             "name":  "diagnostics_record_frame",
                                             "signature":  "diagnostics_record_frame :: proc(\n\thost: ^Host,\n\tnow_ns: u64,\n\tframe_elapsed_ns: u64,\n\tcpu_ns: u64,\n\treload_poll_ns: u64,\n\tupdate_ns: u64,\n\tdraw_ns: u64,\n\tpresent_ns: u64,\n\tticks_run: int,\n\tdraw_stats: Draw_Stats,\n)",
                                             "doc":  "Record one completed frame\u0027s timing, draw stats, and memory counters into host.\nCalled at the end of run_frame right before resetting context.temp_allocator.",
-                                            "line":  212,
+                                            "line":  216,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4914,7 +5247,7 @@
                                             "name":  "avg_ns_to_ms",
                                             "signature":  "avg_ns_to_ms :: proc(samples: []u64, count: int) -\u003e f32",
                                             "doc":  "Compute the mean in milliseconds of the first count entries in a nanosecond buffer.",
-                                            "line":  271,
+                                            "line":  275,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4923,7 +5256,7 @@
                                             "name":  "host_set_world_diagnostics",
                                             "signature":  "host_set_world_diagnostics :: proc(host: ^Host, entity_count: int, collision: Collision_Counters =",
                                             "doc":  "Report the current live entity count and collision query counters for host\u0027s\ndiagnostics snapshot and F3 overlay.",
-                                            "line":  286,
+                                            "line":  290,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4932,7 +5265,7 @@
                                             "name":  "host_diagnostics",
                                             "signature":  "host_diagnostics :: proc(host: ^Host) -\u003e Diagnostics",
                                             "doc":  "Return a complete Diagnostics snapshot for host covering rolling FPS/timings,\ndraw submissions and estimated batches, memory usage, world stats, and live resources.",
-                                            "line":  295,
+                                            "line":  299,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4941,7 +5274,7 @@
                                             "name":  "format_bytes_temp",
                                             "signature":  "format_bytes_temp :: proc(bytes: u64) -\u003e string",
                                             "doc":  "Format a byte count into a compact human-readable string (B, KB, or MB) in temp memory.",
-                                            "line":  345,
+                                            "line":  349,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4950,7 +5283,7 @@
                                             "name":  "first_reload_error",
                                             "signature":  "first_reload_error :: proc(host: ^Host) -\u003e string",
                                             "doc":  "Return the first line of the first active shader or asset reload error on host, or \"\".",
-                                            "line":  356,
+                                            "line":  360,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4959,7 +5292,7 @@
                                             "name":  "draw_diagnostics_overlay",
                                             "signature":  "draw_diagnostics_overlay :: proc(draw: ^Draw, host: ^Host, anchor: [2]f32 =",
                                             "doc":  "Render a compact performance, batching, memory, and resource diagnostics overlay\nonto draw without affecting the game\u0027s own draw submission or batch counters.\nMay be called at top level (pass_depth == 0, opening a native-pixel screen pass)\nor inside an already-open screen pass. anchor is in native pixels (top-left).",
-                                            "line":  400,
+                                            "line":  413,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
@@ -4968,7 +5301,7 @@
                                             "name":  "draw_reload_error_banner",
                                             "signature":  "draw_reload_error_banner :: proc(draw: ^Draw, host: ^Host) -\u003e bool",
                                             "doc":  "Render a compact bottom-of-screen reload-error banner whenever any shader, asset, or\nconfig reload has failed so errors are visible without opening F3 or a debugger.\nDoes nothing when there are no active reload errors and does not alter game draw stats.",
-                                            "line":  614,
+                                            "line":  627,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         }
@@ -4981,7 +5314,7 @@
                         "desc":  "Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, F3 overlay, and reload-error banners."
                     }
                 ],
-    "generatedAt":  "2026-12-04 08:25 UTC",
-    "totalSymbols":  541
+    "generatedAt":  "2026-12-04 09:43 UTC",
+    "totalSymbols":  578
 };
 

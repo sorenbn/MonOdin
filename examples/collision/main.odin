@@ -547,7 +547,7 @@ verify_1000_entity_fixture :: proc() -> bool {
 	}
 
 	fmt.printf(
-		"1,000-entity fixture: %d entities, %d ticks x %d sweeps = %d queries | candidates=%d, narrow=%d, hits=%d | total=%.2f ms (%.3f ms/tick)\n",
+		"1,000-entity fixture (linear): %d entities, %d ticks x %d sweeps = %d queries | candidates=%d, narrow=%d, hits=%d | total=%.2f ms (%.3f ms/tick)\n",
 		ENTITY_TOTAL,
 		SIM_TICKS,
 		QUERIES_PER_TICK,
@@ -557,6 +557,54 @@ verify_1000_entity_fixture :: proc() -> bool {
 		counters.hits,
 		elapsed_ms,
 		elapsed_ms / f64(SIM_TICKS),
+	)
+
+	// Head-to-head comparison with Spatial_Grid_Provider (must produce identical hits with far fewer candidates).
+	grid: framework.Spatial_Grid_Provider
+	framework.spatial_grid_init(&grid, context.allocator, 32.0)
+	defer framework.spatial_grid_destroy(&grid)
+
+	grid_counters: framework.Collision_Counters
+	grid_start := time.tick_now()
+
+	for tick_idx in 0 ..< SIM_TICKS {
+		lin_prov := build_sandbox_provider(&pool, &colliders)
+		framework.spatial_grid_build(&grid, lin_prov.colliders)
+		for q in 0 ..< QUERIES_PER_TICK {
+			y := 38 + f32((tick_idx * 7 + q * 19) % (ROWS * 12))
+			ball := framework.Circle{center = {20, y}, radius = 4}
+			ghit, gok := framework.world_sweep_circle(&grid, ball, {120, 12}, {mask = MASK_BRICK}, &grid_counters)
+			if tick_idx == 0 {
+				// Spot-check exact parity against linear scan on tick 0.
+				lhit, lok := framework.world_sweep_circle(lin_prov, ball, {120, 12}, {mask = MASK_BRICK})
+				if lok != gok || (lok && (lhit.entity != ghit.entity || abs(lhit.t - ghit.t) > 1e-4)) {
+					fmt.eprintf("FAIL: Spatial_Grid_Provider diverged from linear scan: lin=%v(%v) grid=%v(%v)\n", lhit.entity, lok, ghit.entity, gok)
+					return false
+				}
+			}
+		}
+		free_all(context.temp_allocator)
+	}
+
+	grid_ms := time.duration_milliseconds(time.tick_since(grid_start))
+	if grid_counters.queries != expected_queries ||
+	   grid_counters.hits != counters.hits ||
+	   grid_counters.candidates_checked >= counters.candidates_checked / 5 {
+		fmt.eprintf("FAIL: Spatial_Grid_Provider unexpected stats: grid=%v vs linear=%v\n", grid_counters, counters)
+		return false
+	}
+
+	fmt.printf(
+		"1,000-entity fixture (grid32): %d entities, %d ticks x %d sweeps = %d queries | candidates=%d, narrow=%d, hits=%d | total=%.2f ms (%.3f ms/tick)\n",
+		ENTITY_TOTAL,
+		SIM_TICKS,
+		QUERIES_PER_TICK,
+		grid_counters.queries,
+		grid_counters.candidates_checked,
+		grid_counters.narrow_phase_tests,
+		grid_counters.hits,
+		grid_ms,
+		grid_ms / f64(SIM_TICKS),
 	)
 	return true
 }

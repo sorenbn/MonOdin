@@ -484,6 +484,9 @@ glyph 65: 9 11 5 8 0 0 5
 .\scripts\package.ps1 -Target Game
 # -&gt; dist\monodin-game-windows-x64\game.exe</code></pre>
         <p>Packaged executables compile with <code>-o:speed -subsystem:windows</code> so Explorer launches open cleanly without a stray terminal window, and bundle <code>SDL3.dll</code>, precompiled <code>shaders/*.dxil</code>, runtime assets/configs, <code>THIRD_PARTY_NOTICES.md</code>, and <code>licenses/</code>.</p>
+        <div class="callout tip">
+          <strong>Clean Release Builds by Default:</strong> Live-reload file watching, dependency scanning, and per-frame reload polling across shaders, textures/atlases, configs, and WAV audio are controlled by <code>LIVE_RELOAD_ENABLED :: #config(MONODIN_LIVE_RELOAD, ODIN_DEBUG)</code>. Debug builds enable it automatically; Release builds compile it out completely for zero polling overhead and zero watcher allocations. If you ever want live reload in an optimized Release build, pass <code>-LiveReload</code> to <code>build.ps1</code> (or <code>-define:MONODIN_LIVE_RELOAD=true</code> to <code>odin build</code>).
+        </div>
 
         <h2>Toolchain Resilience</h2>
         <p><code>scripts/common.ps1</code> auto-discovers Windows SDK servicing builds of <code>dxc.exe</code> (requiring companion <code>dxil.dll</code>) and warns instead of brittle-failing on minor Windows SDK servicing hash updates. Set <code>$env:MONODIN_SKIP_TOOLCHAIN_CHECK = '1'</code> when intentionally testing newer Odin releases.</p>

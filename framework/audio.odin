@@ -3,12 +3,15 @@ package framework
 import "core:c"
 import "core:fmt"
 import "core:mem"
-import "core:os"
+import "core:path/filepath"
 import "core:slice"
 import "core:strings"
 import sdl "vendor:sdl3"
 
 MAX_AUDIO_VOICES :: 32
+DEFAULT_AUDIO_POLL_NS :: u64(50_000_000)      // 50 ms file poll interval.
+DEFAULT_AUDIO_DEBOUNCE_NS :: u64(75_000_000)  // 75 ms save debounce window.
+MAX_AUDIO_LOCK_RETRIES :: 12
 
 // Generational handle identifying a loaded WAV sound buffer owned by Host.
 Sound_Handle :: struct {
@@ -28,8 +31,16 @@ Audio_Group :: enum {
 	UI,
 }
 
+// Policy controlling how currently playing voices react when their WAV file reloads live.
+Audio_Reload_Policy :: enum {
+	Finish_Active,   // Let one-shot voices finish queued PCM smoothly; new plays & loop refills use new WAV.
+	Restart_Looping, // Immediately flush and restart active looping voices with the new WAV; one-shots finish cleanly.
+	Stop_Active,     // Immediately stop all active voices referencing the reloaded sound.
+}
+
 Sound_Load_Desc :: struct {
 	scope: Asset_Scope, // Defaults to .Application.
+	watch: bool,        // Enable live WAV file watching and hot reload when true.
 }
 
 Sound_Info :: struct {
@@ -38,6 +49,8 @@ Sound_Info :: struct {
 	duration_seconds: f32,
 	byte_size:        int,
 	scope:            Asset_Scope,
+	revision:         u32,
+	watching:         bool,
 }
 
 Audio_Stats :: struct {
@@ -46,15 +59,25 @@ Audio_Stats :: struct {
 	active_voices:  int,
 	paused_voices:  int,
 	voice_capacity: int,
+	reloads:        u64,
+	reload_errors:  int,
 }
 
 Sound_Slot :: struct {
-	pcm:         []u8,
-	spec:        sdl.AudioSpec,
-	duration_ns: u64,
-	scope:       Asset_Scope,
-	generation:  u32,
-	alive:       bool,
+	pcm:            []u8,
+	spec:           sdl.AudioSpec,
+	duration_ns:    u64,
+	scope:          Asset_Scope,
+	path:           string,
+	stamp:          File_Stamp,
+	dirty:          bool,
+	dirty_since_ns: u64,
+	retry_count:    int,
+	last_error:     string,
+	watch:          bool,
+	generation:     u32,
+	revision:       u32,
+	alive:          bool,
 }
 
 Voice_Slot :: struct {
@@ -75,29 +98,36 @@ Voice_Slot :: struct {
 }
 
 Audio_Store :: struct {
-	allocator:         mem.Allocator,
-	sdl_audio_inited:  bool,
-	device_available:  bool,
-	device:            sdl.AudioDeviceID,
-	device_spec:       sdl.AudioSpec,
-	device_name:       string,
-	master_volume:     f32,
-	group_volumes:     [Audio_Group]f32,
-	sounds:            [dynamic]Sound_Slot,
-	sound_free:        [dynamic]u32,
-	voices:            [MAX_AUDIO_VOICES]Voice_Slot,
-	next_play_order:   u64,
+	allocator:        mem.Allocator,
+	sdl_audio_inited: bool,
+	device_available: bool,
+	device:           sdl.AudioDeviceID,
+	device_spec:      sdl.AudioSpec,
+	device_name:      string,
+	master_volume:    f32,
+	group_volumes:    [Audio_Group]f32,
+	sounds:           [dynamic]Sound_Slot,
+	sound_free:       [dynamic]u32,
+	voices:           [MAX_AUDIO_VOICES]Voice_Slot,
+	next_play_order:  u64,
+	debounce_ns:      u64,
+	poll_interval:    u64,
+	last_poll_ns:     u64,
+	reload_count:     u64,
+	reload_policy:    Audio_Reload_Policy,
 }
 
 // Initialize the Host audio store and pre-allocate the bounded SDL_AudioStream voice pool.
 // When disable_device is true or no audio playback device is available, degrades cleanly
 // to a silent no-op backend with a clear diagnostic message.
-audio_store_init :: proc(store: ^Audio_Store, disable_device: bool, allocator: mem.Allocator) {
+audio_store_init :: proc(store: ^Audio_Store, disable_device: bool, debounce_ms: int, allocator: mem.Allocator) {
 	store^ = {}
 	store.allocator = allocator
 	store.sounds.allocator = allocator
 	store.sound_free.allocator = allocator
 	store.master_volume = 1.0
+	store.debounce_ns = u64(debounce_ms) * 1_000_000 if debounce_ms > 0 else DEFAULT_AUDIO_DEBOUNCE_NS
+	store.poll_interval = min(DEFAULT_AUDIO_POLL_NS, store.debounce_ns)
 	for g in Audio_Group {
 		store.group_volumes[g] = 1.0
 	}
@@ -211,6 +241,8 @@ audio_store_destroy :: proc(store: ^Audio_Store) {
 			delete(slot.pcm, store.allocator)
 			slot.pcm = nil
 		}
+		delete(slot.path, store.allocator)
+		delete(slot.last_error, store.allocator)
 	}
 
 	delete(store.device_name, store.allocator)
@@ -325,6 +357,12 @@ audio_release_world_sounds :: proc(store: ^Audio_Store) {
 			delete(slot.pcm, store.allocator)
 			slot.pcm = nil
 		}
+		delete(slot.path, store.allocator)
+		delete(slot.last_error, store.allocator)
+		slot.path = ""
+		slot.last_error = ""
+		slot.watch = false
+		slot.dirty = false
 		slot.alive = false
 		slot.generation += 1
 		if slot.generation == 0 {
@@ -334,16 +372,20 @@ audio_release_world_sounds :: proc(store: ^Audio_Store) {
 	}
 }
 
-// Collect live audio backend and voice-pool counts for diagnostics.
+// Collect live audio backend, voice-pool, and reload counts for diagnostics.
 audio_store_stats :: proc(store: ^Audio_Store) -> Audio_Stats {
 	stats := Audio_Stats{
 		backend_active = store.device_available,
 		voice_capacity = MAX_AUDIO_VOICES,
+		reloads        = store.reload_count,
 	}
 
 	for s in store.sounds {
 		if s.alive {
 			stats.sounds_loaded += 1
+			if len(s.last_error) > 0 {
+				stats.reload_errors += 1
+			}
 		}
 	}
 	for v in store.voices {
@@ -358,6 +400,214 @@ audio_store_stats :: proc(store: ^Audio_Store) -> Audio_Stats {
 	return stats
 }
 
+// Decode a WAV file from disk using Win32 sharing-tolerant reads and SDL_LoadWAV_IO.
+// Returns sharing_locked = true when the file is transiently locked or 0 bytes mid-save.
+decode_wav_file_tolerant :: proc(
+	path: string,
+	pcm_allocator: mem.Allocator,
+	err_allocator: mem.Allocator,
+) -> (
+	pcm: []u8,
+	spec: sdl.AudioSpec,
+	duration_ns: u64,
+	sharing_locked: bool,
+	err_msg: string,
+	ok: bool,
+) {
+	data, locked, read_ok := read_file_tolerant(path, context.temp_allocator)
+	if locked {
+		return nil, {}, 0, true, "", false
+	}
+	if !read_ok {
+		return nil, {}, 0, false, fmt.aprintf("Could not read WAV file '%s'.", path, allocator = err_allocator), false
+	}
+	if len(data) == 0 {
+		return nil, {}, 0, true, "", false
+	}
+
+	io := sdl.IOFromConstMem(raw_data(data), len(data))
+	if io == nil {
+		return nil, {}, 0, false, fmt.aprintf("Open WAV memory stream for '%s': %s", path, sdl.GetError(), allocator = err_allocator), false
+	}
+
+	wav_buf: [^]sdl.Uint8
+	wav_len: sdl.Uint32
+	if !sdl.LoadWAV_IO(io, true, &spec, &wav_buf, &wav_len) {
+		return nil, {}, 0, false, fmt.aprintf("Could not decode WAV '%s': %s", path, sdl.GetError(), allocator = err_allocator), false
+	}
+	defer sdl.free(wav_buf)
+
+	if wav_len == 0 || spec.freq <= 0 || spec.channels <= 0 {
+		return nil, {}, 0, false, fmt.aprintf("WAV '%s' has invalid format (%d Hz, %d ch, %d bytes).", path, spec.freq, spec.channels, wav_len, allocator = err_allocator), false
+	}
+
+	cloned, clone_err := slice.clone(wav_buf[:wav_len], pcm_allocator)
+	if clone_err != nil {
+		return nil, {}, 0, false, fmt.aprintf("Could not allocate PCM buffer for '%s': %v", path, clone_err, allocator = err_allocator), false
+	}
+
+	frame_bytes := max(int(sdl.AUDIO_FRAMESIZE(spec)), 1)
+	sample_frames := u64(wav_len) / u64(frame_bytes)
+	duration_ns = (sample_frames * 1_000_000_000) / u64(spec.freq)
+	return cloned, spec, duration_ns, false, "", true
+}
+
+// Replace slot.last_error cleanly on store.allocator.
+audio_set_slot_error :: proc(store: ^Audio_Store, slot: ^Sound_Slot, msg: string) {
+	delete(slot.last_error, store.allocator)
+	slot.last_error = strings.clone(msg, store.allocator) if len(msg) > 0 else ""
+}
+
+// Attempt transactional hot reload of one watched Sound_Slot, keeping the previous PCM
+// buffer intact on any read/decode failure and applying store.reload_policy to active voices.
+reload_sound_slot :: proc(store: ^Audio_Store, handle: Sound_Handle, slot: ^Sound_Slot, now_ns: u64) {
+	pcm, spec, duration_ns, locked, err_msg, ok := decode_wav_file_tolerant(
+		slot.path,
+		store.allocator,
+		context.temp_allocator,
+	)
+	if locked {
+		slot.retry_count += 1
+		if slot.retry_count <= MAX_AUDIO_LOCK_RETRIES {
+			slot.dirty_since_ns = now_ns
+			return
+		}
+		slot.dirty = false
+		slot.retry_count = 0
+		msg := fmt.tprintf("WAV '%s' remained locked during reload.", slot.path)
+		audio_set_slot_error(store, slot, msg)
+		fmt.eprintf("Audio reload failed (keeping revision %d): %s\n", slot.revision, msg)
+		return
+	}
+
+	slot.dirty = false
+	slot.retry_count = 0
+
+	if !ok {
+		audio_set_slot_error(store, slot, err_msg)
+		fmt.eprintf("Audio reload failed (keeping revision %d): %s\n", slot.revision, err_msg)
+		return
+	}
+
+	old_pcm := slot.pcm
+	slot.pcm = pcm
+	slot.spec = spec
+	slot.duration_ns = duration_ns
+	slot.revision += 1
+	store.reload_count += 1
+	audio_set_slot_error(store, slot, "")
+	if stamp, _, exists := query_file_stamp(slot.path); exists {
+		slot.stamp = stamp
+	}
+	delete(old_pcm, store.allocator)
+
+	// Apply the configured active-voice policy cleanly without raw cross-thread races.
+	for &voice in store.voices {
+		if !voice.active || voice.sound != handle {
+			continue
+		}
+		switch store.reload_policy {
+		case .Finish_Active:
+			// Existing SDL stream copy finishes smoothly; looping refills automatically read slot.pcm.
+			if voice.loop && store.device_available && voice.stream != nil {
+				_ = sdl.SetAudioStreamFormat(voice.stream, &slot.spec, &store.device_spec)
+			}
+		case .Restart_Looping:
+			if voice.loop {
+				if store.device_available && voice.stream != nil {
+					_ = sdl.ClearAudioStream(voice.stream)
+					_ = sdl.SetAudioStreamFormat(voice.stream, &slot.spec, &store.device_spec)
+					_ = sdl.PutAudioStreamData(voice.stream, raw_data(slot.pcm), c.int(len(slot.pcm)))
+				}
+				voice.start_ns = now_ns
+				voice.end_ns = now_ns + max(slot.duration_ns, u64(1_000_000))
+			}
+		case .Stop_Active:
+			audio_stop_voice_slot(&voice)
+		}
+	}
+
+	fmt.printf("Reloaded sound '%s' (revision %d).\n", slot.path, slot.revision)
+}
+
+// Poll watched WAV sound files and install validated reloads at the top-of-frame boundary.
+audio_store_poll_reloads :: proc(store: ^Audio_Store, now_ns: u64) {
+	poll_due := store.last_poll_ns == 0 || (now_ns - store.last_poll_ns) >= store.poll_interval
+	if poll_due {
+		store.last_poll_ns = now_ns
+	}
+
+	for &slot, idx in store.sounds {
+		if !slot.alive || !slot.watch || len(slot.path) == 0 {
+			continue
+		}
+
+		if poll_due {
+			stamp, locked, exists := query_file_stamp(slot.path)
+			if locked || (exists && stamp != slot.stamp) {
+				if exists {
+					slot.stamp = stamp
+				}
+				slot.dirty = true
+				if slot.dirty_since_ns != 0 {
+					slot.dirty_since_ns = now_ns
+				}
+				slot.retry_count = 0
+			}
+		}
+
+		if slot.dirty && (slot.dirty_since_ns == 0 || (now_ns - slot.dirty_since_ns) >= store.debounce_ns) {
+			handle := Sound_Handle{index = u32(idx), generation = slot.generation}
+			reload_sound_slot(store, handle, &slot, now_ns)
+		}
+	}
+}
+
+// Configure how currently active voices behave when a watched WAV file reloads live.
+set_audio_reload_policy :: proc(host: ^Host, policy: Audio_Reload_Policy) {
+	host.audio.reload_policy = policy
+}
+
+// Mark all watched WAV sounds dirty so they reload on the next top-of-frame reload pass.
+// No-op when LIVE_RELOAD_ENABLED is false (default in Release builds).
+reload_audio_now :: proc(host: ^Host) {
+	when LIVE_RELOAD_ENABLED {
+		for &slot in host.audio.sounds {
+			if slot.alive && slot.watch {
+				slot.dirty = true
+				slot.dirty_since_ns = 0
+				slot.retry_count = 0
+			}
+		}
+	} else {
+		_ = host
+	}
+}
+
+// Return the monotonic reload revision of handle (starts at 1, increments on each live reload),
+// or 0 if handle is invalid.
+sound_revision :: proc(host: ^Host, handle: Sound_Handle) -> u32 {
+	slot := audio_resolve_sound(&host.audio, handle)
+	return slot.revision if slot != nil else 0
+}
+
+// Return the last reload error string for handle, or "" if no error is active.
+sound_last_error :: proc(host: ^Host, handle: Sound_Handle) -> string {
+	slot := audio_resolve_sound(&host.audio, handle)
+	return slot.last_error if slot != nil else ""
+}
+
+// Count currently active WAV reload errors across all watched sounds on host.
+host_audio_reload_errors :: proc(host: ^Host) -> int {
+	count := 0
+	for s in host.audio.sounds {
+		if s.alive && len(s.last_error) > 0 {
+			count += 1
+		}
+	}
+	return count
+}
+
 // Return whether host currently has a live audio playback device open (false in silent mode).
 audio_device_available :: proc(host: ^Host) -> bool {
 	return host.audio.device_available
@@ -369,7 +619,8 @@ audio_device_name :: proc(host: ^Host) -> string {
 }
 
 // Load a WAV file from disk into a Host-owned sound buffer and return its Sound_Handle.
-// Works in both live playback and silent fallback modes. Returns false on I/O or decode failure.
+// Works in both live playback and silent fallback modes. When desc.watch is true, edits
+// to path reload cleanly at top-of-frame while keeping handle valid and bumping revision.
 load_sound :: proc(
 	host: ^Host,
 	path: string,
@@ -378,45 +629,31 @@ load_sound :: proc(
 	Sound_Handle,
 	bool,
 ) {
-	data, err := os.read_entire_file(path, context.temp_allocator)
-	if err != nil {
-		fmt.eprintf("Could not read WAV file '%s': %v\n", path, err)
-		return {}, false
-	}
-	if len(data) == 0 {
-		fmt.eprintf("WAV file '%s' is empty.\n", path)
+	clean_path, clean_err := filepath.clean(path, context.temp_allocator)
+	if clean_err != nil || len(clean_path) == 0 {
+		fmt.eprintf("Invalid WAV file path '%s'.\n", path)
 		return {}, false
 	}
 
-	io := sdl.IOFromConstMem(raw_data(data), len(data))
-	if io == nil {
-		_ = sdl_check(false, "Open WAV memory stream")
+	stamp: File_Stamp
+	when LIVE_RELOAD_ENABLED {
+		if desc.watch {
+			stamp, _, _ = query_file_stamp(clean_path)
+		}
+	}
+	pcm, spec, duration_ns, _, err_msg, ok := decode_wav_file_tolerant(
+		clean_path,
+		host.audio.allocator,
+		context.temp_allocator,
+	)
+	if !ok {
+		if len(err_msg) > 0 {
+			fmt.eprintln(err_msg)
+		} else {
+			fmt.eprintf("WAV file '%s' could not be read (locked or empty).\n", clean_path)
+		}
 		return {}, false
 	}
-
-	spec: sdl.AudioSpec
-	wav_buf: [^]sdl.Uint8
-	wav_len: sdl.Uint32
-	if !sdl.LoadWAV_IO(io, true, &spec, &wav_buf, &wav_len) {
-		fmt.eprintf("Could not decode WAV '%s': %s\n", path, sdl.GetError())
-		return {}, false
-	}
-	defer sdl.free(wav_buf)
-
-	if wav_len == 0 || spec.freq <= 0 || spec.channels <= 0 {
-		fmt.eprintf("WAV '%s' has invalid audio format (%d Hz, %d ch, %d bytes).\n", path, spec.freq, spec.channels, wav_len)
-		return {}, false
-	}
-
-	pcm, clone_err := slice.clone(wav_buf[:wav_len], host.audio.allocator)
-	if clone_err != nil {
-		fmt.eprintf("Could not allocate PCM buffer for '%s': %v\n", path, clone_err)
-		return {}, false
-	}
-
-	frame_bytes := max(int(sdl.AUDIO_FRAMESIZE(spec)), 1)
-	sample_frames := u64(wav_len) / u64(frame_bytes)
-	duration_ns := (sample_frames * 1_000_000_000) / u64(spec.freq)
 
 	store := &host.audio
 	slot_idx: u32
@@ -437,7 +674,11 @@ load_sound :: proc(
 		spec        = spec,
 		duration_ns = duration_ns,
 		scope       = desc.scope,
+		path        = strings.clone(clean_path, store.allocator),
+		stamp       = stamp,
+		watch       = desc.watch when LIVE_RELOAD_ENABLED else false,
 		generation  = gen,
+		revision    = 1,
 		alive       = true,
 	}
 
@@ -463,6 +704,12 @@ destroy_sound :: proc(host: ^Host, handle: Sound_Handle) -> bool {
 		delete(slot.pcm, store.allocator)
 		slot.pcm = nil
 	}
+	delete(slot.path, store.allocator)
+	delete(slot.last_error, store.allocator)
+	slot.path = ""
+	slot.last_error = ""
+	slot.watch = false
+	slot.dirty = false
 	slot.alive = false
 	slot.generation += 1
 	if slot.generation == 0 {
@@ -477,7 +724,7 @@ sound_valid :: proc(host: ^Host, handle: Sound_Handle) -> bool {
 	return audio_resolve_sound(&host.audio, handle) != nil
 }
 
-// Query format, duration, and ownership metadata for a live sound handle.
+// Query format, duration, ownership, and reload metadata for a live sound handle.
 sound_info :: proc(host: ^Host, handle: Sound_Handle) -> (Sound_Info, bool) {
 	slot := audio_resolve_sound(&host.audio, handle)
 	if slot == nil {
@@ -490,6 +737,8 @@ sound_info :: proc(host: ^Host, handle: Sound_Handle) -> (Sound_Info, bool) {
 		duration_seconds = f32(f64(slot.duration_ns) / 1_000_000_000.0),
 		byte_size        = len(slot.pcm),
 		scope            = slot.scope,
+		revision         = slot.revision,
+		watching         = slot.watch,
 	}, true
 }
 

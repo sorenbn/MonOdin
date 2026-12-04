@@ -60,15 +60,17 @@ Brick Breaker showcase controls (`-Target BrickBreaker`):
 - `F`: toggle the optional custom-material fog decoration (`fog.hlsl` + `effects.cfg`).
 - `M` / `I` / `F11`: toggle `.Direct`/`.Canvas` render mode, integer scaling, and borderless fullscreen.
 - `F3`: toggle the live diagnostics overlay (FPS, CPU/update/draw/present timings, submissions vs estimated batches, RAM/arena/temp usage, audio voice counts, entity/collision counters, and reload errors).
-- `F5`: trigger an immediate live reload of watched textures, atlases, shaders, and configs (edits to `examples/brick_breaker/config/*.cfg`, `assets/sprites/brick_breaker.*`, and `assets/shaders/fog.hlsl` also reload automatically).
+- `F5`: trigger an immediate live reload of watched textures, atlases, shaders, configs, and sounds in Debug builds (or Release builds compiled with `-LiveReload`; pure Release builds strip all file watching and reload polling).
 - `Escape`: quit.
 
 ## Build, verify, and package
 
 ```powershell
-# Build any target in Debug or Release (always compiles with -vet -strict-style)
+# Build any target in Debug or pure Release (always compiles with -vet -strict-style)
+# Release strips live-reload watchers/polling by default; pass -LiveReload (or -define:MONODIN_LIVE_RELOAD=true) to opt in
 .\scripts\build.ps1 -Configuration Release -Target Game
 .\scripts\build.ps1 -Configuration Release -Target BrickBreaker
+.\scripts\build.ps1 -Configuration Release -Target BrickBreaker -LiveReload
 
 # Run a specific focused example interactively
 .\scripts\run.ps1 -Target Collision

@@ -1,8 +1,16 @@
 package framework
 
+import "base:runtime"
 import "core:fmt"
 import "core:mem"
 import mem_virtual "core:mem/virtual"
+import sdl "vendor:sdl3"
+
+// Compile-time switch controlling file watching and live hot-reload polling across
+// shaders, textures/atlases, configs, and WAV audio.
+// Enabled by default in Debug builds (ODIN_DEBUG) and compiled out in Release builds.
+// Opt in for a Release build with `-define:MONODIN_LIVE_RELOAD=true` (or `build.ps1 -LiveReload`).
+LIVE_RELOAD_ENABLED :: #config(MONODIN_LIVE_RELOAD, ODIN_DEBUG)
 
 // Lifecycle callbacks for a game that defines State.
 // Each callback receives a borrowed ^Host handle for engine services.
@@ -76,9 +84,72 @@ Host :: struct {
 	input:          Input_State,
 	diagnostics:    Diagnostics_State,
 	last_frame_ns:  u64,
-	show_current:   bool,
-	quit_requested: bool,
-	draw_active:    bool,
+	show_current:        bool,
+	quit_requested:      bool,
+	draw_active:         bool,
+	modal_redraw_active: bool,
+}
+
+Modal_Draw_Thunk :: #type proc(fn: rawptr, state: rawptr, host: ^Host, draw: ^Draw, frame: Frame) -> bool
+
+Modal_Redraw_Context :: struct {
+	host:       ^Host,
+	state_ptr:  rawptr,
+	draw_fn:    rawptr,
+	draw_thunk: Modal_Draw_Thunk,
+	odin_ctx:   runtime.Context,
+}
+
+// SDL event watcher that redraws the current frame (without advancing simulation) on
+// WINDOW_EXPOSED events delivered during Win32's modal drag/resize loop.
+modal_resize_event_watch :: proc "c" (userdata: rawptr, event: ^sdl.Event) -> bool {
+	if userdata == nil || event == nil || event.type != .WINDOW_EXPOSED {
+		return true
+	}
+
+	mctx := (^Modal_Redraw_Context)(userdata)
+	host := mctx.host
+	if host == nil || !host.platform.in_poll || host.draw_active || host.modal_redraw_active || host.quit_requested {
+		return true
+	}
+	if host.platform.window == nil || event.window.windowID != sdl.GetWindowID(host.platform.window) {
+		return true
+	}
+
+	context = mctx.odin_ctx
+	host.modal_redraw_active = true
+	defer host.modal_redraw_active = false
+	defer free_all(context.temp_allocator)
+
+	if !platform_refresh_window_metrics(&host.platform) {
+		return true
+	}
+	ready, prepared := platform_prepare_draw(&host.platform)
+	if !prepared || !ready {
+		return true
+	}
+
+	draw_ctx := draw_context_begin(host, platform_draw_viewport(&host.platform))
+	host.draw_active = true
+	draw_ok := mctx.draw_thunk(
+		mctx.draw_fn,
+		mctx.state_ptr,
+		host,
+		&draw_ctx,
+		{alpha = 1, suspended = true, dropped_seconds = host.clock.dropped_seconds},
+	)
+	host.draw_active = false
+
+	if !draw_ok {
+		draw_context_abort(&draw_ctx)
+		return true
+	}
+	if !draw_context_end(&draw_ctx) {
+		return true
+	}
+	_ = platform_finish_draw(&host.platform)
+	host.platform.modal_redraw_occurred = true
+	return true
 }
 
 // Request a clean exit from host's active run loop.
@@ -285,7 +356,7 @@ run_game :: proc(
 	}
 	defer font_store_destroy(&host.fonts, &host)
 
-	audio_store_init(&host.audio, config.disable_audio_device, allocator)
+	audio_store_init(&host.audio, config.disable_audio_device, config.asset_debounce_ms, allocator)
 	defer audio_store_destroy(&host.audio)
 
 	asset_store_init(&host.assets, config.asset_debounce_ms, allocator)
@@ -329,6 +400,24 @@ run_game :: proc(
 	if !game.init(state, &host) {
 		fmt.eprintln("Game initialization failed.")
 		return false
+	}
+
+	redraw_ctx := Modal_Redraw_Context{
+		host      = &host,
+		state_ptr = state,
+		draw_fn   = rawptr(game.draw),
+		draw_thunk = proc(fn: rawptr, s: rawptr, h: ^Host, d: ^Draw, f: Frame) -> bool {
+			typed_draw := (proc(^State, ^Host, ^Draw, Frame) -> bool)(fn)
+			return typed_draw((^State)(s), h, d, f)
+		},
+		odin_ctx = context,
+	}
+	watch_installed := false
+	if !config.hidden && game.draw != nil {
+		watch_installed = sdl.AddEventWatch(modal_resize_event_watch, &redraw_ctx)
+	}
+	defer if watch_installed {
+		sdl.RemoveEventWatch(modal_resize_event_watch, &redraw_ctx)
 	}
 
 	host.last_frame_ns = platform_time()
@@ -375,14 +464,18 @@ run_frame :: proc(
 	elapsed := now - host.last_frame_ns
 	host.last_frame_ns = now
 
-	// Install validated shader, asset, and config reloads strictly at the pre-update
-	// boundary before simulation ticks and before queuing draw commands.
-	reload_start := platform_time()
-	material_store_poll_reloads(&host.materials, &host.textures, now)
-	asset_store_poll_reloads(host, now)
-	config_store_poll_reloads(host, now)
+	// Install validated shader, asset, config, and audio reloads strictly at the pre-update
+	// boundary before simulation ticks and draw commands (compiled out in pure Release builds).
+	reload_ns: u64 = 0
+	when LIVE_RELOAD_ENABLED {
+		reload_start := platform_time()
+		material_store_poll_reloads(&host.materials, &host.textures, now)
+		asset_store_poll_reloads(host, now)
+		config_store_poll_reloads(host, now)
+		audio_store_poll_reloads(&host.audio, now)
+		reload_ns = platform_time() - reload_start
+	}
 	audio_store_update(&host.audio, now)
-	reload_ns := platform_time() - reload_start
 
 	update_start := platform_time()
 	frame, ticks_run, ok := advance_game(

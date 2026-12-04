@@ -493,22 +493,22 @@ load_showcase_audio :: proc(host: ^framework.Host) -> (Game_Audio, bool) {
 	audio: Game_Audio
 	ok: bool
 
-	if audio.brick_hit, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/brick_hit.wav")); !ok {
+	if audio.brick_hit, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/brick_hit.wav"), {watch = true}); !ok {
 		return audio, false
 	}
-	if audio.paddle_hit, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/paddle_hit.wav")); !ok {
+	if audio.paddle_hit, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/paddle_hit.wav"), {watch = true}); !ok {
 		return audio, false
 	}
-	if audio.wall_hit, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/wall_hit.wav")); !ok {
+	if audio.wall_hit, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/wall_hit.wav"), {watch = true}); !ok {
 		return audio, false
 	}
-	if audio.launch, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/launch.wav")); !ok {
+	if audio.launch, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/launch.wav"), {watch = true}); !ok {
 		return audio, false
 	}
-	if audio.lose_life, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/lose_life.wav")); !ok {
+	if audio.lose_life, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/lose_life.wav"), {watch = true}); !ok {
 		return audio, false
 	}
-	if audio.win, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/win.wav")); !ok {
+	if audio.win, ok = framework.load_sound(host, resolve_repo_file(host, "assets/audio/win.wav"), {watch = true}); !ok {
 		return audio, false
 	}
 
@@ -705,6 +705,7 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reload_Assets)) {
 		framework.reload_assets_now(host)
 		framework.reload_configs_now(host)
+		framework.reload_audio_now(host)
 		if state.fog.available {
 			_ = framework.reload_shader_now(host, state.fog.shader)
 		}

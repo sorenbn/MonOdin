@@ -447,20 +447,20 @@ These cross-cutting repository, script, and polish items sit outside a single fe
 - [x] **Reconcile the unit-testing policy across docs and scripts** — aligned `scripts/test.ps1` with `AGENTS.md` by replacing the stale `-Unit` switch (which targeted deleted `framework` test files) with `-All` running the starter build and every standalone milestone acceptance check (`Renderer --test`, `Presentation`, `Materials`, `Assets`, `Config`, `Collision`, `AudioText`, `BrickBreaker`).
 - [x] **Keep `-vet` and `-strict-style` enabled in `run.ps1` (`build.ps1 -Play`)** — `.play-toolchain` already caches the expensive SDL hash check; skipping `-vet -strict-style` during `-Play` builds saves negligible compile time while letting style/vet errors accumulate silently until `build.ps1` is run manually.
 - [x] **Clean stray build and verification artefacts** — removed `examples/rendering/rendering.exe` from the source tree so all build and package outputs stay strictly under `build/` and `dist/`.
-- [ ] **Optional Win32 polish: live redraw during modal window drag/resize** — M2 resets stalled wall time after Win32's modal `WM_ENTERSIZEMOVE` loop so dragging the title bar or border cannot cause simulation bursts or dropped-time warnings; if continuous live redraw *while* holding the Win32 border is desired later, hook `SDL_AddEventWatch` / `WM_TIMER` after core milestones are done.
+- [x] **Optional Win32 polish: live redraw during modal window drag/resize** — registered `SDL_AddEventWatch` on `WINDOW_EXPOSED` (with re-entrancy guard and zero simulation stepping) so dragging or resizing the window border continuously redraws cleanly without catch-up bursts on release.
 
 ## 8. Deferred work
 
 All post-M9 follow-up features are ordered below from **lowest to highest complexity/work** based on the boundaries already established in `framework/`.
 
-### Tier 1 — Quick & easy wins (self-contained, zero new dependencies)
+### Tier 1 — Quick & easy wins *(Completed)*
 
-| # | Feature | Complexity | Boundary preserved now | Later work |
-| --- | --- | --- | --- | --- |
-| 1 | Audio hot reload | Very Low | Stable `Sound_Handle`s, copied `SDL_AudioStream` PCM queues, file-stamp poller & sharing-lock retry in `asset.odin` | Watch WAV paths on `Sound_Slot`, decode candidate WAV on change, swap at top-of-frame, and define looping-voice reload policy |
-| 2 | Spatial acceleration | Low | `Linear_Collider_Provider` (`collect_candidates`) separated from all narrow-phase math in `collision.odin` | Add a 2D uniform `Spatial_Grid_Provider` backed by `world_allocator`/`temp_allocator` and benchmark against the 1,000-entity linear baseline |
-| 3 | Saving edited config | Low | Source path tracking, Odin struct reflection, parsed values, and `[Slider(min, max)]` hints in `config.odin` | Serialize `.cfg` records preserving hints, atomic temp-file replacement, self-save stamp update, and external-change conflict policy |
-| 4 | Win32 live redraw during modal drag/resize | Low | Modal `WM_ENTERSIZEMOVE` stall reset in `platform_sdl3.odin` | Hook `SDL_AddEventWatch` on `EVENT_WINDOW_EXPOSED` to re-render the current frame (without stepping simulation) with a re-entrancy guard |
+| # | Feature | Status | Implementation notes |
+| --- | --- | --- | --- |
+| 1 | Audio hot reload | **Done** | Added `Sound_Load_Desc.watch`, `Audio_Reload_Policy` (`.Finish_Active` / `.Restart_Looping` / `.Stop_Active`), sharing-lock retry, `reload_audio_now`, `sound_revision`/`sound_last_error`, and diagnostics/error-banner integration in `framework/audio.odin`. |
+| 2 | Spatial acceleration | **Done** | Added `Spatial_Grid_Provider` (`spatial_grid_init`/`build`/`destroy`, O(1) stamp deduplication) and `Collider_Source` union in `framework/collision.odin`, cutting 1,000-entity candidates by ~21× (`960,000 -> 46,000`) with zero narrow-phase changes. |
+| 3 | Saving edited config | **Done** | Added validated `config_set`, `format_config_to_string` (preserving `[Slider(min, max)]` hints), Win32 atomic `write_file_atomic` (`MoveFileExW`), and `config_save`/`config_save_by_id` with `.Reject_External_Changes` / `.Force_Overwrite` conflict policies in `framework/config.odin`. |
+| 4 | Win32 live redraw during modal drag/resize | **Done** | Hooked `SDL_AddEventWatch` on `WINDOW_EXPOSED` in `framework/runtime.odin` + `framework/platform_sdl3.odin` with re-entrancy guard and wall-clock stall reset so window drags/resizes redraw live without simulation bursts. |
 
 ### Tier 2 — Medium scope, high leverage (pure Odin, 1–2 focused sessions)
 

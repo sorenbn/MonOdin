@@ -151,14 +151,18 @@ material_store_init :: proc(
 	store.material_free.allocator = allocator
 	store.debounce_ns = u64(debounce_ms) * 1_000_000 if debounce_ms > 0 else DEFAULT_SHADER_DEBOUNCE_NS
 	store.poll_interval = min(DEFAULT_SHADER_POLL_NS, store.debounce_ns)
-	shader_worker_init(&store.worker)
+	when LIVE_RELOAD_ENABLED {
+		shader_worker_init(&store.worker)
+	}
 }
 
 // Stop and join async compiler jobs, then release all materials, shaders, and GPU
 // samplers owned by store. In debug builds, reports any unreleased user resources.
 material_store_destroy :: proc(store: ^Material_Store) {
 	// Finish or cancel background compile jobs strictly before tearing down GPU objects.
-	shader_worker_destroy(&store.worker)
+	when LIVE_RELOAD_ENABLED {
+		shader_worker_destroy(&store.worker)
+	}
 
 	when ODIN_DEBUG {
 		leaked_materials := 0
@@ -493,10 +497,12 @@ create_shader :: proc(host: ^Host, desc: Shader_Desc) -> (Shader_Handle, bool) {
 	}
 
 	if loaded_precompiled {
-		if len(desc.source_path) > 0 && desc.watch {
-			scanned, _, scanned_ok := scan_hlsl_dependencies(desc.source_path, store.allocator)
-			if scanned_ok {
-				deps = scanned
+		when LIVE_RELOAD_ENABLED {
+			if len(desc.source_path) > 0 && desc.watch {
+				scanned, _, scanned_ok := scan_hlsl_dependencies(desc.source_path, store.allocator)
+				if scanned_ok {
+					deps = scanned
+				}
 			}
 		}
 	} else {
@@ -507,9 +513,13 @@ create_shader :: proc(host: ^Host, desc: Shader_Desc) -> (Shader_Handle, bool) {
 			return {}, false
 		}
 
-		scanned, _, scanned_ok := scan_hlsl_dependencies(desc.source_path, store.allocator)
-		if scanned_ok {
-			deps = scanned
+		when LIVE_RELOAD_ENABLED {
+			if desc.watch {
+				scanned, _, scanned_ok := scan_hlsl_dependencies(desc.source_path, store.allocator)
+				if scanned_ok {
+					deps = scanned
+				}
+			}
 		}
 
 		store.sync_compile_id += 1
@@ -592,7 +602,7 @@ create_shader :: proc(host: ^Host, desc: Shader_Desc) -> (Shader_Handle, bool) {
 		extra_textures      = desc.extra_textures,
 		num_samplers        = num_samplers,
 		num_uniform_buffers = num_uniform_buffers,
-		watch               = desc.watch && len(desc.source_path) > 0,
+		watch               = (desc.watch && len(desc.source_path) > 0) when LIVE_RELOAD_ENABLED else false,
 		dependencies        = deps,
 		generation          = gen,
 		revision            = 1,
@@ -677,13 +687,19 @@ host_shader_reload_errors :: proc(host: ^Host) -> int {
 // for the file watcher debounce window. Returns false if handle has no source_path
 // or DXC/dxil.dll validation fails.
 reload_shader_now :: proc(host: ^Host, handle: Shader_Handle) -> bool {
-	store := &host.materials
-	slot := shader_store_resolve(store, handle)
-	if slot == nil || len(slot.source_path) == 0 {
+	when !LIVE_RELOAD_ENABLED {
+		_ = host
+		_ = handle
 		return false
-	}
+	} else {
+		store := &host.materials
+		slot := shader_store_resolve(store, handle)
+		if slot == nil || len(slot.source_path) == 0 {
+			return false
+		}
 
-	return dispatch_shader_compile(store, handle, slot)
+		return dispatch_shader_compile(store, handle, slot)
+	}
 }
 
 // Dispatch one async compile job for slot, updating latest_requested_seq so older

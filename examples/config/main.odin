@@ -630,6 +630,49 @@ unknown_field_xyz: 42
 			return false
 		}
 
+		// Verify config_set validation, atomic config_save preserving [Slider] hints, and conflict detection!
+		b_val, b_rev_before, _ := framework.config_get(host, state.ball_cfg)
+		bad_val := b_val
+		bad_val.speed = 9999
+		if _, set_bad_ok := framework.config_set(host, state.ball_cfg, bad_val); set_bad_ok {
+			fmt.eprintln("FAIL [config_set]: out-of-range speed was accepted.")
+			return false
+		}
+
+		good_val := b_val
+		good_val.speed = 310
+		if err_s, set_ok := framework.config_set(host, state.ball_cfg, good_val); !set_ok {
+			fmt.eprintf("FAIL [config_set]: valid edit rejected: %s\n", err_s)
+			return false
+		}
+		_, b_rev_after, _ := framework.config_get(host, state.ball_cfg)
+		if b_rev_after != b_rev_before + 1 {
+			fmt.eprintln("FAIL [config_set]: revision did not increment on valid edit.")
+			return false
+		}
+
+		// Force save overwrites the previously corrupted ball.cfg cleanly and preserves [Slider(0, 450)].
+		if st := framework.config_save(host, state.ball_cfg, .Force_Overwrite); st != .Saved {
+			fmt.eprintf("FAIL [config_save]: expected .Saved, got %v.\n", st)
+			return false
+		}
+		saved_bytes, read_err := os.read_entire_file(state.ball_path, context.temp_allocator)
+		if read_err != nil || !strings.contains(string(saved_bytes), "[Slider(0, 450)]") || !strings.contains(string(saved_bytes), "speed: 310") {
+			fmt.eprintf("FAIL [config_save]: saved file did not preserve hint and value:\n%s\n", string(saved_bytes))
+			return false
+		}
+
+		// External modification triggers .External_Conflict under default .Reject_External_Changes policy.
+		_ = write_text(state.ball_path, "Ball_Config:\nspeed: 250\nminimum_vertical_speed: 50\ntint: [255, 255, 255, 255]\n")
+		if st := framework.config_save(host, state.ball_cfg, .Reject_External_Changes); st != .External_Conflict {
+			fmt.eprintf("FAIL [config_save conflict]: expected .External_Conflict, got %v.\n", st)
+			return false
+		}
+		if st := framework.config_save(host, state.ball_cfg, .Force_Overwrite); st != .Saved {
+			fmt.eprintf("FAIL [config_save force]: expected .Saved, got %v.\n", st)
+			return false
+		}
+
 		state.verify_passed = true
 		state.step = .Done
 		framework.request_quit(host)

@@ -4,12 +4,28 @@ import "base:runtime"
 import "core:fmt"
 import "core:mem"
 import mem_virtual "core:mem/virtual"
+import "core:os"
 import "core:path/filepath"
 import "core:strings"
+import win32 "core:sys/windows"
 
 DEFAULT_CONFIG_POLL_NS :: u64(50_000_000)      // 50 ms file poll interval.
 DEFAULT_CONFIG_DEBOUNCE_NS :: u64(75_000_000)  // 75 ms save debounce window.
 MAX_CONFIG_LOCK_RETRIES :: 12
+
+// Policy controlling how config_save handles a file modified externally since last load/save.
+Config_Save_Conflict :: enum {
+	Reject_External_Changes, // Refuse to overwrite if disk File_Stamp changed externally.
+	Force_Overwrite,         // Overwrite the file on disk regardless of external edits.
+}
+
+// Outcome returned by config_save and config_save_by_id.
+Config_Save_Status :: enum {
+	Saved,
+	Invalid_Handle,
+	External_Conflict,
+	Write_Failed,
+}
 
 // Documents when game code should apply a validated config reload.
 Config_Reload_Policy :: enum {
@@ -346,7 +362,7 @@ register_config :: proc(host: ^Host, desc: Config_Desc($T)) -> (Config_Handle(T)
 		validator_fn    = rawptr(desc.validator),
 		validator_thunk = thunk,
 		stamp           = stamp,
-		watch           = desc.watch,
+		watch           = desc.watch when LIVE_RELOAD_ENABLED else false,
 		generation      = 1,
 		revision        = 1,
 		alive           = true,
@@ -481,15 +497,344 @@ config_read_field_any :: proc(host: ^Host, id: Config_Id, field_name: string) ->
 	return nil, false
 }
 
+// Read a scalar numeric field value as f64 for constraint checking and serialization.
+config_read_scalar_f64 :: proc(ptr: rawptr, kind: Config_Field_Kind, size: int) -> (f64, bool) {
+	switch kind {
+	case .Float:
+		if size == 4 {
+			return f64((^f32)(ptr)^), true
+		}
+		if size == 8 {
+			return (^f64)(ptr)^, true
+		}
+	case .Int:
+		switch size {
+		case 1:
+			return f64((^i8)(ptr)^), true
+		case 2:
+			return f64((^i16)(ptr)^), true
+		case 4:
+			return f64((^i32)(ptr)^), true
+		case 8:
+			return f64((^i64)(ptr)^), true
+		}
+	case .Uint:
+		switch size {
+		case 1:
+			return f64((^u8)(ptr)^), true
+		case 2:
+			return f64((^u16)(ptr)^), true
+		case 4:
+			return f64((^u32)(ptr)^), true
+		case 8:
+			return f64((^u64)(ptr)^), true
+		}
+	case .Bool, .String, .Enum, .Array_Float, .Array_Int, .Array_Uint:
+	}
+	return 0, false
+}
+
+// Validate an in-memory config value against all registered constraints and semantic
+// validators, intern any string fields, publish into live storage, and increment revision.
+// Keeps existing live values untouched on validation failure.
+config_set :: proc(host: ^Host, handle: Config_Handle($T), value: T) -> (err_msg: string, ok: bool) {
+	store := &host.configs
+	slot := config_store_resolve(store, handle.id)
+	if slot == nil || slot.type_id != typeid_of(T) {
+		return "invalid config handle", false
+	}
+
+	cand := value
+	cand_ptr := rawptr(&cand)
+
+	// Check numeric min/max constraints.
+	for c in slot.constraints {
+		for f in slot.fields {
+			if f.name != c.field {
+				continue
+			}
+			f_ptr := rawptr(uintptr(cand_ptr) + f.offset)
+			if val, is_num := config_read_scalar_f64(f_ptr, f.kind, f.size); is_num {
+				if c.has_min && val < c.min_val {
+					return fmt.tprintf("%s: field '%s' value %g is below minimum %g.", slot.path, f.name, val, c.min_val), false
+				}
+				if c.has_max && val > c.max_val {
+					return fmt.tprintf("%s: field '%s' value %g exceeds maximum %g.", slot.path, f.name, val, c.max_val), false
+				}
+			}
+			break
+		}
+	}
+
+	// Run optional semantic validator before publishing.
+	if slot.validator_fn != nil && slot.validator_thunk != nil {
+		b: strings.Builder
+		strings.builder_init(&b, context.temp_allocator)
+		if !slot.validator_thunk(slot.validator_fn, cand_ptr, &b) {
+			reason := strings.trim_space(strings.to_string(b))
+			if len(reason) == 0 {
+				reason = "semantic validation failed"
+			}
+			return fmt.tprintf("%s: %s", slot.path, reason), false
+		}
+	}
+
+	// Intern all string fields in the append-only persistent pool so slices never dangle.
+	intern_struct_strings(store, cand_ptr, slot.fields[:])
+
+	changed := mem.compare(slot.live_buf, ([^]u8)(cand_ptr)[:slot.struct_size]) != 0
+	mem.copy(raw_data(slot.live_buf), cand_ptr, slot.struct_size)
+	config_slot_set_error(store, slot, "")
+	if changed {
+		slot.revision += 1
+	}
+	return "", true
+}
+
+// Format a single typed scalar/array/enum/string config field value into builder b.
+write_config_field_value :: proc(b: ^strings.Builder, ptr: rawptr, f: Config_Field_Meta) {
+	switch f.kind {
+	case .Float:
+		if f.size == 4 {
+			fmt.sbprintf(b, "%g", (^f32)(ptr)^)
+		} else {
+			fmt.sbprintf(b, "%g", (^f64)(ptr)^)
+		}
+	case .Int:
+		switch f.size {
+		case 1:
+			fmt.sbprintf(b, "%d", (^i8)(ptr)^)
+		case 2:
+			fmt.sbprintf(b, "%d", (^i16)(ptr)^)
+		case 4:
+			fmt.sbprintf(b, "%d", (^i32)(ptr)^)
+		case 8:
+			fmt.sbprintf(b, "%d", (^i64)(ptr)^)
+		}
+	case .Uint:
+		switch f.size {
+		case 1:
+			fmt.sbprintf(b, "%d", (^u8)(ptr)^)
+		case 2:
+			fmt.sbprintf(b, "%d", (^u16)(ptr)^)
+		case 4:
+			fmt.sbprintf(b, "%d", (^u32)(ptr)^)
+		case 8:
+			fmt.sbprintf(b, "%d", (^u64)(ptr)^)
+		}
+	case .Bool:
+		strings.write_string(b, "true" if (^bool)(ptr)^ else "false")
+	case .String:
+		s := (^string)(ptr)^
+		strings.write_byte(b, '"')
+		for i in 0 ..< len(s) {
+			ch := s[i]
+			switch ch {
+			case '"':
+				strings.write_string(b, `\"`)
+			case '\\':
+				strings.write_string(b, `\\`)
+			case '\n':
+				strings.write_string(b, `\n`)
+			case '\r':
+				strings.write_string(b, `\r`)
+			case '\t':
+				strings.write_string(b, `\t`)
+			case:
+				strings.write_byte(b, ch)
+			}
+		}
+		strings.write_byte(b, '"')
+	case .Enum:
+		ti := runtime.type_info_base(type_info_of(f.type_id))
+		if enum_info, ok := ti.variant.(runtime.Type_Info_Enum); ok {
+			val: i64
+			switch f.size {
+			case 1:
+				val = i64((^i8)(ptr)^)
+			case 2:
+				val = i64((^i16)(ptr)^)
+			case 4:
+				val = i64((^i32)(ptr)^)
+			case 8:
+				val = (^i64)(ptr)^
+			}
+			for ev, idx in enum_info.values {
+				if i64(ev) == val && idx < len(enum_info.names) {
+					strings.write_string(b, enum_info.names[idx])
+					return
+				}
+			}
+			fmt.sbprintf(b, "%d", val)
+		}
+	case .Array_Float:
+		elem_sz := f.size / max(f.elem_count, 1)
+		strings.write_byte(b, '[')
+		for i in 0 ..< f.elem_count {
+			if i > 0 {
+				strings.write_string(b, ", ")
+			}
+			ep := rawptr(uintptr(ptr) + uintptr(i * elem_sz))
+			if elem_sz == 4 {
+				fmt.sbprintf(b, "%g", (^f32)(ep)^)
+			} else {
+				fmt.sbprintf(b, "%g", (^f64)(ep)^)
+			}
+		}
+		strings.write_byte(b, ']')
+	case .Array_Int:
+		elem_sz := f.size / max(f.elem_count, 1)
+		strings.write_byte(b, '[')
+		for i in 0 ..< f.elem_count {
+			if i > 0 {
+				strings.write_string(b, ", ")
+			}
+			ep := rawptr(uintptr(ptr) + uintptr(i * elem_sz))
+			switch elem_sz {
+			case 1:
+				fmt.sbprintf(b, "%d", (^i8)(ep)^)
+			case 2:
+				fmt.sbprintf(b, "%d", (^i16)(ep)^)
+			case 4:
+				fmt.sbprintf(b, "%d", (^i32)(ep)^)
+			case 8:
+				fmt.sbprintf(b, "%d", (^i64)(ep)^)
+			}
+		}
+		strings.write_byte(b, ']')
+	case .Array_Uint:
+		elem_sz := f.size / max(f.elem_count, 1)
+		strings.write_byte(b, '[')
+		for i in 0 ..< f.elem_count {
+			if i > 0 {
+				strings.write_string(b, ", ")
+			}
+			ep := rawptr(uintptr(ptr) + uintptr(i * elem_sz))
+			switch elem_sz {
+			case 1:
+				fmt.sbprintf(b, "%d", (^u8)(ep)^)
+			case 2:
+				fmt.sbprintf(b, "%d", (^u16)(ep)^)
+			case 4:
+				fmt.sbprintf(b, "%d", (^u32)(ep)^)
+			case 8:
+				fmt.sbprintf(b, "%d", (^u64)(ep)^)
+			}
+		}
+		strings.write_byte(b, ']')
+	}
+}
+
+// Serialize a registered config record (including its [Slider(min, max)] UI hints) into
+// MonOdin's line-based .cfg text format allocated with allocator.
+format_config_to_string :: proc(host: ^Host, id: Config_Id, allocator: mem.Allocator) -> (string, bool) {
+	slot := config_store_resolve(&host.configs, id)
+	if slot == nil {
+		return "", false
+	}
+
+	b: strings.Builder
+	strings.builder_init(&b, allocator)
+	fmt.sbprintf(&b, "%s:\n", slot.record_name)
+
+	for f, idx in slot.fields {
+		if idx > 0 && f.hint.kind != .None {
+			strings.write_byte(&b, '\n')
+		}
+		if f.hint.kind == .Slider {
+			fmt.sbprintf(&b, "[Slider(%g, %g)]\n", f.hint.min, f.hint.max)
+		}
+		fmt.sbprintf(&b, "%s: ", f.name)
+		ptr := rawptr(uintptr(raw_data(slot.live_buf)) + f.offset)
+		write_config_field_value(&b, ptr, f)
+		strings.write_byte(&b, '\n')
+	}
+
+	return strings.to_string(b), true
+}
+
+// Atomically write data to path by writing a sibling temp file and replacing path via
+// Win32 MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH).
+write_file_atomic :: proc(path: string, data: []u8) -> bool {
+	tmp_path := fmt.tprintf("%s.monodin_tmp", path)
+	if err := os.write_entire_file(tmp_path, data); err != nil {
+		fmt.eprintf("Could not write temporary config file '%s': %v\n", tmp_path, err)
+		return false
+	}
+
+	tmp_w := win32.utf8_to_wstring(tmp_path, context.temp_allocator)
+	dst_w := win32.utf8_to_wstring(path, context.temp_allocator)
+	flags := win32.DWORD(win32.MOVEFILE_REPLACE_EXISTING | win32.MOVEFILE_WRITE_THROUGH)
+	if !win32.MoveFileExW(tmp_w, dst_w, flags) {
+		fmt.eprintf("Atomic replace failed for '%s' (Win32 error %d).\n", path, win32.GetLastError())
+		_ = os.remove(tmp_path)
+		return false
+	}
+
+	return true
+}
+
+// Save the live values and UI hints of config id back to its source .cfg file atomically.
+// Checks for external on-disk modifications when conflict == .Reject_External_Changes, and
+// updates the tracked File_Stamp on success so saving does not trigger a spurious reload.
+config_save_by_id :: proc(
+	host: ^Host,
+	id: Config_Id,
+	conflict: Config_Save_Conflict = .Reject_External_Changes,
+) -> Config_Save_Status {
+	slot := config_store_resolve(&host.configs, id)
+	if slot == nil || len(slot.path) == 0 {
+		return .Invalid_Handle
+	}
+
+	if conflict == .Reject_External_Changes {
+		disk_stamp, locked, exists := query_file_stamp(slot.path)
+		if locked || (exists && disk_stamp != slot.stamp) {
+			return .External_Conflict
+		}
+	}
+
+	text, ok := format_config_to_string(host, id, context.temp_allocator)
+	if !ok {
+		return .Write_Failed
+	}
+
+	if !write_file_atomic(slot.path, transmute([]u8)text) {
+		return .Write_Failed
+	}
+
+	if new_stamp, _, exists := query_file_stamp(slot.path); exists {
+		slot.stamp = new_stamp
+	}
+	slot.dirty = false
+	slot.retry_count = 0
+	return .Saved
+}
+
+// Save the live values and UI hints of typed config handle back to its source .cfg file
+// atomically. See config_save_by_id for conflict-handling semantics.
+config_save :: proc(
+	host: ^Host,
+	handle: Config_Handle($T),
+	conflict: Config_Save_Conflict = .Reject_External_Changes,
+) -> Config_Save_Status {
+	return config_save_by_id(host, handle.id, conflict)
+}
+
 // Mark all watched configs dirty so they reload on the next pre-update boundary
 // without waiting for the debounce window.
+// No-op when LIVE_RELOAD_ENABLED is false (default in Release builds).
 reload_configs_now :: proc(host: ^Host) {
-	for &slot in host.configs.slots {
-		if slot.alive && slot.watch {
-			slot.dirty = true
-			slot.dirty_since_ns = 0
-			slot.retry_count = 0
+	when LIVE_RELOAD_ENABLED {
+		for &slot in host.configs.slots {
+			if slot.alive && slot.watch {
+				slot.dirty = true
+				slot.dirty_since_ns = 0
+				slot.retry_count = 0
+			}
 		}
+	} else {
+		_ = host
 	}
 }
 

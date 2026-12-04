@@ -2,6 +2,7 @@ package framework
 
 import "core:math"
 import "core:math/linalg"
+import "core:mem"
 
 // 2D collision shapes, narrow-phase tests, linear candidate filtering, and world queries.
 // Pure Odin with zero SDL dependency so it can run headlessly.
@@ -137,10 +138,40 @@ World_Hit :: struct {
 }
 
 // Linear collider candidate provider. Kept separate from narrow-phase geometry so a
-// spatial grid can be swapped in later without changing narrow-phase code.
+// spatial grid can be swapped in without changing narrow-phase code.
 Linear_Collider_Provider :: struct {
 	colliders: []Collider,
 }
+
+Spatial_Grid_Entry :: struct {
+	collider_index: i32,
+	next:           i32,
+}
+
+// Uniform 2D grid broad-phase candidate provider. Reuses backing arrays across rebuilds
+// so steady-state ticks perform zero heap allocations and O(1) stamp-based deduplication.
+Spatial_Grid_Provider :: struct {
+	allocator:   mem.Allocator,
+	colliders:   []Collider,
+	cell_size:   f32,
+	inv_cell:    f32,
+	origin:      [2]f32,
+	cols:        int,
+	rows:        int,
+	cell_heads:  [dynamic]i32,
+	entries:     [dynamic]Spatial_Grid_Entry,
+	visit_marks: [dynamic]u32,
+	visit_stamp: u32,
+}
+
+// Polymorphic candidate source accepted by all world_* collision queries.
+// Existing Linear_Collider_Provider values convert implicitly with zero call-site changes.
+Collider_Source :: union {
+	Linear_Collider_Provider,
+	^Spatial_Grid_Provider,
+}
+
+SPATIAL_GRID_MAX_CELLS :: 65536
 
 // Construct an AABB from a center position and half-extents (half_w, half_h).
 aabb_from_center :: proc(center: [2]f32, half_extents: [2]f32) -> AABB {
@@ -1206,6 +1237,219 @@ collider_matches_filter :: proc(collider: Collider, filter: Query_Filter) -> boo
 	return true
 }
 
+// Initialize a reusable 2D uniform spatial grid broad-phase with cell_size in world units.
+spatial_grid_init :: proc(
+	grid: ^Spatial_Grid_Provider,
+	allocator: mem.Allocator,
+	cell_size: f32 = 32.0,
+) {
+	grid^ = {}
+	grid.allocator = allocator
+	grid.cell_size = cell_size if cell_size > 1.0 else 32.0
+	grid.inv_cell = 1.0 / grid.cell_size
+	grid.cell_heads.allocator = allocator
+	grid.entries.allocator = allocator
+	grid.visit_marks.allocator = allocator
+}
+
+// Release all backing arrays owned by grid.
+spatial_grid_destroy :: proc(grid: ^Spatial_Grid_Provider) {
+	delete(grid.cell_heads)
+	delete(grid.entries)
+	delete(grid.visit_marks)
+	grid^ = {}
+}
+
+// Compute the clamped cell index along one axis for world coordinate coord.
+spatial_grid_cell_coord :: proc(coord, origin, inv_cell: f32, count: int) -> int {
+	c := int(math.floor((coord - origin) * inv_cell))
+	return clamp(c, 0, max(count - 1, 0))
+}
+
+// Rebuild grid from colliders for the current tick. Reuses allocated array capacity so
+// steady-state rebuilds perform zero heap allocations.
+spatial_grid_build :: proc(grid: ^Spatial_Grid_Provider, colliders: []Collider) {
+	grid.colliders = colliders
+	clear(&grid.entries)
+
+	if len(colliders) == 0 {
+		grid.cols = 0
+		grid.rows = 0
+		clear(&grid.cell_heads)
+		return
+	}
+
+	// Compute tight world bounds across active colliders.
+	has_bounds := false
+	world_bounds: AABB
+	for c in colliders {
+		if !c.active {
+			continue
+		}
+		b := shape_bounds(c.shape)
+		if !has_bounds {
+			world_bounds = b
+			has_bounds = true
+		} else {
+			world_bounds = aabb_union(world_bounds, b)
+		}
+	}
+
+	if !has_bounds {
+		grid.cols = 0
+		grid.rows = 0
+		clear(&grid.cell_heads)
+		return
+	}
+
+	// Pad slightly so boundary colliders sit cleanly inside cell ranges.
+	world_bounds = aabb_expand(world_bounds, {1, 1})
+	span_x := max(world_bounds.max[0] - world_bounds.min[0], grid.cell_size)
+	span_y := max(world_bounds.max[1] - world_bounds.min[1], grid.cell_size)
+
+	cell_sz := grid.cell_size
+	cols := max(int(math.ceil(span_x / cell_sz)), 1)
+	rows := max(int(math.ceil(span_y / cell_sz)), 1)
+
+	// Automatically coarsen cell size if an extreme world span would exceed SPATIAL_GRID_MAX_CELLS.
+	for cols * rows > SPATIAL_GRID_MAX_CELLS {
+		cell_sz *= 2.0
+		cols = max(int(math.ceil(span_x / cell_sz)), 1)
+		rows = max(int(math.ceil(span_y / cell_sz)), 1)
+	}
+
+	grid.origin = world_bounds.min
+	grid.inv_cell = 1.0 / cell_sz
+	grid.cols = cols
+	grid.rows = rows
+
+	total_cells := cols * rows
+	resize(&grid.cell_heads, total_cells)
+	for i in 0 ..< total_cells {
+		grid.cell_heads[i] = -1
+	}
+
+	if len(grid.visit_marks) < len(colliders) {
+		old_len := len(grid.visit_marks)
+		resize(&grid.visit_marks, len(colliders))
+		for i in old_len ..< len(colliders) {
+			grid.visit_marks[i] = 0
+		}
+	}
+
+	// Insert every active collider into all cells overlapped by its AABB.
+	for c, idx in colliders {
+		if !c.active {
+			continue
+		}
+		b := shape_bounds(c.shape)
+		x0 := spatial_grid_cell_coord(b.min[0], grid.origin[0], grid.inv_cell, cols)
+		x1 := spatial_grid_cell_coord(b.max[0], grid.origin[0], grid.inv_cell, cols)
+		y0 := spatial_grid_cell_coord(b.min[1], grid.origin[1], grid.inv_cell, rows)
+		y1 := spatial_grid_cell_coord(b.max[1], grid.origin[1], grid.inv_cell, rows)
+
+		for cy in y0 ..= y1 {
+			row_off := cy * cols
+			for cx in x0 ..= x1 {
+				cell_idx := row_off + cx
+				entry_idx := i32(len(grid.entries))
+				append(&grid.entries, Spatial_Grid_Entry{collider_index = i32(idx), next = grid.cell_heads[cell_idx]})
+				grid.cell_heads[cell_idx] = entry_idx
+			}
+		}
+	}
+}
+
+// Collect unique candidate collider indices from a Spatial_Grid_Provider whose cell range,
+// active/filter checks, and world AABB overlap query_bounds.
+collect_candidates_grid :: proc(
+	grid: ^Spatial_Grid_Provider,
+	query_bounds: AABB,
+	filter: Query_Filter,
+	out_indices: ^[dynamic]int,
+	counters: ^Collision_Counters = nil,
+) -> []int {
+	clear(out_indices)
+	if grid == nil || grid.cols <= 0 || grid.rows <= 0 || len(grid.colliders) == 0 {
+		return out_indices[:]
+	}
+
+	// O(1) stamp bump avoids zeroing visit_marks on every query.
+	grid.visit_stamp += 1
+	if grid.visit_stamp == 0 {
+		for i in 0 ..< len(grid.visit_marks) {
+			grid.visit_marks[i] = 0
+		}
+		grid.visit_stamp = 1
+	}
+	stamp := grid.visit_stamp
+
+	x0 := spatial_grid_cell_coord(query_bounds.min[0], grid.origin[0], grid.inv_cell, grid.cols)
+	x1 := spatial_grid_cell_coord(query_bounds.max[0], grid.origin[0], grid.inv_cell, grid.cols)
+	y0 := spatial_grid_cell_coord(query_bounds.min[1], grid.origin[1], grid.inv_cell, grid.rows)
+	y1 := spatial_grid_cell_coord(query_bounds.max[1], grid.origin[1], grid.inv_cell, grid.rows)
+
+	for cy in y0 ..= y1 {
+		row_off := cy * grid.cols
+		for cx in x0 ..= x1 {
+			entry_idx := grid.cell_heads[row_off + cx]
+			for entry_idx >= 0 {
+				entry := grid.entries[entry_idx]
+				entry_idx = entry.next
+
+				idx := int(entry.collider_index)
+				if grid.visit_marks[idx] == stamp {
+					continue
+				}
+				grid.visit_marks[idx] = stamp
+
+				if counters != nil {
+					counters.candidates_checked += 1
+				}
+				collider := grid.colliders[idx]
+				if !collider_matches_filter(collider, filter) {
+					continue
+				}
+				if !aabb_intersects_inclusive(shape_bounds(collider.shape), query_bounds) {
+					continue
+				}
+				append(out_indices, idx)
+			}
+		}
+	}
+
+	return out_indices[:]
+}
+
+// Extract the underlying collider slice from a Collider_Source.
+collider_source_slice :: proc(source: Collider_Source) -> []Collider {
+	switch s in source {
+	case Linear_Collider_Provider:
+		return s.colliders
+	case ^Spatial_Grid_Provider:
+		return s.colliders if s != nil else nil
+	}
+	return nil
+}
+
+// Dispatch candidate collection to either Linear_Collider_Provider or Spatial_Grid_Provider.
+collect_source_candidates :: proc(
+	source: Collider_Source,
+	query_bounds: AABB,
+	filter: Query_Filter,
+	out_indices: ^[dynamic]int,
+	counters: ^Collision_Counters = nil,
+) -> []int {
+	switch s in source {
+	case Linear_Collider_Provider:
+		return collect_candidates(s, query_bounds, filter, out_indices, counters)
+	case ^Spatial_Grid_Provider:
+		return collect_candidates_grid(s, query_bounds, filter, out_indices, counters)
+	}
+	clear(out_indices)
+	return out_indices[:]
+}
+
 // Collect collider indices from provider whose active/filter checks and world AABB
 // overlap query_bounds. Clears out_indices and updates counters.candidates_checked.
 collect_candidates :: proc(
@@ -1240,7 +1484,7 @@ resolve_flush_seam_corner :: proc(
 	hit: ^Sweep_Hit,
 	hit_collider_index: int,
 	delta: [2]f32,
-	provider: Linear_Collider_Provider,
+	colliders: []Collider,
 	candidate_indices: []int,
 ) -> bool {
 	if hit.feature != .Corner || hit.started_overlapping {
@@ -1255,7 +1499,7 @@ resolve_flush_seam_corner :: proc(
 		if idx == hit_collider_index {
 			continue
 		}
-		other_box, is_aabb := provider.colliders[idx].shape.(AABB)
+		other_box, is_aabb := colliders[idx].shape.(AABB)
 		if !is_aabb {
 			continue
 		}
@@ -1318,7 +1562,7 @@ resolve_flush_seam_corner :: proc(
 
 // Find all colliders overlapping circle and append them into out_hits (cleared first).
 world_overlap_circle :: proc(
-	provider: Linear_Collider_Provider,
+	provider: Collider_Source,
 	circle: Circle,
 	out_hits: ^[dynamic]World_Hit,
 	filter: Query_Filter = {mask = COLLISION_MASK_ALL},
@@ -1329,11 +1573,12 @@ world_overlap_circle :: proc(
 		counters.queries += 1
 	}
 
-	candidates := make([dynamic]int, 0, min(len(provider.colliders), 64), context.temp_allocator)
-	indices := collect_candidates(provider, shape_bounds(circle), filter, &candidates, counters)
+	colliders := collider_source_slice(provider)
+	candidates := make([dynamic]int, 0, min(len(colliders), 64), context.temp_allocator)
+	indices := collect_source_candidates(provider, shape_bounds(circle), filter, &candidates, counters)
 
 	for idx in indices {
-		c := provider.colliders[idx]
+		c := colliders[idx]
 		if counters != nil {
 			counters.narrow_phase_tests += 1
 		}
@@ -1374,7 +1619,7 @@ world_overlap_circle :: proc(
 
 // Find all colliders overlapping box (Circle and AABB shapes) and append into out_hits.
 world_overlap_aabb :: proc(
-	provider: Linear_Collider_Provider,
+	provider: Collider_Source,
 	box: AABB,
 	out_hits: ^[dynamic]World_Hit,
 	filter: Query_Filter = {mask = COLLISION_MASK_ALL},
@@ -1385,11 +1630,12 @@ world_overlap_aabb :: proc(
 		counters.queries += 1
 	}
 
-	candidates := make([dynamic]int, 0, min(len(provider.colliders), 64), context.temp_allocator)
-	indices := collect_candidates(provider, box, filter, &candidates, counters)
+	colliders := collider_source_slice(provider)
+	candidates := make([dynamic]int, 0, min(len(colliders), 64), context.temp_allocator)
+	indices := collect_source_candidates(provider, box, filter, &candidates, counters)
 
 	for idx in indices {
-		c := provider.colliders[idx]
+		c := colliders[idx]
 		if counters != nil {
 			counters.narrow_phase_tests += 1
 		}
@@ -1437,7 +1683,7 @@ world_overlap_aabb :: proc(
 
 // Cast a segment against all matching colliders in provider and return the closest hit.
 world_segment_cast :: proc(
-	provider: Linear_Collider_Provider,
+	provider: Collider_Source,
 	seg: Segment,
 	filter: Query_Filter = {mask = COLLISION_MASK_ALL},
 	counters: ^Collision_Counters = nil,
@@ -1449,15 +1695,16 @@ world_segment_cast :: proc(
 		counters.queries += 1
 	}
 
-	candidates := make([dynamic]int, 0, min(len(provider.colliders), 64), context.temp_allocator)
-	indices := collect_candidates(provider, aabb_expand(shape_bounds(seg), {SEAM_EPS, SEAM_EPS}), filter, &candidates, counters)
+	colliders := collider_source_slice(provider)
+	candidates := make([dynamic]int, 0, min(len(colliders), 64), context.temp_allocator)
+	indices := collect_source_candidates(provider, aabb_expand(shape_bounds(seg), {SEAM_EPS, SEAM_EPS}), filter, &candidates, counters)
 
 	best: World_Hit
 	best_t: f32 = 2
 	found := false
 
 	for idx in indices {
-		c := provider.colliders[idx]
+		c := colliders[idx]
 		if counters != nil {
 			counters.narrow_phase_tests += 1
 		}
@@ -1498,7 +1745,7 @@ world_segment_cast :: proc(
 
 // Cast a bounded ray against all matching colliders in provider and return the closest hit.
 world_raycast :: proc(
-	provider: Linear_Collider_Provider,
+	provider: Collider_Source,
 	ray: Ray,
 	filter: Query_Filter = {mask = COLLISION_MASK_ALL},
 	counters: ^Collision_Counters = nil,
@@ -1521,7 +1768,7 @@ world_raycast :: proc(
 // .Corner within SWEEP_TIE_EPS) and flush-adjacent AABB seam normal clamping so balls
 // sliding across or hitting shared brick seams do not snag or deflect off internal edges.
 world_sweep_circle :: proc(
-	provider: Linear_Collider_Provider,
+	provider: Collider_Source,
 	circle: Circle,
 	delta: [2]f32,
 	filter: Query_Filter = {mask = COLLISION_MASK_ALL},
@@ -1534,16 +1781,17 @@ world_sweep_circle :: proc(
 		counters.queries += 1
 	}
 
+	colliders := collider_source_slice(provider)
 	query_box := sweep_bounds(shape_bounds(circle), delta, SEAM_EPS)
-	candidates := make([dynamic]int, 0, min(len(provider.colliders), 64), context.temp_allocator)
-	indices := collect_candidates(provider, query_box, filter, &candidates, counters)
+	candidates := make([dynamic]int, 0, min(len(colliders), 64), context.temp_allocator)
+	indices := collect_source_candidates(provider, query_box, filter, &candidates, counters)
 
 	best_sweep: Sweep_Hit
 	best_idx := -1
 	delta_len := math.sqrt(linalg.dot(delta, delta))
 
 	for idx in indices {
-		c := provider.colliders[idx]
+		c := colliders[idx]
 		if counters != nil {
 			counters.narrow_phase_tests += 1
 		}
@@ -1555,7 +1803,7 @@ world_sweep_circle :: proc(
 		case AABB:
 			sh = sweep_circle_aabb(circle, delta, s)
 			if sh.hit && sh.feature == .Corner {
-				if !resolve_flush_seam_corner(&sh, idx, delta, provider, indices) {
+				if !resolve_flush_seam_corner(&sh, idx, delta, colliders, indices) {
 					continue
 				}
 			}
@@ -1576,7 +1824,7 @@ world_sweep_circle :: proc(
 	if counters != nil {
 		counters.hits += 1
 	}
-	c := provider.colliders[best_idx]
+	c := colliders[best_idx]
 	return {
 		entity              = c.entity,
 		collider_index      = best_idx,
@@ -1594,7 +1842,7 @@ world_sweep_circle :: proc(
 // Sweep a moving AABB along delta against all matching AABB colliders in provider and
 // return the earliest impact.
 world_sweep_aabb :: proc(
-	provider: Linear_Collider_Provider,
+	provider: Collider_Source,
 	box: AABB,
 	delta: [2]f32,
 	filter: Query_Filter = {mask = COLLISION_MASK_ALL},
@@ -1607,16 +1855,17 @@ world_sweep_aabb :: proc(
 		counters.queries += 1
 	}
 
+	colliders := collider_source_slice(provider)
 	query_box := sweep_bounds(box, delta, SEAM_EPS)
-	candidates := make([dynamic]int, 0, min(len(provider.colliders), 64), context.temp_allocator)
-	indices := collect_candidates(provider, query_box, filter, &candidates, counters)
+	candidates := make([dynamic]int, 0, min(len(colliders), 64), context.temp_allocator)
+	indices := collect_source_candidates(provider, query_box, filter, &candidates, counters)
 
 	best_sweep: Sweep_Hit
 	best_idx := -1
 	delta_len := math.sqrt(linalg.dot(delta, delta))
 
 	for idx in indices {
-		c := provider.colliders[idx]
+		c := colliders[idx]
 		target_box, is_aabb := c.shape.(AABB)
 		if !is_aabb {
 			continue
@@ -1640,7 +1889,7 @@ world_sweep_aabb :: proc(
 	if counters != nil {
 		counters.hits += 1
 	}
-	c := provider.colliders[best_idx]
+	c := colliders[best_idx]
 	return {
 		entity              = c.entity,
 		collider_index      = best_idx,

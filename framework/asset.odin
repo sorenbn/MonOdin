@@ -238,7 +238,12 @@ load_texture_png :: proc(
 		return {}, false
 	}
 
-	stamp, _, _ := query_file_stamp(clean_path)
+	stamp: File_Stamp
+	when LIVE_RELOAD_ENABLED {
+		if desc.watch {
+			stamp, _, _ = query_file_stamp(clean_path)
+		}
+	}
 	sdl_tex, w, h, _, dec_err, dec_ok := decode_png_to_sdl_texture(
 		store.renderer,
 		clean_path,
@@ -278,16 +283,23 @@ load_texture_png :: proc(
 		return {}, false
 	}
 
-	append(
-		&assets.watched_textures,
-		Watched_Texture{
-			handle = handle,
-			path   = strings.clone(clean_path, assets.allocator),
-			scope  = desc.scope,
-			stamp  = stamp,
-			watch  = desc.watch,
-		},
-	)
+	when LIVE_RELOAD_ENABLED {
+		if desc.watch {
+			append(
+				&assets.watched_textures,
+				Watched_Texture{
+					handle = handle,
+					path   = strings.clone(clean_path, assets.allocator),
+					scope  = desc.scope,
+					stamp  = stamp,
+					watch  = true,
+				},
+			)
+		}
+	} else {
+		_ = assets
+		_ = stamp
+	}
 	return handle, true
 }
 
@@ -451,7 +463,12 @@ load_atlas :: proc(
 		return {}, false
 	}
 
-	atlas_stamp, _, _ := query_file_stamp(clean_atlas)
+	atlas_stamp: File_Stamp
+	when LIVE_RELOAD_ENABLED {
+		if desc.watch {
+			atlas_stamp, _, _ = query_file_stamp(clean_atlas)
+		}
+	}
 	atlas_bytes, _, read_ok := read_file_tolerant(clean_atlas, context.temp_allocator)
 	if !read_ok || len(atlas_bytes) == 0 {
 		fmt.eprintf("Could not read atlas metadata '%s'.\n", clean_atlas)
@@ -471,7 +488,12 @@ load_atlas :: proc(
 		return {}, false
 	}
 
-	tex_stamp, _, _ := query_file_stamp(tex_path)
+	tex_stamp: File_Stamp
+	when LIVE_RELOAD_ENABLED {
+		if desc.watch {
+			tex_stamp, _, _ = query_file_stamp(tex_path)
+		}
+	}
 	sdl_tex, tex_w, tex_h, _, dec_err, dec_ok := decode_png_to_sdl_texture(
 		tex_store.renderer,
 		tex_path,
@@ -541,7 +563,7 @@ load_atlas :: proc(
 		scope         = desc.scope,
 		atlas_stamp   = atlas_stamp,
 		texture_stamp = tex_stamp,
-		watch         = desc.watch,
+		watch         = desc.watch when LIVE_RELOAD_ENABLED else false,
 		generation    = gen,
 		revision      = 1,
 		alive         = true,
@@ -753,23 +775,26 @@ release_world_assets :: proc(host: ^Host) {
 
 // Mark all watched standalone textures and atlases dirty so they reload on the next
 // top-of-frame reload pass without waiting for file modification polling.
+// No-op when LIVE_RELOAD_ENABLED is false (default in Release builds).
 reload_assets_now :: proc(host: ^Host) {
-	now := platform_time()
-	for &wt in host.assets.watched_textures {
-		if wt.watch {
-			wt.dirty = true
-			wt.dirty_since_ns = 0
-			wt.retry_count = 0
+	when LIVE_RELOAD_ENABLED {
+		for &wt in host.assets.watched_textures {
+			if wt.watch {
+				wt.dirty = true
+				wt.dirty_since_ns = 0
+				wt.retry_count = 0
+			}
 		}
-	}
-	for &slot in host.assets.atlases {
-		if slot.alive && slot.watch {
-			slot.dirty = true
-			slot.dirty_since_ns = 0
-			slot.retry_count = 0
+		for &slot in host.assets.atlases {
+			if slot.alive && slot.watch {
+				slot.dirty = true
+				slot.dirty_since_ns = 0
+				slot.retry_count = 0
+			}
 		}
+	} else {
+		_ = host
 	}
-	_ = now
 }
 
 // Replace a watched standalone texture's last_error string cleanly.

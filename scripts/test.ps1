@@ -15,21 +15,25 @@ if ($All) {
     }
 
     $checks = @(
-        @{ Target = 'Renderer';     Exe = 'rendering.exe';     Flag = '--test' }
-        @{ Target = 'Presentation'; Exe = 'presentation.exe';  Flag = '--verify' }
-        @{ Target = 'Materials';    Exe = 'materials.exe';     Flag = '--verify' }
-        @{ Target = 'Assets';       Exe = 'assets.exe';        Flag = '--verify' }
-        @{ Target = 'Config';       Exe = 'config.exe';        Flag = '--verify' }
-        @{ Target = 'Collision';    Exe = 'collision.exe';     Flag = '--verify' }
-        @{ Target = 'AudioText';    Exe = 'audio_text.exe';    Flag = '--verify' }
-        @{ Target = 'BrickBreaker'; Exe = 'brick_breaker.exe'; Flag = '--verify' }
+        @{ Target = 'Renderer';     Exe = 'rendering.exe';     Flag = '--test';   NeedsLiveReload = $false }
+        @{ Target = 'Presentation'; Exe = 'presentation.exe';  Flag = '--verify'; NeedsLiveReload = $false }
+        @{ Target = 'Materials';    Exe = 'materials.exe';     Flag = '--verify'; NeedsLiveReload = $true  }
+        @{ Target = 'Assets';       Exe = 'assets.exe';        Flag = '--verify'; NeedsLiveReload = $true  }
+        @{ Target = 'Config';       Exe = 'config.exe';        Flag = '--verify'; NeedsLiveReload = $true  }
+        @{ Target = 'Collision';    Exe = 'collision.exe';     Flag = '--verify'; NeedsLiveReload = $false }
+        @{ Target = 'AudioText';    Exe = 'audio_text.exe';    Flag = '--verify'; NeedsLiveReload = $true  }
+        @{ Target = 'BrickBreaker'; Exe = 'brick_breaker.exe'; Flag = '--verify'; NeedsLiveReload = $false }
     )
 
     Push-Location -LiteralPath $ProjectRoot
     try {
         foreach ($check in $checks) {
             if (-not $NoBuild) {
-                & "$PSScriptRoot/build.ps1" -Configuration $Configuration -Target $check.Target
+                if ($Configuration -eq 'Release' -and $check.NeedsLiveReload) {
+                    & "$PSScriptRoot/build.ps1" -Configuration $Configuration -Target $check.Target -LiveReload
+                } else {
+                    & "$PSScriptRoot/build.ps1" -Configuration $Configuration -Target $check.Target
+                }
             }
             $exePath = Join-Path $output $check.Exe
             if (-not (Test-Path -LiteralPath $exePath -PathType Leaf)) {
