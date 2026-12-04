@@ -584,9 +584,16 @@ apply_parsed_config :: proc(
 		field_ptr := rawptr(uintptr(dst_struct) + meta.offset)
 
 		if pf.hint.kind == .Slider {
-			if meta.kind != .Float && meta.kind != .Int && meta.kind != .Uint {
+			is_numeric :=
+				meta.kind == .Float ||
+				meta.kind == .Int ||
+				meta.kind == .Uint ||
+				meta.kind == .Array_Float ||
+				meta.kind == .Array_Int ||
+				meta.kind == .Array_Uint
+			if !is_numeric {
 				return fmt.aprintf(
-					"%s:%d: Slider hint on field '%s' requires a numeric scalar field.",
+					"%s:%d: Slider hint on field '%s' requires a numeric scalar or numeric array field.",
 					source_name,
 					pf.line,
 					pf.name,

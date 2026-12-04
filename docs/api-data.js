@@ -1155,7 +1155,7 @@
                                             "name":  "draw_solid_rect",
                                             "signature":  "draw_solid_rect :: proc(\n\tdraw: ^Draw,\n\trect: Rect,\n\tcolor: Color,\n\twhite_region: Sprite_Region =",
                                             "doc":  "Draw a solid colored quad using the textured sprite pipeline so it can batch\nalongside surrounding sprites. Pass a 1x1 white Sprite_Region inside your sprite\natlas to merge directly into that atlas\u0027s batch, or omit white_region to use the\nhost\u0027s built-in 1x1 white texture. pivot is in rect-local units relative to top-left.",
-                                            "line":  952,
+                                            "line":  978,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1164,7 +1164,7 @@
                                             "name":  "draw_rect",
                                             "signature":  "draw_rect :: proc(draw: ^Draw, rect: Rect, color: Color) -\u003e bool",
                                             "doc":  "Fill rect in the active pass\u0027s coordinate space using SDL\u0027s untextured solid path.\nNote: untextured rectangles bind SDL\u0027s solid pipeline and split adjacent sprite\nbatches; use draw_solid_rect with an atlas white region when batching with sprites.",
-                                            "line":  1007,
+                                            "line":  1033,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1173,7 +1173,7 @@
                                             "name":  "draw_rect_outline",
                                             "signature":  "draw_rect_outline :: proc(draw: ^Draw, rect: Rect, color: Color) -\u003e bool",
                                             "doc":  "Draw a 1-pixel wireframe outline around rect in the active pass\u0027s coordinate space.\nUntextured line draws split adjacent sprite batches.",
-                                            "line":  1108,
+                                            "line":  1134,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1182,7 +1182,7 @@
                                             "name":  "draw_line",
                                             "signature":  "draw_line :: proc(draw: ^Draw, start, end: [2]f32, color: Color) -\u003e bool",
                                             "doc":  "Draw a line segment from start to end in the active pass\u0027s coordinate space.\nNote: untextured lines bind SDL\u0027s solid pipeline and split adjacent sprite batches.",
-                                            "line":  1124,
+                                            "line":  1150,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1191,7 +1191,7 @@
                                             "name":  "draw_debug_text",
                                             "signature":  "draw_debug_text :: proc(draw: ^Draw, position: [2]f32, text: string, color: Color) -\u003e bool",
                                             "doc":  "Draw small diagnostic bitmap text at position in the active pass\u0027s coordinate space.\nScales crisp 8px debug characters by the active pass scale when larger than 1x.",
-                                            "line":  1169,
+                                            "line":  1195,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1200,7 +1200,7 @@
                                             "name":  "capture_backbuffer_rgba",
                                             "signature":  "capture_backbuffer_rgba :: proc(\n\tdraw: ^Draw,\n\tallocator: mem.Allocator,\n) -\u003e (\n\tpixels: []Color,\n\twidth, height: i32,\n\tok: bool,\n)",
                                             "doc":  "Read back the window backbuffer\u0027s rendered pixels as RGBA32 into a newly allocated\nslice (owned by caller, freed with allocator). Must be called inside game.draw\nafter closing all passes (pass_depth == 0) and before presentation.",
-                                            "line":  1263,
+                                            "line":  1289,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1335,7 +1335,7 @@
                                             "name":  "Texture_Handle",
                                             "signature":  "Texture_Handle :: struct {",
                                             "doc":  "Stable generational handle referencing a texture or render target owned by Host.\nA zero-valued Texture_Handle{} is always invalid.",
-                                            "line":  9,
+                                            "line":  10,
                                             "kind":  "struct",
                                             "file":  "texture.odin"
                                         },
@@ -1344,7 +1344,7 @@
                                             "name":  "Filter_Mode",
                                             "signature":  "Filter_Mode :: enum {",
                                             "doc":  "Application-level default sampling filter.",
-                                            "line":  15,
+                                            "line":  16,
                                             "kind":  "enum",
                                             "file":  "texture.odin"
                                         },
@@ -1353,7 +1353,7 @@
                                             "name":  "Texture_Filter",
                                             "signature":  "Texture_Filter :: enum {",
                                             "doc":  "Per-texture or per-draw sampling filter. Default inherits the host\u0027s Filter_Mode.",
-                                            "line":  21,
+                                            "line":  22,
                                             "kind":  "enum",
                                             "file":  "texture.odin"
                                         },
@@ -1362,7 +1362,7 @@
                                             "name":  "Blend_Mode",
                                             "signature":  "Blend_Mode :: enum {",
                                             "doc":  "Blending policy for textures and sprites.",
-                                            "line":  28,
+                                            "line":  29,
                                             "kind":  "enum",
                                             "file":  "texture.odin"
                                         },
@@ -1371,7 +1371,7 @@
                                             "name":  "Texture_Usage",
                                             "signature":  "Texture_Usage :: enum {",
                                             "doc":  "",
-                                            "line":  35,
+                                            "line":  36,
                                             "kind":  "enum",
                                             "file":  "texture.odin"
                                         },
@@ -1380,7 +1380,7 @@
                                             "name":  "Asset_Scope",
                                             "signature":  "Asset_Scope :: enum {",
                                             "doc":  "Ownership lifetime scope for GPU and file-backed assets.\nApplication assets survive world resets; World assets are freed by release_world_assets.",
-                                            "line":  42,
+                                            "line":  43,
                                             "kind":  "enum",
                                             "file":  "texture.odin"
                                         },
@@ -1389,7 +1389,7 @@
                                             "name":  "Texture_Info",
                                             "signature":  "Texture_Info :: struct {",
                                             "doc":  "",
-                                            "line":  47,
+                                            "line":  48,
                                             "kind":  "struct",
                                             "file":  "texture.odin"
                                         },
@@ -1398,17 +1398,26 @@
                                             "name":  "Texture_Slot",
                                             "signature":  "Texture_Slot :: struct {",
                                             "doc":  "",
-                                            "line":  56,
+                                            "line":  57,
                                             "kind":  "struct",
                                             "file":  "texture.odin"
                                         },
                                         {
-                                            "body":  "Texture_Store :: struct {\n\trenderer:       ^sdl.Renderer,\n\tslots:          [dynamic]Texture_Slot,\n\tfree_list:      [dynamic]u32,\n\tdefault_filter: Filter_Mode,\n\twhite_texture:  Texture_Handle,\n}",
+                                            "body":  "Texture_Store :: struct {\n\trenderer:                ^sdl.Renderer,\n\tslots:                   [dynamic]Texture_Slot,\n\tfree_list:               [dynamic]u32,\n\tdefault_filter:          Filter_Mode,\n\twhite_texture:           Texture_Handle,\n\tparticle_circle_texture: Texture_Handle,\n\tparticle_glow_texture:   Texture_Handle,\n}",
                                             "name":  "Texture_Store",
                                             "signature":  "Texture_Store :: struct {",
                                             "doc":  "",
-                                            "line":  71,
+                                            "line":  72,
                                             "kind":  "struct",
+                                            "file":  "texture.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "texture_store_is_builtin",
+                                            "signature":  "texture_store_is_builtin :: proc(store: ^Texture_Store, idx: u32) -\u003e bool",
+                                            "doc":  "Return whether slot index idx belongs to one of Host\u0027s built-in internal textures.",
+                                            "line":  83,
+                                            "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
                                         {
@@ -1416,7 +1425,7 @@
                                             "name":  "texture_handle_valid",
                                             "signature":  "texture_handle_valid :: proc(handle: Texture_Handle) -\u003e bool",
                                             "doc":  "Return whether handle carries a non-zero generation (does not check live store membership).",
-                                            "line":  80,
+                                            "line":  92,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1425,7 +1434,7 @@
                                             "name":  "resolve_sdl_scale_mode",
                                             "signature":  "resolve_sdl_scale_mode :: proc(filter: Texture_Filter, default_filter: Filter_Mode) -\u003e sdl.ScaleMode",
                                             "doc":  "Map filter (resolved against default_filter when .Default) to SDL\u0027s ScaleMode.",
-                                            "line":  85,
+                                            "line":  97,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1434,7 +1443,7 @@
                                             "name":  "resolve_sdl_blend_mode",
                                             "signature":  "resolve_sdl_blend_mode :: proc(blend: Blend_Mode) -\u003e sdl.BlendMode",
                                             "doc":  "Map a framework Blend_Mode to SDL\u0027s BlendMode bitset.",
-                                            "line":  99,
+                                            "line":  111,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1443,7 +1452,7 @@
                                             "name":  "texture_store_init",
                                             "signature":  "texture_store_init :: proc(\n\tstore: ^Texture_Store,\n\trenderer: ^sdl.Renderer,\n\tdefault_filter: Filter_Mode,\n\tallocator: mem.Allocator,\n) -\u003e bool",
                                             "doc":  "Initialize store using renderer and default_filter, allocating slot tables with\nallocator and creating the built-in 1x1 white texture. Returns false on failure.",
-                                            "line":  116,
+                                            "line":  128,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1452,7 +1461,7 @@
                                             "name":  "texture_store_destroy",
                                             "signature":  "texture_store_destroy :: proc(store: ^Texture_Store)",
                                             "doc":  "Release all SDL textures and backing arrays owned by store.\nIn debug builds, logs a diagnostic if user-created textures were left undestroyed.",
-                                            "line":  140,
+                                            "line":  210,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1461,7 +1470,7 @@
                                             "name":  "texture_store_resolve",
                                             "signature":  "texture_store_resolve :: proc(store: ^Texture_Store, handle: Texture_Handle) -\u003e ^Texture_Slot",
                                             "doc":  "Resolve handle to a live Texture_Slot in store, returning nil if stale or invalid.",
-                                            "line":  167,
+                                            "line":  237,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1470,7 +1479,7 @@
                                             "name":  "texture_store_insert",
                                             "signature":  "texture_store_insert :: proc(\n\tstore: ^Texture_Store,\n\tsdl_texture: ^sdl.Texture,\n\twidth, height: i32,\n\tfilter: Texture_Filter,\n\tblend: Blend_Mode,\n\tscale_mode: sdl.ScaleMode,\n\tblend_mode: sdl.BlendMode,\n\tusage: Texture_Usage,\n\tscope: Asset_Scope,\n) -\u003e (\n\tTexture_Handle,\n\tbool,\n)",
                                             "doc":  "Allocate or reuse a slot in store and populate it with an SDL texture.",
-                                            "line":  181,
+                                            "line":  251,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1479,7 +1488,7 @@
                                             "name":  "texture_store_create_rgba",
                                             "signature":  "texture_store_create_rgba :: proc(\n\tstore: ^Texture_Store,\n\twidth, height: i32,\n\tpixels: []Color,\n\tfilter: Texture_Filter,\n\tblend: Blend_Mode,\n\tscope: Asset_Scope,\n) -\u003e (\n\tTexture_Handle,\n\tbool,\n)",
                                             "doc":  "Create a static RGBA32 texture in store from pixels (length \u003e= width * height).",
-                                            "line":  244,
+                                            "line":  314,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1488,7 +1497,7 @@
                                             "name":  "create_texture_rgba",
                                             "signature":  "create_texture_rgba :: proc(\n\thost: ^Host,\n\twidth, height: i32,\n\tpixels: []Color,\n\tfilter: Texture_Filter = .Default,\n\tblend: Blend_Mode = .Alpha,\n\tscope: Asset_Scope = .Application,\n) -\u003e (\n\tTexture_Handle,\n\tbool,\n)",
                                             "doc":  "Create a static RGBA32 GPU texture on host from pixels (row-major, 4 bytes per pixel).\nfilter defaults to the host\u0027s default_filter; blend defaults to standard alpha blending.\nThe caller owns the returned handle and should release it with destroy_texture (or\nrelease_world_assets when scope == .World).",
-                                            "line":  312,
+                                            "line":  382,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1497,7 +1506,7 @@
                                             "name":  "create_render_target",
                                             "signature":  "create_render_target :: proc(\n\thost: ^Host,\n\twidth, height: i32,\n\tfilter: Texture_Filter = .Default,\n\tblend: Blend_Mode = .Premultiplied_Alpha,\n\tscope: Asset_Scope = .Application,\n) -\u003e (\n\tTexture_Handle,\n\tbool,\n)",
                                             "doc":  "Create an offscreen render-target texture on host with dimensions width x height.\nblend defaults to .Premultiplied_Alpha so transparent offscreen targets composite\nover the scene without double-alpha darkening halos. Release with destroy_texture\n(or release_world_assets when scope == .World).",
-                                            "line":  330,
+                                            "line":  400,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1506,7 +1515,7 @@
                                             "name":  "resize_render_target",
                                             "signature":  "resize_render_target :: proc(host: ^Host, handle: Texture_Handle, width, height: i32) -\u003e bool",
                                             "doc":  "Resize an existing render target while preserving its Texture_Handle and incrementing\nits revision. Fails if handle is invalid, not a render target, currently bound in a\ndraw pass, or if dimensions are non-positive.",
-                                            "line":  384,
+                                            "line":  454,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1515,7 +1524,7 @@
                                             "name":  "destroy_texture",
                                             "signature":  "destroy_texture :: proc(host: ^Host, handle: Texture_Handle) -\u003e bool",
                                             "doc":  "Destroy a user-owned texture or render target and invalidate its handle.\nFails if handle is stale, refers to the host\u0027s built-in white texture, or is\ncurrently bound as an active render target.",
-                                            "line":  431,
+                                            "line":  501,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1524,7 +1533,7 @@
                                             "name":  "texture_store_replace_live",
                                             "signature":  "texture_store_replace_live :: proc(\n\thost: ^Host,\n\thandle: Texture_Handle,\n\treplacement_tex: ^sdl.Texture,\n\twidth, height: i32,\n\tfilter: Texture_Filter,\n\tblend: Blend_Mode,\n) -\u003e bool",
                                             "doc":  "Atomically replace a live texture slot\u0027s SDL_Texture in place (preserving its\nTexture_Handle and incrementing revision) and refresh any dependent materials.\nCaller transfers ownership of replacement_tex on success; on failure, replacement_tex\nis NOT destroyed so the caller can clean it up cleanly.",
-                                            "line":  476,
+                                            "line":  548,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1533,7 +1542,7 @@
                                             "name":  "texture_info",
                                             "signature":  "texture_info :: proc(host: ^Host, handle: Texture_Handle) -\u003e (Texture_Info, bool)",
                                             "doc":  "Return metadata (dimensions, filter, blend, usage, scope, revision) for a live texture handle.\nThe second return value is false if handle is invalid or destroyed.",
-                                            "line":  535,
+                                            "line":  607,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1542,7 +1551,7 @@
                                             "name":  "set_texture_filter",
                                             "signature":  "set_texture_filter :: proc(host: ^Host, handle: Texture_Handle, filter: Texture_Filter) -\u003e bool",
                                             "doc":  "Update the default sampling filter stored on handle (.Default, .Nearest, or .Linear).\nReturns false if handle is invalid or SDL fails to apply the mode.",
-                                            "line":  554,
+                                            "line":  626,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1551,7 +1560,7 @@
                                             "name":  "set_texture_blend",
                                             "signature":  "set_texture_blend :: proc(host: ^Host, handle: Texture_Handle, blend: Blend_Mode) -\u003e bool",
                                             "doc":  "Update the default blending policy stored on handle.\nReturns false if handle is invalid or SDL fails to apply the mode.",
-                                            "line":  575,
+                                            "line":  647,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1560,7 +1569,7 @@
                                             "name":  "set_default_texture_filter",
                                             "signature":  "set_default_texture_filter :: proc(host: ^Host, filter: Filter_Mode) -\u003e bool",
                                             "doc":  "Update host\u0027s application-wide default texture filter and reapply it to every\nlive texture configured with .Default, as well as the logical canvas if applicable.\nReturns false if SDL fails to update a texture\u0027s scale mode.",
-                                            "line":  596,
+                                            "line":  668,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1569,7 +1578,25 @@
                                             "name":  "host_white_texture",
                                             "signature":  "host_white_texture :: proc(host: ^Host) -\u003e Texture_Handle",
                                             "doc":  "Return the handle of the host\u0027s built-in 1x1 opaque white texture.",
-                                            "line":  620,
+                                            "line":  692,
+                                            "kind":  "proc",
+                                            "file":  "texture.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "host_particle_circle_texture",
+                                            "signature":  "host_particle_circle_texture :: proc(host: ^Host) -\u003e Texture_Handle",
+                                            "doc":  "Return the handle of the host\u0027s built-in 32x32 anti-aliased white circle particle texture.",
+                                            "line":  697,
+                                            "kind":  "proc",
+                                            "file":  "texture.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "host_particle_glow_texture",
+                                            "signature":  "host_particle_glow_texture :: proc(host: ^Host) -\u003e Texture_Handle",
+                                            "doc":  "Return the handle of the host\u0027s built-in 64x64 radial soft-glow particle texture.",
+                                            "line":  702,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         },
@@ -1578,7 +1605,7 @@
                                             "name":  "host_white_region",
                                             "signature":  "host_white_region :: proc(host: ^Host) -\u003e Sprite_Region",
                                             "doc":  "Return a 1x1 white Sprite_Region backed by the host\u0027s built-in white texture.\nPass a 1x1 white region inside your own sprite atlas to draw_solid_rect instead\nwhen solid quads should merge into the same GPU batch as adjacent atlas sprites.",
-                                            "line":  627,
+                                            "line":  709,
                                             "kind":  "proc",
                                             "file":  "texture.odin"
                                         }
@@ -5959,7 +5986,7 @@
                                             "name":  "inspector_draw_entities_tab",
                                             "signature":  "inspector_draw_entities_tab :: proc(\n\tdraw: ^Draw,\n\thost: ^Host,\n\tfont: Font_Handle,\n\tmouse: Native_Mouse,\n\thooks: Inspector_Entity_Hooks,\n\tui_scale, pad, row_h, inner_x, inner_w, start_y: f32,\n\tclip: Rect,\n\tc_btn, c_btn_hover, c_border, c_accent, c_accent_dim, c_gold, c_text, c_muted: Color,\n) -\u003e (\n\tnext_y: f32,\n\tok: bool,\n)",
                                             "doc":  "Internal helper: draw and handle interaction for the Entities tab inside draw_inspector.",
-                                            "line":  1283,
+                                            "line":  1335,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         }
@@ -8855,9 +8882,334 @@
                                   ],
                         "id":  "ldtk",
                         "desc":  "Zero-dependency LDtk 1.5.x (.ldtk / external .ldtkl) JSON loader with deduplicated tileset textures, batched layer drawing, typed entity custom fields, and greedy rectangle-merged collision AABBs."
+                    },
+                    {
+                        "symbols":  [
+                                        {
+                                            "body":  "Particle_Shape :: enum {\n\tPoint,  // Spawn at the exact emitter/burst origin.\n\tBox,    // Uniform random point inside a box of size shape_size ({width, height}).\n\tCircle, // Uniform random point inside an ellipse/circle of radii shape_size ({rx, ry}, or {r, r} when ry \u003c= 0).\n\tRing,   // Uniform random point on a ring between inner radius shape_size[1] and outer radius shape_size[0].\n}",
+                                            "name":  "Particle_Shape",
+                                            "signature":  "Particle_Shape :: enum {",
+                                            "doc":  "Emission volume shape used when spawning particles.",
+                                            "line":  9,
+                                            "kind":  "enum",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "Particle_Space :: enum {\n\tWorld, // Particles stay in world space after spawning (ideal for trails, smoke, sparks, dust).\n\tLocal, // Particles move with their parent emitter (ideal for shields, auras, attached flames).\n}",
+                                            "name":  "Particle_Space",
+                                            "signature":  "Particle_Space :: enum {",
+                                            "doc":  "Coordinate space used to simulate emitted particles.",
+                                            "line":  17,
+                                            "kind":  "enum",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "Particle_Visual :: enum {\n\tSquare,    // Built-in 1x1 crisp white square (host_white_texture).\n\tCircle,    // Built-in 32x32 anti-aliased disc (host_particle_circle_texture).\n\tSoft_Glow, // Built-in 64x64 smooth radial glow (host_particle_glow_texture).\n}",
+                                            "name":  "Particle_Visual",
+                                            "signature":  "Particle_Visual :: enum {",
+                                            "doc":  "Built-in Host texture shape used when no custom Texture_Handle is bound to an emitter or burst.",
+                                            "line":  23,
+                                            "kind":  "enum",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "Particle_Config :: struct {\n\tshape:               Particle_Shape,  // Spawn volume (.Point, .Box, .Circle, .Ring).\n\tshape_size:          Vec2,            // Box {w, h}, Circle {rx, ry}, or Ring {outer_r, inner_r}.\n\tspace:               Particle_Space,  // .World or .Local (follows moving emitter).\n\temit_rate:           f32,             // Continuous spawn rate in particles per second.\n\tburst_count:         int,             // Particles spawned on cycle start (when duration \u003e 0 or emit_rate \u003c= 0) and by particles_burst.\n\tduration:            f32,             // Emitter cycle length in seconds (\u003c= 0 emits continuously, or auto-uses lifetime_max for looping bursts).\n\tloop:                bool,            // Restart the emitter cycle automatically when duration elapses.\n\tlifetime_min:        f32,             // Minimum particle lifetime in seconds.\n\tlifetime_max:        f32,             // Maximum particle lifetime in seconds.\n\tspeed_min:           f32,             // Minimum initial speed in world units per second.\n\tspeed_max:           f32,             // Maximum initial speed in world units per second.\n\tangle_min_deg:       f32,             // Minimum launch angle in degrees (Y-up CCW; 0 = +X, 90 = +Y).\n\tangle_max_deg:       f32,             // Maximum launch angle in degrees.\n\tgravity:             Vec2,            // Constant acceleration in world units per second^2 (e.g. {0, -240}).\n\tdrag:                f32,             // Exponential velocity damping rate (\u003e= 0; higher slows faster).\n\trotation_min_deg:    f32,             // Minimum initial sprite rotation in degrees.\n\trotation_max_deg:    f32,             // Maximum initial sprite rotation in degrees.\n\tangular_vel_min_deg: f32,             // Minimum angular velocity in degrees per second.\n\tangular_vel_max_deg: f32,             // Maximum angular velocity in degrees per second.\n\talign_to_velocity:   bool,            // Rotate each particle to face its current velocity vector.\n\tsize_start_min:      f32,             // Minimum starting particle height/diameter in world units.\n\tsize_start_max:      f32,             // Maximum starting particle height/diameter in world units.\n\tsize_end_min:        f32,             // Minimum ending particle height/diameter in world units.\n\tsize_end_max:        f32,             // Maximum ending particle height/diameter in world units.\n\tsize_ease:           Ease,            // Easing curve interpolating size_start -\u003e size_end over lifetime.\n\taspect:              f32,             // Width/height ratio (\u003c= 0 defaults to 1.0; \u003e 1 stretches along X/velocity).\n\tcolor_start:         Color,           // Starting RGBA tint color.\n\tcolor_end:           Color,           // Ending RGBA tint color.\n\tcolor_ease:          Ease,            // Easing curve interpolating color_start -\u003e color_end over lifetime.\n\tvisual:              Particle_Visual, // Built-in shape used when no custom Texture_Handle is bound.\n\tblend:               Blend_Mode,      // Blend mode (.Alpha, .Additive, .Premultiplied_Alpha, .None).\n\tfilter:              Texture_Filter,  // Sampling filter (.Default, .Nearest, .Linear).\n\tframe_rect:          [4]f32,          // Optional {x, y, w, h} base frame in texture pixels; zero uses full sheet grid.\n\tframe_count:         int,             // Number of sprite frames in the strip/grid (\u003c= 1 = single frame).\n\tframe_cols:          int,             // Columns in the sprite grid (\u003c= 0 treats frames as one horizontal row).\n\tframe_fps:           f32,             // Flipbook playback rate in FPS (\u003c= 0 plays one full cycle across lifetime).\n\tanimate_frames:      bool,            // Advance through sprite frames over lifetime (flipbook animation).\n\trandom_start_frame:  bool,            // Pick a random starting frame index in 0 ..\u003c frame_count per particle.\n}",
+                                            "name":  "Particle_Config",
+                                            "signature":  "Particle_Config :: struct {",
+                                            "doc":  "Data-driven particle preset compatible with register_config(), .cfg prefab files, and the F4 inspector.\nAngles are specified in degrees (Y-up counter-clockwise: 0 = right, 90 = up, 180 = left, 270 = down).\nZero-valued configs fall back to sensible defaults via particle_config_normalize.",
+                                            "line":  32,
+                                            "kind":  "struct",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "Particle_Emitter_Handle :: struct {\n\tindex:      u32,\n\tgeneration: u32,\n}",
+                                            "name":  "Particle_Emitter_Handle",
+                                            "signature":  "Particle_Emitter_Handle :: struct {",
+                                            "doc":  "Generational handle referencing a continuous emitter managed inside a Particle_System.\nA zero-valued Particle_Emitter_Handle{} is always invalid.",
+                                            "line":  75,
+                                            "kind":  "struct",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "Particle :: struct {\n\tposition:          Vec2,\n\tprev_position:     Vec2,\n\tvelocity:          Vec2,\n\tgravity:           Vec2,\n\tdrag:              f32,\n\tage:               f32,\n\tlifetime:          f32,\n\tsize_start:        f32,\n\tsize_end:          f32,\n\taspect:            f32,\n\tsize_ease:         Ease,\n\trotation:          f32,\n\tprev_rotation:     f32,\n\tangular_vel:       f32,\n\talign_to_velocity: bool,\n\tcolor_start:       Color,\n\tcolor_end:         Color,\n\tcolor_ease:        Ease,\n\ttexture:           Texture_Handle,\n\tvisual:            Particle_Visual,\n\tblend:             Blend_Mode,\n\tfilter:            Texture_Filter,\n\tframe_rect:        [4]f32,\n\tframe_count:       i16,\n\tframe_cols:        i16,\n\tstart_frame:       i16,\n\tframe_fps:         f32,\n\tanimate_frames:    bool,\n\tlocal_emitter_id:  u32, // 0 = World space; non-zero = tracks matching Particle_Emitter.local_id.\n}",
+                                            "name":  "Particle",
+                                            "signature":  "Particle :: struct {",
+                                            "doc":  "One live simulated particle stored densely inside Particle_System.",
+                                            "line":  81,
+                                            "kind":  "struct",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "Particle_Emitter :: struct {\n\tconfig:        Particle_Config,\n\ttexture:       Texture_Handle,\n\tposition:      Vec2,\n\tprev_position: Vec2,\n\temit_accum:    f32,\n\telapsed:       f32,\n\tlocal_id:      u32,\n\tgeneration:    u32,\n\tcycle_started: bool,\n\tactive:        bool,\n\talive:         bool,\n}",
+                                            "name":  "Particle_Emitter",
+                                            "signature":  "Particle_Emitter :: struct {",
+                                            "doc":  "One managed continuous emitter stored inside Particle_System.",
+                                            "line":  114,
+                                            "kind":  "struct",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "Particle_System :: struct {\n\tallocator:         mem.Allocator,\n\tparticles:         []Particle,\n\tcount:             int,\n\temitters:          [dynamic]Particle_Emitter,\n\temitter_free_list: [dynamic]u32,\n\tnext_local_id:     u32,\n\trng_state:         u64,\n}",
+                                            "name":  "Particle_System",
+                                            "signature":  "Particle_System :: struct {",
+                                            "doc":  "Fixed-capacity, zero-hot-path-allocation 2D particle simulation and batching pool.\nCreate with particles_init (e.g. on host_allocators(host).world_allocator) and release with particles_destroy.",
+                                            "line":  130,
+                                            "kind":  "struct",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particle_config_default",
+                                            "signature":  "particle_config_default :: proc() -\u003e Particle_Config",
+                                            "doc":  "Return a ready-to-use default Particle_Config (upward soft-glow burst fading to transparent).",
+                                            "line":  141,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "register_particle_config",
+                                            "signature":  "register_particle_config :: proc(\n\thost: ^Host,\n\tpath: string,\n\tdefaults: Particle_Config =",
+                                            "doc":  "Register a hot-reloadable Particle_Config prefab stored in a .cfg file on host,\nattaching standard numeric bounds so the F4 inspector and manual edits stay valid.\nReturns the typed Config_Handle(Particle_Config) and whether registration succeeded.",
+                                            "line":  187,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_init",
+                                            "signature":  "particles_init :: proc(\n\tps: ^Particle_System,\n\tallocator: mem.Allocator,\n\tmax_particles: int = 1024,\n\tseed: u64 = 0x9E37_79B9_7F4A_7C15,\n)",
+                                            "doc":  "Initialize a Particle_System with capacity max_particles using allocator and optional PRNG seed.\nPre-allocates particle storage once so update, burst, and draw never allocate on the heap.",
+                                            "line":  240,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_destroy",
+                                            "signature":  "particles_destroy :: proc(ps: ^Particle_System)",
+                                            "doc":  "Release all memory owned by ps. Safe to call on a zeroed or arena-backed Particle_System.",
+                                            "line":  258,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_clear",
+                                            "signature":  "particles_clear :: proc(ps: ^Particle_System)",
+                                            "doc":  "Clear all active particles in ps without destroying registered continuous emitters.",
+                                            "line":  271,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_count",
+                                            "signature":  "particles_count :: proc(ps: ^Particle_System) -\u003e int",
+                                            "doc":  "Return the number of currently active particles in ps.",
+                                            "line":  278,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_capacity",
+                                            "signature":  "particles_capacity :: proc(ps: ^Particle_System) -\u003e int",
+                                            "doc":  "Return the maximum particle capacity of ps.",
+                                            "line":  283,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_next_u64",
+                                            "signature":  "particles_next_u64 :: #force_inline proc \"contextless\" (ps: ^Particle_System) -\u003e u64",
+                                            "doc":  "Internal fast xorshift64* PRNG returning a uniform u64.",
+                                            "line":  288,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_rand01",
+                                            "signature":  "particles_rand01 :: #force_inline proc \"contextless\" (ps: ^Particle_System) -\u003e f32",
+                                            "doc":  "Internal PRNG helper returning a uniform f32 in [0, 1).",
+                                            "line":  301,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_rand_range",
+                                            "signature":  "particles_rand_range :: #force_inline proc \"contextless\" (ps: ^Particle_System, a, b: f32) -\u003e f32",
+                                            "doc":  "Internal PRNG helper returning a uniform f32 in [lo, hi] (handles inverted lo \u003e hi cleanly).",
+                                            "line":  307,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_sample_shape",
+                                            "signature":  "particles_sample_shape :: proc(ps: ^Particle_System, shape: Particle_Shape, shape_size: Vec2) -\u003e Vec2",
+                                            "doc":  "Internal helper: sample a local spawn offset according to shape and shape_size.",
+                                            "line":  317,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_spawn_one",
+                                            "signature":  "particles_spawn_one :: proc(\n\tps: ^Particle_System,\n\torigin: Vec2,\n\tcfg: Particle_Config,\n\ttexture: Texture_Handle,\n\tlocal_emitter_id: u32,\n) -\u003e bool",
+                                            "doc":  "Internal helper: spawn one particle into ps at origin using cfg, optional texture, and optional local_id.\nWhen ps is full, returns false without allocating.",
+                                            "line":  344,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_burst",
+                                            "signature":  "particles_burst :: proc(\n\tps: ^Particle_System,\n\tposition: Vec2,\n\tcfg: Particle_Config,\n\tcount: int = 0,\n\ttexture: Texture_Handle =",
+                                            "doc":  "Spawn a one-shot burst of particles at position using cfg and optional custom texture.\nIf count \u003c= 0, uses cfg.burst_count (defaulting to 16 if both are \u003c= 0).\nReturns the number of particles actually spawned (capped by remaining pool capacity).",
+                                            "line":  433,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_resolve_emitter",
+                                            "signature":  "particles_resolve_emitter :: proc(ps: ^Particle_System, handle: Particle_Emitter_Handle) -\u003e ^Particle_Emitter",
+                                            "doc":  "Resolve handle to a live Particle_Emitter inside ps, or nil if invalid or removed.",
+                                            "line":  458,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_emitter_valid",
+                                            "signature":  "particles_emitter_valid :: proc(ps: ^Particle_System, handle: Particle_Emitter_Handle) -\u003e bool",
+                                            "doc":  "Return whether handle refers to a live emitter in ps.",
+                                            "line":  470,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_add_emitter",
+                                            "signature":  "particles_add_emitter :: proc(\n\tps: ^Particle_System,\n\tposition: Vec2,\n\tcfg: Particle_Config,\n\ttexture: Texture_Handle =",
+                                            "doc":  "Add a continuous particle emitter to ps at position using cfg and optional custom texture.\nWhen cfg.space == .Local, particles spawned by this emitter automatically move with it whenever\nparticles_set_emitter_pos is called. Returns a generational Particle_Emitter_Handle.",
+                                            "line":  477,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_remove_emitter",
+                                            "signature":  "particles_remove_emitter :: proc(ps: ^Particle_System, handle: Particle_Emitter_Handle) -\u003e bool",
+                                            "doc":  "Remove an emitter from ps. Particles already spawned by it finish out their remaining lifetime.",
+                                            "line":  529,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_set_emitter_pos",
+                                            "signature":  "particles_set_emitter_pos :: proc(\n\tps: ^Particle_System,\n\thandle: Particle_Emitter_Handle,\n\tposition: Vec2,\n\tteleport: bool = false,\n)",
+                                            "doc":  "Update a continuous emitter\u0027s position. If teleport is true, resets prev_position so\nlocal-space particles and fast-motion trail sub-stepping do not bridge the jump.",
+                                            "line":  546,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_set_emitter_config",
+                                            "signature":  "particles_set_emitter_config :: proc(ps: ^Particle_System, handle: Particle_Emitter_Handle, cfg: Particle_Config)",
+                                            "doc":  "Replace a continuous emitter\u0027s Particle_Config (ideal for live-reloading .cfg presets).\nIf loop is enabled on a finished emitter, resumes it automatically.",
+                                            "line":  564,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_restart_emitter",
+                                            "signature":  "particles_restart_emitter :: proc(ps: ^Particle_System, handle: Particle_Emitter_Handle)",
+                                            "doc":  "Restart an emitter from t = 0 (firing its opening cycle burst if configured) and mark it active.",
+                                            "line":  580,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_set_emitter_texture",
+                                            "signature":  "particles_set_emitter_texture :: proc(ps: ^Particle_System, handle: Particle_Emitter_Handle, texture: Texture_Handle)",
+                                            "doc":  "Bind or clear a custom Texture_Handle on a continuous emitter (zero handle uses cfg.visual).",
+                                            "line":  592,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_set_emitter_active",
+                                            "signature":  "particles_set_emitter_active :: proc(ps: ^Particle_System, handle: Particle_Emitter_Handle, active: bool)",
+                                            "doc":  "Enable or pause emission on a continuous emitter (resetting elapsed time when reactivated after expiry).",
+                                            "line":  600,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_emitter_burst",
+                                            "signature":  "particles_emitter_burst :: proc(ps: ^Particle_System, handle: Particle_Emitter_Handle, count: int = 0) -\u003e int",
+                                            "doc":  "Fire an immediate burst from an existing emitter using its current position, config, and texture.\nWhen em.config.space == .Local, burst particles also track the emitter as it moves.",
+                                            "line":  615,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_update",
+                                            "signature":  "particles_update :: proc(ps: ^Particle_System, dt: f32)",
+                                            "doc":  "Advance all active particles and continuous emitters in ps by dt seconds.\nHandles prev_position capture for draw interpolation, gravity/drag integration, local-space\nemitter motion tracking, sub-stepped emission along fast-moving emitter paths, and swap-remove cleanup.",
+                                            "line":  638,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particle_resolve_texture",
+                                            "signature":  "particle_resolve_texture :: proc(store: ^Texture_Store, p: ^Particle) -\u003e Texture_Handle",
+                                            "doc":  "Internal helper: resolve a particle\u0027s active Texture_Handle (custom or built-in shape).",
+                                            "line":  770,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particle_compute_uvs",
+                                            "signature":  "particle_compute_uvs :: proc(\n\tp: ^Particle,\n\tslot: ^Texture_Slot,\n\tt: f32,\n) -\u003e (\n\tu0, v0, u1, v1: f32,\n)",
+                                            "doc":  "Internal helper: compute UV rect for particle p on texture slot at normalized lifetime progress t.",
+                                            "line":  786,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "particles_draw",
+                                            "signature":  "particles_draw :: proc(draw: ^Draw, ps: ^Particle_System, alpha: f32 = 1) -\u003e bool",
+                                            "doc":  "Draw all active particles in ps inside the active render pass (World, Screen, or Target).\nGroups particles by (texture, blend, filter) into temp vertex buffers and submits one batched\nGPU draw call per unique material state. Pass frame.alpha (0..1) for smooth sub-tick interpolation.",
+                                            "line":  866,
+                                            "kind":  "proc",
+                                            "file":  "particles.odin"
+                                        }
+                                    ],
+                        "title":  "2D Particle System",
+                        "files":  [
+                                      "particles.odin"
+                                  ],
+                        "id":  "particles",
+                        "desc":  "Fixed-capacity batched Particle_System, World \u0026 Local space continuous emitters, one-shot bursts, built-in Square/Circle/Soft_Glow visuals, flipbook/random-frame sprites, and .cfg prefabs."
                     }
                 ],
-    "generatedAt":  "2026-12-04 20:36 UTC",
-    "totalSymbols":  968
+    "generatedAt":  "2026-12-04 22:04 UTC",
+    "totalSymbols":  1006
 };
 

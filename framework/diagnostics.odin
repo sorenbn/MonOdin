@@ -167,7 +167,7 @@ collect_resource_stats :: proc(host: ^Host) -> Resource_Stats {
 
 	for slot, idx in host.textures.slots {
 		if !slot.alive ||
-		   u32(idx) == host.textures.white_texture.index ||
+		   texture_store_is_builtin(&host.textures, u32(idx)) ||
 		   (default_font_tex.generation != 0 && u32(idx) == default_font_tex.index) {
 			continue
 		}

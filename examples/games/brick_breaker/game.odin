@@ -130,6 +130,8 @@ Game_State :: struct {
 World_State :: struct {
 	camera:             framework.Camera,
 	entities:           framework.Entity_Pool(Entity),
+	particles:          framework.Particle_System,
+	ball_trail:         framework.Particle_Emitter_Handle,
 	colliders:          [dynamic]framework.Collider,
 	collision_counters: framework.Collision_Counters,
 	paddle_id:          framework.Entity_Id,
@@ -638,6 +640,32 @@ reset_world :: proc(state: ^Game_State, host: ^framework.Host) -> bool {
 	brick_start_y := ARENA_INNER_TOP - 24
 
 	world.bricks_remaining = 0
+	framework.particles_init(&world.particles, allocators.world_allocator, 512)
+	trail_cfg := framework.Particle_Config{
+		shape          = .Circle,
+		shape_size     = {2, 2},
+		space          = .World,
+		emit_rate      = 75,
+		lifetime_min   = 0.14,
+		lifetime_max   = 0.24,
+		speed_min      = 0,
+		speed_max      = 12,
+		angle_min_deg  = 0,
+		angle_max_deg  = 360,
+		drag           = 3.0,
+		size_start_min = 7,
+		size_start_max = 9,
+		size_end_min   = 1,
+		size_end_max   = 2,
+		size_ease      = .Quadratic_Out,
+		aspect         = 1,
+		color_start    = framework.color_with_alpha(framework.DEEP_SKY_BLUE, 175),
+		color_end      = framework.color_with_alpha(framework.CYAN, 0),
+		color_ease     = .Linear,
+		visual         = .Soft_Glow,
+		blend          = .Additive,
+	}
+	world.ball_trail = framework.particles_add_emitter(&world.particles, ball_pos, trail_cfg, active = false)
 	for row in 0 ..< bricks_cfg.rows {
 		row_tint := row_colors[row % len(row_colors)]
 		points := (bricks_cfg.rows - row) * 100
@@ -743,6 +771,8 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 	// Allow Space / Gamepad South to restart immediately from Won or Lost screens.
 	if world.play_state == .Won || world.play_state == .Lost {
 		step_effects(world, tick.dt)
+		framework.particles_set_emitter_active(&world.particles, world.ball_trail, false)
+		framework.particles_update(&world.particles, tick.dt)
 		framework.flush_entity_pool(&world.entities)
 		if framework.action_pressed(tick.input, framework.Action_Id(Action.Launch)) {
 			if !reset_world(state, host) {
@@ -792,9 +822,12 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 		if bdata, ok := &ball.kind.(Ball_Data); ok {
 			_ = framework.advance_animation(host, &bdata.anim, tick.dt)
 		}
+		framework.particles_set_emitter_pos(&world.particles, world.ball_trail, ball.position, world.play_state != .Playing)
+		framework.particles_set_emitter_active(&world.particles, world.ball_trail, world.play_state == .Playing)
 	}
 
 	step_effects(world, tick.dt)
+	framework.particles_update(&world.particles, tick.dt)
 	framework.flush_entity_pool(&world.entities)
 	framework.host_set_world_diagnostics(host, framework.entity_count(&world.entities), world.collision_counters)
 	return true
@@ -909,6 +942,10 @@ draw :: proc(
 				return false
 			}
 		}
+	}
+
+	if !framework.particles_draw(target, &world.particles, frame.alpha) {
+		return false
 	}
 
 	if !framework.end_world_pass(target) {

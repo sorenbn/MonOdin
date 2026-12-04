@@ -765,7 +765,7 @@ release_world_assets :: proc(host: ^Host) {
 	tex_store := &host.textures
 	for idx in 0 ..< len(tex_store.slots) {
 		slot := &tex_store.slots[idx]
-		if !slot.alive || slot.scope != .World || u32(idx) == tex_store.white_texture.index {
+		if !slot.alive || slot.scope != .World || texture_store_is_builtin(tex_store, u32(idx)) {
 			continue
 		}
 		handle := Texture_Handle{index = u32(idx), generation = slot.generation}

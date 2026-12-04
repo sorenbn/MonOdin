@@ -1196,7 +1196,13 @@ inspector_draw_configs_tab :: proc(
 
 		case .Array_Float, .Array_Int, .Array_Uint:
 			count := min(f.elem_count, 4)
-			block_h := f32(12) * ui_scale + row_h
+			is_u8_color := f.kind == .Array_Uint && f.size == 4 && count == 4
+			has_arr_slider := f.hint.kind == .Slider && f.hint.max > f.hint.min
+			arr_min := f.hint.min if has_arr_slider else f64(0)
+			arr_max := f.hint.max if has_arr_slider else f64(255)
+			use_sliders := has_arr_slider || is_u8_color
+
+			block_h := (f32(12) * ui_scale + f32(16) * ui_scale) if use_sliders else (f32(12) * ui_scale + row_h)
 			if y + block_h >= clip.y && y <= clip.y + clip.h {
 				if !draw_text(draw, font, {inner_x, y}, f.name, {scale = ui_scale, color = c_text}) {
 					return y, false
@@ -1206,9 +1212,8 @@ inspector_draw_configs_tab :: proc(
 				if f.elem_count == 4 {
 					swatch_col: Color
 					show_swatch := false
-					if f.kind == .Array_Uint && f.size == 4 {
-						raw_c := (^Color)(field_ptr)^
-						swatch_col = raw_c
+					if is_u8_color {
+						swatch_col = (^Color)(field_ptr)^
 						show_swatch = true
 					} else if f.kind == .Array_Float && f.size == 16 {
 						raw_f := (^[4]f32)(field_ptr)^
@@ -1230,43 +1235,90 @@ inspector_draw_configs_tab :: proc(
 				comp_y := y + f32(11) * ui_scale
 				gap := f32(3) * ui_scale
 				cell_w := (inner_w - gap * f32(max(count - 1, 0))) / f32(max(count, 1))
-				btn_w := f32(12) * ui_scale
 
-				for ci in 0 ..< count {
-					cx := inner_x + f32(ci) * (cell_w + gap)
-					cv := inspector_read_array_elem_f64(field_ptr, f, ci)
-					c_str := fmt.tprintf("%.2g", cv) if f.kind == .Array_Float else fmt.tprintf("%.0f", cv)
+				if use_sliders {
+					rgba_fills := [4]Color{{205, 65, 65, 255}, {65, 190, 95, 255}, {75, 135, 235, 255}, {165, 175, 190, 255}}
+					rgba_tags := [4]string{"R", "G", "B", "A"}
+					xy_tags := [4]string{"X", "Y", "Z", "W"}
 
-					m_r := Rect{cx, comp_y, btn_w, row_h - f32(3) * ui_scale}
-					p_r := Rect{cx + cell_w - btn_w, comp_y, btn_w, row_h - f32(3) * ui_scale}
+					for ci in 0 ..< count {
+						cx := inner_x + f32(ci) * (cell_w + gap)
+						cv := inspector_read_array_elem_f64(field_ptr, f, ci)
+						track := Rect{cx, comp_y, cell_w, f32(14) * ui_scale}
+						wid := inspector_widget_id(st.selected_config, f_idx, ci + 1)
 
-					if !draw_text(draw, font, {cx + cell_w * 0.5, comp_y + f32(3) * ui_scale}, c_str, {scale = ui_scale, color = c_accent, align = .Center}) {
-						return y, false
+						hovered := mouse.inside && inspector_pt_in_rect(mouse.position, track) && inspector_pt_in_rect(mouse.position, clip)
+						if hovered && mouse.left_pressed {
+							st.active_slider_id = wid
+						}
+
+						dragging := st.active_slider_id == wid && mouse.left_down
+						if dragging && track.w > 1 {
+							t := clamp(f64((mouse.position[0] - track.x) / track.w), f64(0), f64(1))
+							new_val := arr_min + t * (arr_max - arr_min)
+							if f.kind != .Array_Float {
+								new_val = math.round(new_val)
+							}
+							if abs(new_val - cv) > 1e-5 {
+								cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
+								if alloc_err == nil {
+									mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
+									cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
+									inspector_write_array_elem_f64(cand_f, f, ci, new_val)
+									inspector_commit_candidate(host, meta.id, cand)
+									cv = inspector_read_array_elem_f64(field_ptr, f, ci)
+								}
+							}
+						}
+
+						t_draw := clamp(f32((cv - arr_min) / max(arr_max - arr_min, 1e-9)), f32(0), f32(1))
+						fill_w := track.w * t_draw
+						fill_col := rgba_fills[ci] if is_u8_color else (c_accent if dragging else c_accent_dim)
+						tag := rgba_tags[ci] if is_u8_color else xy_tags[ci]
+						val_lbl := fmt.tprintf("%s:%.0f", tag, cv) if (is_u8_color || f.kind != .Array_Float || abs(cv) >= 10) else fmt.tprintf("%s:%.1f", tag, cv)
+
+						if !draw_solid_rect(draw, track, {36, 42, 54, 255}) ||
+						   !draw_solid_rect(draw, {track.x, track.y, fill_w, track.h}, fill_col) ||
+						   !draw_rect_outline(draw, track, c_accent if (hovered || dragging) else c_border) ||
+						   !draw_text(draw, font, {track.x + track.w * 0.5, track.y + f32(3) * ui_scale}, val_lbl, {scale = ui_scale, color = c_text, align = .Center}) {
+							return y, false
+						}
 					}
+				} else {
+					btn_w := f32(12) * ui_scale
+					for ci in 0 ..< count {
+						cx := inner_x + f32(ci) * (cell_w + gap)
+						cv := inspector_read_array_elem_f64(field_ptr, f, ci)
+						c_str := fmt.tprintf("%.2g", cv) if f.kind == .Array_Float else fmt.tprintf("%.0f", cv)
 
-					step := inspector_default_step(f.kind, cv)
-					if f.kind == .Array_Uint && f.size == 4 {
-						step = 8
-					}
-					delta: f64 = 0
-					if clicked, b_ok := inspector_button(draw, font, m_r, "-", mouse, ui_scale, clip, c_btn, c_btn_hover, c_border, c_text); !b_ok {
-						return y, false
-					} else if clicked {
-						delta = -step
-					}
-					if clicked, b_ok := inspector_button(draw, font, p_r, "+", mouse, ui_scale, clip, c_btn, c_btn_hover, c_border, c_text); !b_ok {
-						return y, false
-					} else if clicked {
-						delta = step
-					}
+						m_r := Rect{cx, comp_y, btn_w, row_h - f32(3) * ui_scale}
+						p_r := Rect{cx + cell_w - btn_w, comp_y, btn_w, row_h - f32(3) * ui_scale}
 
-					if delta != 0 {
-						cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
-						if alloc_err == nil {
-							mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
-							cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
-							inspector_write_array_elem_f64(cand_f, f, ci, cv + delta)
-							inspector_commit_candidate(host, meta.id, cand)
+						if !draw_text(draw, font, {cx + cell_w * 0.5, comp_y + f32(3) * ui_scale}, c_str, {scale = ui_scale, color = c_accent, align = .Center}) {
+							return y, false
+						}
+
+						step := inspector_default_step(f.kind, cv)
+						delta: f64 = 0
+						if clicked, b_ok := inspector_button(draw, font, m_r, "-", mouse, ui_scale, clip, c_btn, c_btn_hover, c_border, c_text); !b_ok {
+							return y, false
+						} else if clicked {
+							delta = -step
+						}
+						if clicked, b_ok := inspector_button(draw, font, p_r, "+", mouse, ui_scale, clip, c_btn, c_btn_hover, c_border, c_text); !b_ok {
+							return y, false
+						} else if clicked {
+							delta = step
+						}
+
+						if delta != 0 {
+							cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
+							if alloc_err == nil {
+								mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
+								cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
+								inspector_write_array_elem_f64(cand_f, f, ci, cv + delta)
+								inspector_commit_candidate(host, meta.id, cand)
+							}
 						}
 					}
 				}

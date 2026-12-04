@@ -98,6 +98,7 @@ World_State :: struct {
 	camera:             framework.Camera,
 	prev_camera_pos:    [2]f32,
 	entities:           framework.Entity_Pool(World_Entity),
+	particles:          framework.Particle_System,
 	colliders:          [dynamic]framework.Collider,
 	spatial_grid:       framework.Spatial_Grid_Provider,
 	collision_counters: framework.Collision_Counters,
@@ -162,6 +163,7 @@ reset_world :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 	world.win_banner = "LEVEL CLEAR!"
 
 	framework.entity_pool_init(&world.entities, allocs.world_allocator, 64)
+	framework.particles_init(&world.particles, allocs.world_allocator, 512)
 
 	level, has_level := framework.ldtk_find_level(&state.ldtk_map, "Level_0")
 	if !has_level && len(state.ldtk_map.levels) > 0 {
@@ -307,6 +309,129 @@ clamp_camera_to_level :: proc(target: [2]f32, level_size: [2]f32) -> [2]f32 {
 	return res
 }
 
+// Emit a subtle pixel-art dust puff at the player's feet on jump or landing.
+emit_dust_puff :: proc(ps: ^framework.Particle_System, feet_pos: framework.Vec2, count: int) {
+	cfg := framework.Particle_Config{
+		shape          = .Box,
+		shape_size     = {8, 2},
+		space          = .World,
+		lifetime_min   = 0.18,
+		lifetime_max   = 0.34,
+		speed_min      = 14,
+		speed_max      = 42,
+		angle_min_deg  = 15,
+		angle_max_deg  = 165,
+		gravity        = {0, -25},
+		drag           = 3.5,
+		size_start_min = 2.5,
+		size_start_max = 4.0,
+		size_end_min   = 0.5,
+		size_end_max   = 1.2,
+		size_ease      = .Quadratic_Out,
+		aspect         = 1,
+		color_start    = framework.color_with_alpha(framework.WHEAT, 190),
+		color_end      = framework.color_with_alpha(framework.LIGHT_SLATE_GRAY, 0),
+		color_ease     = .Linear,
+		visual         = .Circle,
+		blend          = .Alpha,
+	}
+	_ = framework.particles_burst(ps, feet_pos, cfg, count)
+}
+
+// Emit an additive sparkle burst tinted to match a collected gem.
+emit_coin_burst :: proc(ps: ^framework.Particle_System, center: framework.Vec2, tint: framework.Color) {
+	cfg := framework.Particle_Config{
+		shape             = .Circle,
+		shape_size        = {4, 4},
+		space             = .World,
+		lifetime_min      = 0.25,
+		lifetime_max      = 0.55,
+		speed_min         = 28,
+		speed_max         = 88,
+		angle_min_deg     = 0,
+		angle_max_deg     = 360,
+		gravity           = {0, -90},
+		drag              = 2.2,
+		align_to_velocity = true,
+		size_start_min    = 4.5,
+		size_start_max    = 7.5,
+		size_end_min      = 1.0,
+		size_end_max      = 2.0,
+		size_ease         = .Quadratic_Out,
+		aspect            = 1.4,
+		color_start       = tint,
+		color_end         = framework.color_with_alpha(framework.WHITE, 0),
+		color_ease        = .Linear,
+		visual            = .Soft_Glow,
+		blend             = .Additive,
+	}
+	_ = framework.particles_burst(ps, center, cfg, 16)
+}
+
+// Emit a crisp red/orange hit burst when touching hazard spikes.
+emit_death_burst :: proc(ps: ^framework.Particle_System, center: framework.Vec2) {
+	cfg := framework.Particle_Config{
+		shape          = .Point,
+		space          = .World,
+		lifetime_min   = 0.25,
+		lifetime_max   = 0.55,
+		speed_min      = 40,
+		speed_max      = 130,
+		angle_min_deg  = 0,
+		angle_max_deg  = 360,
+		gravity        = {0, -240},
+		drag           = 1.5,
+		size_start_min = 3,
+		size_start_max = 5,
+		size_end_min   = 0.5,
+		size_end_max   = 1.5,
+		size_ease      = .Quadratic_Out,
+		aspect         = 1,
+		color_start    = framework.CRIMSON,
+		color_end      = framework.color_with_alpha(framework.ORANGE, 0),
+		color_ease     = .Linear,
+		visual         = .Square,
+		blend          = .Additive,
+	}
+	_ = framework.particles_burst(ps, center, cfg, 24)
+}
+
+// Emit celebratory bursts and a gentle fountain when reaching the summit goal flag.
+emit_goal_confetti :: proc(ps: ^framework.Particle_System, center: framework.Vec2) {
+	colors := [4]framework.Color{framework.GOLD, framework.EMERALD, framework.DEEP_SKY_BLUE, framework.HOT_PINK}
+	for col in colors {
+		cfg := framework.Particle_Config{
+			shape               = .Box,
+			shape_size          = {12, 6},
+			space               = .World,
+			lifetime_min        = 0.65,
+			lifetime_max        = 1.35,
+			speed_min           = 45,
+			speed_max           = 125,
+			angle_min_deg       = 45,
+			angle_max_deg       = 135,
+			gravity             = {0, -140},
+			drag                = 1.1,
+			rotation_min_deg    = 0,
+			rotation_max_deg    = 360,
+			angular_vel_min_deg = -240,
+			angular_vel_max_deg = 240,
+			size_start_min      = 3,
+			size_start_max      = 5,
+			size_end_min        = 1.5,
+			size_end_max        = 2.5,
+			size_ease           = .Linear,
+			aspect              = 1.6,
+			color_start         = col,
+			color_end           = framework.color_with_alpha(col, 0),
+			color_ease          = .Quadratic_In,
+			visual              = .Square,
+			blend               = .Alpha,
+		}
+		_ = framework.particles_burst(ps, center, cfg, 14)
+	}
+}
+
 // Step the swept AABB platformer controller for one fixed tick.
 step_player_controller :: proc(
 	world: ^World_State,
@@ -320,6 +445,8 @@ step_player_controller :: proc(
 ) {
 	p := &world.player
 	p.prev_position = p.position
+	was_grounded := p.grounded
+	pre_land_vy := p.velocity[1]
 
 	if move_x > 0.05 {
 		p.facing_right = true
@@ -371,6 +498,7 @@ step_player_controller :: proc(
 		p.coyote_timer = 0
 		p.jump_buf_timer = 0
 		p.jumps_made += 1
+		emit_dust_puff(&world.particles, {p.position[0] + PLAYER_BOX_W * 0.5, p.position[1]}, 7)
 	}
 
 	// Variable jump height when jump button is released early while ascending.
@@ -507,6 +635,10 @@ step_player_controller :: proc(
 		}
 	}
 
+	if !was_grounded && p.grounded && pre_land_vy < -75 {
+		emit_dust_puff(&world.particles, {p.position[0] + PLAYER_BOX_W * 0.5, p.position[1]}, 9)
+	}
+
 	if p.grounded && abs(p.velocity[0]) > 12 {
 		p.run_anim_time += dt * 10
 	} else {
@@ -517,6 +649,7 @@ step_player_controller :: proc(
 	p_box := player_aabb(p.position)
 	haz_hits := make([dynamic]framework.World_Hit, 0, 4, context.temp_allocator)
 	if len(framework.world_overlap_aabb(source, p_box, &haz_hits, {mask = LAYER_HAZARD}, &world.collision_counters)) > 0 {
+		emit_death_burst(&world.particles, {p.position[0] + PLAYER_BOX_W * 0.5, p.position[1] + PLAYER_BOX_H * 0.5})
 		p.deaths += 1
 		respawn_player(world)
 		return
@@ -534,6 +667,7 @@ step_player_controller :: proc(
 				k.collected = true
 				world.score += k.points
 				world.coins_collected += 1
+				emit_coin_burst(&world.particles, e.position + e.size * 0.5, k.tint)
 				_ = framework.destroy_entity(&world.entities, e.id)
 			}
 		case Goal_Data:
@@ -541,6 +675,7 @@ step_player_controller :: proc(
 				k.reached = true
 				world.won = true
 				world.score += k.bonus
+				emit_goal_confetti(&world.particles, e.position + e.size * 0.5)
 			}
 		}
 	}
@@ -681,6 +816,8 @@ update :: proc(state: ^Platformer_State, host: ^framework.Host, tick: framework.
 		world.player.prev_position = world.player.position
 	}
 
+	framework.particles_update(&world.particles, tick.dt)
+
 	// Smooth damped camera follow with look-ahead, level-bounds clamping, and
 	// previous-tick capture so draw() interpolates camera and player with the same frame.alpha.
 	world.prev_camera_pos = world.camera.position
@@ -777,6 +914,10 @@ draw :: proc(
 		) {
 			return false
 		}
+	}
+
+	if !framework.particles_draw(target, &world.particles, frame.alpha) {
+		return false
 	}
 
 	if !framework.end_world_pass(target) {
@@ -955,23 +1096,34 @@ run_platformer_verify :: proc() -> int {
 			return false
 		}
 
-		// Verify LDtk map structure, layer order (Backdrop bottom -> Collision -> Entities top),
+		// Verify LDtk map structure, bottom-to-top layer order (Backdrop < Collision < Entities),
 		// greedy AABB compression, and typed entity custom fields.
 		m := &vs.inner.ldtk_map
 		lvl, has_lvl := framework.ldtk_find_level(m, "Level_0")
-		if !has_lvl || len(lvl.layers) != 3 {
+		if !has_lvl || len(lvl.layers) < 3 {
 			fmt.eprintln("FAIL: Level_0 missing or wrong layer count.")
 			vs.failed = true
 			return false
 		}
-		if lvl.layers[0].identifier != "Backdrop" || lvl.layers[1].identifier != "Collision" || lvl.layers[2].identifier != "Entities" {
-			fmt.eprintf("FAIL: expected bottom-to-top layers Backdrop/Collision/Entities, got %s/%s/%s.\n", lvl.layers[0].identifier, lvl.layers[1].identifier, lvl.layers[2].identifier)
+		backdrop_idx, collision_idx, entities_idx := -1, -1, -1
+		for l, idx in lvl.layers {
+			switch l.identifier {
+			case "Backdrop":
+				backdrop_idx = idx
+			case "Collision":
+				collision_idx = idx
+			case "Entities":
+				entities_idx = idx
+			}
+		}
+		if backdrop_idx < 0 || collision_idx < 0 || entities_idx < 0 || !(backdrop_idx < collision_idx && collision_idx < entities_idx) {
+			fmt.eprintf("FAIL: expected bottom-to-top layers Backdrop < Collision < Entities (got %d/%d/%d).\n", backdrop_idx, collision_idx, entities_idx)
 			vs.failed = true
 			return false
 		}
 		// Check flipped grass tile was decoded properly.
 		saw_flip := false
-		for t in lvl.layers[0].tiles {
+		for t in lvl.layers[backdrop_idx].tiles {
 			if .Horizontal in t.flip {
 				saw_flip = true
 				break
@@ -984,7 +1136,7 @@ run_platformer_verify :: proc() -> int {
 		}
 		// Check Goal entity's custom fields (String, Int, Point, Bool, Float).
 		goal_ok := false
-		for &e in lvl.layers[2].entities {
+		for &e in lvl.layers[entities_idx].entities {
 			if e.identifier == "Goal" {
 				pt, has_pt := framework.ldtk_field_point(&e, "checkpoint")
 				if framework.ldtk_field_string(&e, "title") == "SUMMIT REACHED!" &&
@@ -1005,7 +1157,7 @@ run_platformer_verify :: proc() -> int {
 		w := vs.inner.world
 		// Count raw solid IntGrid cells vs merged solid AABBs (expect huge reduction!).
 		raw_solid := 0
-		for v in lvl.layers[1].int_grid {
+		for v in lvl.layers[collision_idx].int_grid {
 			if v == 1 {
 				raw_solid += 1
 			}

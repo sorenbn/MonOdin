@@ -396,6 +396,7 @@ step_ball_sweeps :: proc(
 				_ = framework.play_sound(host, audio.paddle_hit, .SFX, 0.85)
 			}
 			spawn_hit_sparks(world, hit.point, hit.normal, paddle_tint, 3)
+			emit_arena_burst(world, hit.point, paddle_tint, 10, 120, soft_glow = true)
 
 		case LAYER_BRICK:
 			// Re-verify brick is still alive before awarding score so simultaneous contacts
@@ -424,10 +425,13 @@ step_ball_sweeps :: proc(
 								_ = framework.play_sound(host, audio.brick_hit, .SFX, 0.82, pitch)
 							}
 							spawn_hit_sparks(world, brick_pos, hit.normal, brick_tint, 6)
+							emit_arena_burst(world, brick_pos, brick_tint, 18, 170, soft_glow = false)
+							emit_arena_burst(world, brick_pos, framework.WHITE, 6, 90, soft_glow = true)
 
 							if world.bricks_remaining == 0 {
 								world.play_state = .Won
 								ball.velocity = {}
+								emit_arena_burst(world, {GAME_WIDTH * 0.5, GAME_HEIGHT * 0.55}, framework.GOLD, 32, 200, soft_glow = true)
 								if host != nil {
 									_ = framework.play_sound(host, audio.win, .UI, 0.9)
 								}
@@ -477,6 +481,43 @@ step_ball_sweeps :: proc(
 			ball.velocity = {}
 		}
 	}
+}
+
+// Emit a brick-shatter or bounce spark burst into world.particles.
+emit_arena_burst :: proc(
+	world: ^World_State,
+	pos: [2]f32,
+	tint: framework.Color,
+	count: int,
+	speed_max: f32 = 155,
+	soft_glow: bool = false,
+) {
+	cfg := framework.Particle_Config{
+		shape             = .Box,
+		shape_size        = {12, 5} if !soft_glow else {4, 4},
+		space             = .World,
+		lifetime_min      = 0.22,
+		lifetime_max      = 0.52,
+		speed_min         = 35,
+		speed_max         = speed_max,
+		angle_min_deg     = 0,
+		angle_max_deg     = 360,
+		gravity           = {0, -200},
+		drag              = 1.8,
+		align_to_velocity = !soft_glow,
+		size_start_min    = 3.0 if !soft_glow else 6.0,
+		size_start_max    = 5.0 if !soft_glow else 10.0,
+		size_end_min      = 0.8,
+		size_end_max      = 1.8,
+		size_ease         = .Quadratic_Out,
+		aspect            = 2.2 if !soft_glow else 1.0,
+		color_start       = tint,
+		color_end         = framework.color_with_alpha(tint, 0),
+		color_ease        = .Linear,
+		visual            = .Soft_Glow if soft_glow else .Square,
+		blend             = .Additive,
+	}
+	_ = framework.particles_burst(&world.particles, pos, cfg, count)
 }
 
 // Advance transient hit-spark Effect_Data entities and destroy expired particles.

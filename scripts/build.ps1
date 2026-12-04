@@ -36,6 +36,10 @@ switch ($Target) {
         $source = 'examples/games/platformer'
         $executable = 'platformer.exe'
     }
+    'ParticleCreator' {
+        $source = 'examples/tools/particle_creator'
+        $executable = 'particle_creator.exe'
+    }
     'Renderer' {
         & "$PSScriptRoot/shader-build.ps1" -Configuration $Configuration
         $source = 'checks/rendering'
@@ -66,14 +70,18 @@ switch ($Target) {
         $executable = 'audio_text.exe'
     }
     default {
-        # Auto-resolve any folder under examples/basics/ or examples/games/
+        # Auto-resolve any folder under examples/basics/, examples/games/, or examples/tools/
         $basicPath = Join-Path $ProjectRoot "examples/basics/$Target"
         $gamePath = Join-Path $ProjectRoot "examples/games/$Target"
+        $toolPath = Join-Path $ProjectRoot "examples/tools/$Target"
         if (Test-Path -LiteralPath $basicPath -PathType Container) {
             $source = "examples/basics/$Target"
             $executable = "$Target.exe"
         } elseif (Test-Path -LiteralPath $gamePath -PathType Container) {
             $source = "examples/games/$Target"
+            $executable = "$Target.exe"
+        } elseif (Test-Path -LiteralPath $toolPath -PathType Container) {
+            $source = "examples/tools/$Target"
             $executable = "$Target.exe"
         } else {
             throw "Unknown target '$Target'. Run '.\scripts\run.ps1 -List' to see all valid targets."

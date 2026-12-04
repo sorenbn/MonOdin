@@ -87,6 +87,12 @@ $ModuleDefs = @(
         desc  = 'Zero-dependency LDtk 1.5.x (.ldtk / external .ldtkl) JSON loader with deduplicated tileset textures, batched layer drawing, typed entity custom fields, and greedy rectangle-merged collision AABBs.'
         files = @('ldtk.odin')
     }
+    @{
+        id    = 'particles'
+        title = '2D Particle System'
+        desc  = 'Fixed-capacity batched Particle_System, World & Local space continuous emitters, one-shot bursts, built-in Square/Circle/Soft_Glow visuals, flipbook/random-frame sprites, and .cfg prefabs.'
+        files = @('particles.odin')
+    }
 )
 
 function Parse-OdinFile {

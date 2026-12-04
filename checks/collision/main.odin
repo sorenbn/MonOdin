@@ -700,6 +700,167 @@ verify_math2d_and_tweens :: proc() -> bool {
 	return true
 }
 
+verify_particles :: proc() -> bool {
+	ps: framework.Particle_System
+	framework.particles_init(&ps, context.allocator, 64, seed = 42)
+	defer framework.particles_destroy(&ps)
+
+	// 1. Burst respects capacity cap and random_start_frame produces multiple distinct start frames.
+	flip_cfg := framework.Particle_Config{
+		shape              = .Point,
+		space              = .World,
+		lifetime_min       = 0.5,
+		lifetime_max       = 0.5,
+		speed_min          = 10,
+		speed_max          = 20,
+		angle_min_deg      = 0,
+		angle_max_deg      = 360,
+		size_start_min     = 8,
+		size_start_max     = 8,
+		frame_count        = 4,
+		frame_cols         = 4,
+		animate_frames     = true,
+		random_start_frame = true,
+	}
+	spawned := framework.particles_burst(&ps, {10, 20}, flip_cfg, 100)
+	if spawned != 64 || framework.particles_count(&ps) != 64 {
+		fmt.eprintf("FAIL: particles_burst expected 64 capped particles, got %d / %d\n", spawned, framework.particles_count(&ps))
+		return false
+	}
+	seen_frames: [4]bool
+	for i in 0 ..< ps.count {
+		sf := ps.particles[i].start_frame
+		if sf >= 0 && sf < 4 {
+			seen_frames[sf] = true
+		}
+	}
+	distinct_count := 0
+	for s in seen_frames {
+		if s {
+			distinct_count += 1
+		}
+	}
+	if distinct_count < 3 {
+		fmt.eprintf("FAIL: random_start_frame expected varied frames across 64 particles, got %d distinct\n", distinct_count)
+		return false
+	}
+
+	// Expire all burst particles.
+	framework.particles_update(&ps, 0.6)
+	if framework.particles_count(&ps) != 0 {
+		fmt.eprintf("FAIL: expired particles did not swap-remove cleanly (remaining=%d)\n", framework.particles_count(&ps))
+		return false
+	}
+
+	// 2. Local-space emitter tracks emitter motion cleanly across ticks.
+	local_cfg := framework.Particle_Config{
+		shape          = .Point,
+		space          = .Local,
+		emit_rate      = 0,
+		lifetime_min   = 2.0,
+		lifetime_max   = 2.0,
+		speed_min      = 0,
+		speed_max      = 0,
+		size_start_min = 6,
+		size_start_max = 6,
+	}
+	em := framework.particles_add_emitter(&ps, {100, 100}, local_cfg)
+	if !framework.particles_emitter_valid(&ps, em) {
+		fmt.eprintln("FAIL: newly added particle emitter handle was invalid.")
+		return false
+	}
+	_ = framework.particles_emitter_burst(&ps, em, 1)
+	framework.particles_set_emitter_pos(&ps, em, {140, 125})
+	framework.particles_update(&ps, 0.016)
+	if ps.count != 1 || abs(ps.particles[0].position[0] - 140) > 1e-3 || abs(ps.particles[0].position[1] - 125) > 1e-3 {
+		fmt.eprintf("FAIL: local-space particle did not track emitter shift (pos=%v)\n", ps.particles[0].position)
+		return false
+	}
+	if abs(ps.particles[0].prev_position[0] - 100) > 1e-3 || abs(ps.particles[0].prev_position[1] - 100) > 1e-3 {
+		fmt.eprintf("FAIL: local-space particle prev_position not preserved for interpolation (%v)\n", ps.particles[0].prev_position)
+		return false
+	}
+
+	// 3. Continuous world-space emitter spawns expected rate and removes cleanly.
+	_ = framework.particles_remove_emitter(&ps, em)
+	if framework.particles_emitter_valid(&ps, em) {
+		fmt.eprintln("FAIL: removed particle emitter handle stayed valid.")
+		return false
+	}
+	framework.particles_clear(&ps)
+	world_cfg := framework.particle_config_default()
+	world_cfg.emit_rate = 60
+	world_cfg.lifetime_min = 1.0
+	world_cfg.lifetime_max = 1.0
+	em2 := framework.particles_add_emitter(&ps, {0, 0}, world_cfg)
+	framework.particles_update(&ps, 0.25)
+	if framework.particles_count(&ps) < 12 || framework.particles_count(&ps) > 18 {
+		fmt.eprintf("FAIL: continuous emitter at 60/s for 0.25s expected ~15 particles, got %d\n", framework.particles_count(&ps))
+		return false
+	}
+	_ = framework.particles_remove_emitter(&ps, em2)
+
+	// 3b. Looping burst emitter fires at cycle start, waits duration, and loops automatically.
+	framework.particles_clear(&ps)
+	loop_burst := framework.Particle_Config{
+		shape          = .Point,
+		space          = .World,
+		emit_rate      = 0,
+		burst_count    = 10,
+		duration       = 0.5,
+		loop           = true,
+		lifetime_min   = 0.2,
+		lifetime_max   = 0.2,
+		size_start_min = 4,
+		size_start_max = 4,
+	}
+	em_loop := framework.particles_add_emitter(&ps, {0, 0}, loop_burst)
+	framework.particles_update(&ps, 0.05) // t=0.05 -> opening burst of 10
+	if framework.particles_count(&ps) != 10 {
+		fmt.eprintf("FAIL: looping burst expected 10 particles after opening tick, got %d\n", framework.particles_count(&ps))
+		return false
+	}
+	framework.particles_update(&ps, 0.30) // t=0.35 -> particles expired (age 0.30 > 0.20), before cycle wrap (0.5)
+	if framework.particles_count(&ps) != 0 {
+		fmt.eprintf("FAIL: looping burst expected 0 particles between cycles, got %d\n", framework.particles_count(&ps))
+		return false
+	}
+	framework.particles_update(&ps, 0.20) // t=0.55 -> wrapped past 0.5, fired 2nd cycle burst of 10!
+	if framework.particles_count(&ps) != 10 {
+		fmt.eprintf("FAIL: looping burst did not fire second cycle burst on wrap (got %d)\n", framework.particles_count(&ps))
+		return false
+	}
+	_ = framework.particles_remove_emitter(&ps, em_loop)
+
+	// 4. Verify .cfg prefab text parses cleanly into Particle_Config via parse_config_text + apply_parsed_config.
+	preset_bytes, read_err := os.read_entire_file("examples/tools/particle_creator/presets/fire.cfg", context.temp_allocator)
+	if read_err == nil && len(preset_bytes) > 0 {
+		parsed, p_err, p_ok := framework.parse_config_text("fire.cfg", string(preset_bytes), context.temp_allocator)
+		defer framework.parsed_config_destroy(&parsed)
+		if !p_ok {
+			fmt.eprintf("FAIL: fire.cfg preset failed to parse: %s\n", p_err)
+			return false
+		}
+		cfg_val := framework.particle_config_default()
+		fields, f_err, f_ok := framework.build_config_field_schema(framework.Particle_Config, context.temp_allocator)
+		if !f_ok {
+			fmt.eprintf("FAIL: Particle_Config reflection failed: %s\n", f_err)
+			return false
+		}
+		a_err, a_ok := framework.apply_parsed_config("fire.cfg", "Particle_Config", &parsed, &cfg_val, fields[:], nil, context.temp_allocator, context.temp_allocator)
+		if !a_ok {
+			fmt.eprintf("FAIL: fire.cfg apply failed: %s\n", a_err)
+			return false
+		}
+		if cfg_val.visual != .Soft_Glow || cfg_val.blend != .Additive || cfg_val.space != .World || abs(cfg_val.emit_rate - 95) > 1e-3 {
+			fmt.eprintf("FAIL: fire.cfg values unexpected: %v\n", cfg_val)
+			return false
+		}
+	}
+
+	return true
+}
+
 run_verify :: proc() -> int {
 	tracking: mem.Tracking_Allocator
 	mem.tracking_allocator_init(&tracking, context.allocator)
@@ -721,6 +882,7 @@ run_verify :: proc() -> int {
 	ok = verify_fast_movement_and_query_matrix() && ok
 	ok = verify_1000_entity_fixture() && ok
 	ok = verify_math2d_and_tweens() && ok
+	ok = verify_particles() && ok
 
 	free_all(context.temp_allocator)
 

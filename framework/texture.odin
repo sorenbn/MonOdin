@@ -1,6 +1,7 @@
 package framework
 
 import "core:fmt"
+import "core:math"
 import "core:mem"
 import sdl "vendor:sdl3"
 
@@ -69,11 +70,22 @@ Texture_Slot :: struct {
 }
 
 Texture_Store :: struct {
-	renderer:       ^sdl.Renderer,
-	slots:          [dynamic]Texture_Slot,
-	free_list:      [dynamic]u32,
-	default_filter: Filter_Mode,
-	white_texture:  Texture_Handle,
+	renderer:                ^sdl.Renderer,
+	slots:                   [dynamic]Texture_Slot,
+	free_list:               [dynamic]u32,
+	default_filter:          Filter_Mode,
+	white_texture:           Texture_Handle,
+	particle_circle_texture: Texture_Handle,
+	particle_glow_texture:   Texture_Handle,
+}
+
+// Return whether slot index idx belongs to one of Host's built-in internal textures.
+texture_store_is_builtin :: proc(store: ^Texture_Store, idx: u32) -> bool {
+	return(
+		(store.white_texture.generation != 0 && idx == store.white_texture.index) ||
+		(store.particle_circle_texture.generation != 0 && idx == store.particle_circle_texture.index) ||
+		(store.particle_glow_texture.generation != 0 && idx == store.particle_glow_texture.index) \
+	)
 }
 
 // Return whether handle carries a non-zero generation (does not check live store membership).
@@ -130,8 +142,66 @@ texture_store_init :: proc(
 		texture_store_destroy(store)
 		return false
 	}
-
 	store.white_texture = white
+
+	// Built-in 32x32 anti-aliased white disc for crisp circle particles without external PNGs.
+	CIRCLE_SIZE :: 32
+	circle_pixels: [CIRCLE_SIZE * CIRCLE_SIZE]Color
+	c_center := f32(CIRCLE_SIZE) * 0.5
+	c_radius := c_center - 1.5
+	for y in 0 ..< CIRCLE_SIZE {
+		dy := (f32(y) + 0.5) - c_center
+		for x in 0 ..< CIRCLE_SIZE {
+			dx := (f32(x) + 0.5) - c_center
+			dist := math.sqrt(dx * dx + dy * dy)
+			a := clamp((c_radius + 0.75 - dist) / 1.5, f32(0), f32(1))
+			circle_pixels[y * CIRCLE_SIZE + x] = {255, 255, 255, u8(math.round(a * 255.0))}
+		}
+	}
+	circle_tex, circle_ok := texture_store_create_rgba(
+		store,
+		CIRCLE_SIZE,
+		CIRCLE_SIZE,
+		circle_pixels[:],
+		.Linear,
+		.Alpha,
+		.Application,
+	)
+	if !circle_ok {
+		texture_store_destroy(store)
+		return false
+	}
+	store.particle_circle_texture = circle_tex
+
+	// Built-in 64x64 smooth radial soft-glow texture reaching zero alpha before the border.
+	GLOW_SIZE :: 64
+	glow_pixels: [GLOW_SIZE * GLOW_SIZE]Color
+	g_center := f32(GLOW_SIZE) * 0.5
+	g_radius := g_center - 1.5
+	for y in 0 ..< GLOW_SIZE {
+		dy := (f32(y) + 0.5) - g_center
+		for x in 0 ..< GLOW_SIZE {
+			dx := (f32(x) + 0.5) - g_center
+			t := clamp(1.0 - math.sqrt(dx * dx + dy * dy) / g_radius, f32(0), f32(1))
+			a := math.pow(t, f32(2.2))
+			glow_pixels[y * GLOW_SIZE + x] = {255, 255, 255, u8(math.round(a * 255.0))}
+		}
+	}
+	glow_tex, glow_ok := texture_store_create_rgba(
+		store,
+		GLOW_SIZE,
+		GLOW_SIZE,
+		glow_pixels[:],
+		.Linear,
+		.Alpha,
+		.Application,
+	)
+	if !glow_ok {
+		texture_store_destroy(store)
+		return false
+	}
+	store.particle_glow_texture = glow_tex
+
 	return true
 }
 
@@ -141,7 +211,7 @@ texture_store_destroy :: proc(store: ^Texture_Store) {
 	when ODIN_DEBUG {
 		leaked := 0
 		for slot, idx in store.slots {
-			if slot.alive && u32(idx) != store.white_texture.index {
+			if slot.alive && !texture_store_is_builtin(store, u32(idx)) {
 				leaked += 1
 			}
 		}
@@ -430,8 +500,10 @@ resize_render_target :: proc(host: ^Host, handle: Texture_Handle, width, height:
 // currently bound as an active render target.
 destroy_texture :: proc(host: ^Host, handle: Texture_Handle) -> bool {
 	store := &host.textures
-	if handle == store.white_texture {
-		fmt.eprintln("Cannot destroy the host's built-in white texture.")
+	if handle == store.white_texture ||
+	   handle == store.particle_circle_texture ||
+	   handle == store.particle_glow_texture {
+		fmt.eprintln("Cannot destroy a host built-in texture.")
 		return false
 	}
 
@@ -619,6 +691,16 @@ set_default_texture_filter :: proc(host: ^Host, filter: Filter_Mode) -> bool {
 // Return the handle of the host's built-in 1x1 opaque white texture.
 host_white_texture :: proc(host: ^Host) -> Texture_Handle {
 	return host.textures.white_texture
+}
+
+// Return the handle of the host's built-in 32x32 anti-aliased white circle particle texture.
+host_particle_circle_texture :: proc(host: ^Host) -> Texture_Handle {
+	return host.textures.particle_circle_texture
+}
+
+// Return the handle of the host's built-in 64x64 radial soft-glow particle texture.
+host_particle_glow_texture :: proc(host: ^Host) -> Texture_Handle {
+	return host.textures.particle_glow_texture
 }
 
 // Return a 1x1 white Sprite_Region backed by the host's built-in white texture.

@@ -15,6 +15,9 @@ if ($List) {
     Write-Host "  BrickBreaker"
     Write-Host "  Platformer"
     Write-Host ""
+    Write-Host "Tools (examples/tools/):"
+    Write-Host "  ParticleCreator"
+    Write-Host ""
     Write-Host "Basic examples (examples/basics/):"
     $basicsDir = Join-Path $ProjectRoot 'examples/basics'
     if (Test-Path -LiteralPath $basicsDir -PathType Container) {
@@ -34,8 +37,9 @@ if (-not $NoBuild) {
 
 $executable = switch ($Target) {
     'Game'         { 'game.exe' }
-    'BrickBreaker' { 'brick_breaker.exe' }
-    'Platformer'   { 'platformer.exe' }
+    'BrickBreaker'    { 'brick_breaker.exe' }
+    'Platformer'      { 'platformer.exe' }
+    'ParticleCreator' { 'particle_creator.exe' }
     'Renderer'     { 'rendering.exe' }
     'Presentation' { 'presentation.exe' }
     'Materials'    { 'materials.exe' }

@@ -40,778 +40,687 @@
 	"tutorialDesc": null,
 	"customCommands": [],
 	"flags": [],
-	"defs": {
-		"layers": [
-			{
-				"__type": "Entities",
-				"identifier": "Entities",
-				"type": "Entities",
-				"uid": 10,
-				"doc": null,
-				"uiColor": null,
-				"gridSize": 16,
-				"guideGridWid": 0,
-				"guideGridHei": 0,
-				"displayOpacity": 1,
-				"inactiveOpacity": 0.6,
-				"hideInList": false,
-				"hideFieldsWhenInactive": false,
-				"canSelectWhenInactive": true,
-				"renderInWorldView": true,
-				"pxOffsetX": 0,
-				"pxOffsetY": 0,
-				"parallaxFactorX": 0,
-				"parallaxFactorY": 0,
-				"parallaxScaling": true,
-				"requiredTags": [],
-				"excludedTags": [],
-				"autoTilesKilledByOtherLayerUid": null,
-				"uiFilterTags": [],
-				"useAsyncRender": false,
-				"intGridValues": [],
-				"intGridValuesGroups": [],
-				"autoRuleGroups": [],
-				"autoSourceLayerDefUid": null,
-				"tilesetDefUid": null,
-				"tilePivotX": 0,
-				"tilePivotY": 0,
-				"biomeFieldUid": null
-			},
-			{
-				"__type": "IntGrid",
-				"identifier": "Collision",
-				"type": "IntGrid",
-				"uid": 11,
-				"doc": null,
-				"uiColor": null,
-				"gridSize": 16,
-				"guideGridWid": 0,
-				"guideGridHei": 0,
-				"displayOpacity": 1,
-				"inactiveOpacity": 1.0,
-				"hideInList": false,
-				"hideFieldsWhenInactive": false,
-				"canSelectWhenInactive": true,
-				"renderInWorldView": true,
-				"pxOffsetX": 0,
-				"pxOffsetY": 0,
-				"parallaxFactorX": 0,
-				"parallaxFactorY": 0,
-				"parallaxScaling": true,
-				"requiredTags": [],
-				"excludedTags": [],
-				"autoTilesKilledByOtherLayerUid": null,
-				"uiFilterTags": [],
-				"useAsyncRender": false,
-				"intGridValues": [
-					{
-						"value": 1,
-						"identifier": "Solid",
-						"color": "#4ADE80",
-						"tile": null,
-						"groupUid": 0
-					},
-					{
-						"value": 2,
-						"identifier": "OneWay",
-						"color": "#F59E0B",
-						"tile": null,
-						"groupUid": 0
-					},
-					{
-						"value": 3,
-						"identifier": "Hazard",
-						"color": "#EF4444",
-						"tile": null,
-						"groupUid": 0
-					}
-				],
-				"intGridValuesGroups": [],
-				"autoRuleGroups": [
-					{
-						"uid": 100,
-						"name": "Terrain",
-						"color": null,
-						"icon": null,
-						"active": true,
-						"isOptional": false,
-						"rules": [
-							{
-								"uid": 101,
-								"active": true,
-								"size": 3,
-								"tileRectsIds": [
-									[
-										1
-									]
-								],
-								"alpha": 1,
-								"chance": 1,
-								"breakOnMatch": true,
-								"pattern": [
-									0,
-									-1000001,
-									0,
-									0,
-									1,
-									0,
-									0,
-									0,
-									0
-								],
-								"flipX": false,
-								"flipY": false,
-								"xModulo": 1,
-								"yModulo": 1,
-								"xOffset": 0,
-								"yOffset": 0,
-								"tileXOffset": 0,
-								"tileYOffset": 0,
-								"tileRandomXMin": 0,
-								"tileRandomXMax": 0,
-								"tileRandomYMin": 0,
-								"tileRandomYMax": 0,
-								"checker": "None",
-								"tileMode": "Single",
-								"pivotX": 0,
-								"pivotY": 0,
-								"outOfBoundsValue": 1,
-								"invalidated": false,
-								"perlinActive": false,
-								"perlinSeed": 135037,
-								"perlinScale": 0.2,
-								"perlinOctaves": 2
-							},
-							{
-								"uid": 102,
-								"active": true,
-								"size": 1,
-								"tileRectsIds": [
-									[
-										2
-									]
-								],
-								"alpha": 1,
-								"chance": 1,
-								"breakOnMatch": true,
-								"pattern": [
-									1
-								],
-								"flipX": false,
-								"flipY": false,
-								"xModulo": 1,
-								"yModulo": 1,
-								"xOffset": 0,
-								"yOffset": 0,
-								"tileXOffset": 0,
-								"tileYOffset": 0,
-								"tileRandomXMin": 0,
-								"tileRandomXMax": 0,
-								"tileRandomYMin": 0,
-								"tileRandomYMax": 0,
-								"checker": "None",
-								"tileMode": "Single",
-								"pivotX": 0,
-								"pivotY": 0,
-								"outOfBoundsValue": null,
-								"invalidated": false,
-								"perlinActive": false,
-								"perlinSeed": 136374,
-								"perlinScale": 0.2,
-								"perlinOctaves": 2
-							},
-							{
-								"uid": 103,
-								"active": true,
-								"size": 1,
-								"tileRectsIds": [
-									[
-										4
-									]
-								],
-								"alpha": 1,
-								"chance": 1,
-								"breakOnMatch": true,
-								"pattern": [
-									2
-								],
-								"flipX": false,
-								"flipY": false,
-								"xModulo": 1,
-								"yModulo": 1,
-								"xOffset": 0,
-								"yOffset": 0,
-								"tileXOffset": 0,
-								"tileYOffset": 0,
-								"tileRandomXMin": 0,
-								"tileRandomXMax": 0,
-								"tileRandomYMin": 0,
-								"tileRandomYMax": 0,
-								"checker": "None",
-								"tileMode": "Single",
-								"pivotX": 0,
-								"pivotY": 0,
-								"outOfBoundsValue": null,
-								"invalidated": false,
-								"perlinActive": false,
-								"perlinSeed": 137711,
-								"perlinScale": 0.2,
-								"perlinOctaves": 2
-							},
-							{
-								"uid": 104,
-								"active": true,
-								"size": 1,
-								"tileRectsIds": [
-									[
-										5
-									]
-								],
-								"alpha": 1,
-								"chance": 1,
-								"breakOnMatch": true,
-								"pattern": [
-									3
-								],
-								"flipX": false,
-								"flipY": false,
-								"xModulo": 1,
-								"yModulo": 1,
-								"xOffset": 0,
-								"yOffset": 0,
-								"tileXOffset": 0,
-								"tileYOffset": 0,
-								"tileRandomXMin": 0,
-								"tileRandomXMax": 0,
-								"tileRandomYMin": 0,
-								"tileRandomYMax": 0,
-								"checker": "None",
-								"tileMode": "Single",
-								"pivotX": 0,
-								"pivotY": 0,
-								"outOfBoundsValue": null,
-								"invalidated": false,
-								"perlinActive": false,
-								"perlinSeed": 139048,
-								"perlinScale": 0.2,
-								"perlinOctaves": 2
-							}
-						],
-						"usesWizard": false,
-						"requiredBiomeValues": [],
-						"biomeRequirementMode": 0,
-						"collapsed": false
-					}
-				],
-				"autoSourceLayerDefUid": null,
-				"tilesetDefUid": 1,
-				"tilePivotX": 0,
-				"tilePivotY": 0,
-				"biomeFieldUid": null
-			},
-			{
-				"__type": "Tiles",
-				"identifier": "Backdrop",
-				"type": "Tiles",
-				"uid": 12,
-				"doc": null,
-				"uiColor": null,
-				"gridSize": 16,
-				"guideGridWid": 0,
-				"guideGridHei": 0,
-				"displayOpacity": 1,
-				"inactiveOpacity": 1.0,
-				"hideInList": false,
-				"hideFieldsWhenInactive": false,
-				"canSelectWhenInactive": true,
-				"renderInWorldView": true,
-				"pxOffsetX": 0,
-				"pxOffsetY": 0,
-				"parallaxFactorX": 0,
-				"parallaxFactorY": 0,
-				"parallaxScaling": true,
-				"requiredTags": [],
-				"excludedTags": [],
-				"autoTilesKilledByOtherLayerUid": null,
-				"uiFilterTags": [],
-				"useAsyncRender": false,
-				"intGridValues": [],
-				"intGridValuesGroups": [],
-				"autoRuleGroups": [],
-				"autoSourceLayerDefUid": null,
-				"tilesetDefUid": 1,
-				"tilePivotX": 0,
-				"tilePivotY": 0,
-				"biomeFieldUid": null
+	"defs": { "layers": [
+		{
+			"__type": "Entities",
+			"identifier": "Entities",
+			"type": "Entities",
+			"uid": 10,
+			"doc": null,
+			"uiColor": null,
+			"gridSize": 16,
+			"guideGridWid": 0,
+			"guideGridHei": 0,
+			"displayOpacity": 1,
+			"inactiveOpacity": 0.6,
+			"hideInList": false,
+			"hideFieldsWhenInactive": false,
+			"canSelectWhenInactive": true,
+			"renderInWorldView": true,
+			"pxOffsetX": 0,
+			"pxOffsetY": 0,
+			"parallaxFactorX": 0,
+			"parallaxFactorY": 0,
+			"parallaxScaling": true,
+			"requiredTags": [],
+			"excludedTags": [],
+			"autoTilesKilledByOtherLayerUid": null,
+			"uiFilterTags": [],
+			"useAsyncRender": false,
+			"intGridValues": [],
+			"intGridValuesGroups": [],
+			"autoRuleGroups": [],
+			"autoSourceLayerDefUid": null,
+			"tilesetDefUid": null,
+			"tilePivotX": 0,
+			"tilePivotY": 0,
+			"biomeFieldUid": null
+		},
+		{
+			"__type": "IntGrid",
+			"identifier": "Collision",
+			"type": "IntGrid",
+			"uid": 11,
+			"doc": null,
+			"uiColor": null,
+			"gridSize": 16,
+			"guideGridWid": 0,
+			"guideGridHei": 0,
+			"displayOpacity": 1,
+			"inactiveOpacity": 1,
+			"hideInList": false,
+			"hideFieldsWhenInactive": false,
+			"canSelectWhenInactive": true,
+			"renderInWorldView": true,
+			"pxOffsetX": 0,
+			"pxOffsetY": 0,
+			"parallaxFactorX": 0,
+			"parallaxFactorY": 0,
+			"parallaxScaling": true,
+			"requiredTags": [],
+			"excludedTags": [],
+			"autoTilesKilledByOtherLayerUid": null,
+			"uiFilterTags": [],
+			"useAsyncRender": false,
+			"intGridValues": [
+				{ "value": 1, "identifier": "Solid", "color": "#4ADE80", "tile": null, "groupUid": 0 },
+				{ "value": 2, "identifier": "OneWay", "color": "#F59E0B", "tile": null, "groupUid": 0 },
+				{ "value": 3, "identifier": "Hazard", "color": "#EF4444", "tile": null, "groupUid": 0 }
+			],
+			"intGridValuesGroups": [],
+			"autoRuleGroups": [
+				{
+					"uid": 100,
+					"name": "Terrain",
+					"color": null,
+					"icon": null,
+					"active": true,
+					"isOptional": false,
+					"rules": [
+						{
+							"uid": 101,
+							"active": true,
+							"size": 3,
+							"tileRectsIds": [[1]],
+							"alpha": 1,
+							"chance": 1,
+							"breakOnMatch": true,
+							"pattern": [0,-1000001,0,0,1,0,0,0,0],
+							"flipX": false,
+							"flipY": false,
+							"xModulo": 1,
+							"yModulo": 1,
+							"xOffset": 0,
+							"yOffset": 0,
+							"tileXOffset": 0,
+							"tileYOffset": 0,
+							"tileRandomXMin": 0,
+							"tileRandomXMax": 0,
+							"tileRandomYMin": 0,
+							"tileRandomYMax": 0,
+							"checker": "None",
+							"tileMode": "Single",
+							"pivotX": 0,
+							"pivotY": 0,
+							"outOfBoundsValue": 1,
+							"invalidated": false,
+							"perlinActive": false,
+							"perlinSeed": 135037,
+							"perlinScale": 0.2,
+							"perlinOctaves": 2
+						},
+						{
+							"uid": 102,
+							"active": true,
+							"size": 1,
+							"tileRectsIds": [[2]],
+							"alpha": 1,
+							"chance": 1,
+							"breakOnMatch": true,
+							"pattern": [1],
+							"flipX": false,
+							"flipY": false,
+							"xModulo": 1,
+							"yModulo": 1,
+							"xOffset": 0,
+							"yOffset": 0,
+							"tileXOffset": 0,
+							"tileYOffset": 0,
+							"tileRandomXMin": 0,
+							"tileRandomXMax": 0,
+							"tileRandomYMin": 0,
+							"tileRandomYMax": 0,
+							"checker": "None",
+							"tileMode": "Single",
+							"pivotX": 0,
+							"pivotY": 0,
+							"outOfBoundsValue": null,
+							"invalidated": false,
+							"perlinActive": false,
+							"perlinSeed": 136374,
+							"perlinScale": 0.2,
+							"perlinOctaves": 2
+						},
+						{
+							"uid": 103,
+							"active": true,
+							"size": 1,
+							"tileRectsIds": [[4]],
+							"alpha": 1,
+							"chance": 1,
+							"breakOnMatch": true,
+							"pattern": [2],
+							"flipX": false,
+							"flipY": false,
+							"xModulo": 1,
+							"yModulo": 1,
+							"xOffset": 0,
+							"yOffset": 0,
+							"tileXOffset": 0,
+							"tileYOffset": 0,
+							"tileRandomXMin": 0,
+							"tileRandomXMax": 0,
+							"tileRandomYMin": 0,
+							"tileRandomYMax": 0,
+							"checker": "None",
+							"tileMode": "Single",
+							"pivotX": 0,
+							"pivotY": 0,
+							"outOfBoundsValue": null,
+							"invalidated": false,
+							"perlinActive": false,
+							"perlinSeed": 137711,
+							"perlinScale": 0.2,
+							"perlinOctaves": 2
+						},
+						{
+							"uid": 104,
+							"active": true,
+							"size": 1,
+							"tileRectsIds": [[5]],
+							"alpha": 1,
+							"chance": 1,
+							"breakOnMatch": true,
+							"pattern": [3],
+							"flipX": false,
+							"flipY": false,
+							"xModulo": 1,
+							"yModulo": 1,
+							"xOffset": 0,
+							"yOffset": 0,
+							"tileXOffset": 0,
+							"tileYOffset": 0,
+							"tileRandomXMin": 0,
+							"tileRandomXMax": 0,
+							"tileRandomYMin": 0,
+							"tileRandomYMax": 0,
+							"checker": "None",
+							"tileMode": "Single",
+							"pivotX": 0,
+							"pivotY": 0,
+							"outOfBoundsValue": null,
+							"invalidated": false,
+							"perlinActive": false,
+							"perlinSeed": 139048,
+							"perlinScale": 0.2,
+							"perlinOctaves": 2
+						}
+					],
+					"usesWizard": false,
+					"requiredBiomeValues": [],
+					"biomeRequirementMode": 0
+				}
+			],
+			"autoSourceLayerDefUid": null,
+			"tilesetDefUid": 1,
+			"tilePivotX": 0,
+			"tilePivotY": 0,
+			"biomeFieldUid": null
+		},
+		{
+			"__type": "Tiles",
+			"identifier": "Backdrop",
+			"type": "Tiles",
+			"uid": 12,
+			"doc": null,
+			"uiColor": null,
+			"gridSize": 16,
+			"guideGridWid": 0,
+			"guideGridHei": 0,
+			"displayOpacity": 1,
+			"inactiveOpacity": 1,
+			"hideInList": false,
+			"hideFieldsWhenInactive": false,
+			"canSelectWhenInactive": true,
+			"renderInWorldView": true,
+			"pxOffsetX": 0,
+			"pxOffsetY": 0,
+			"parallaxFactorX": 0,
+			"parallaxFactorY": 0,
+			"parallaxScaling": true,
+			"requiredTags": [],
+			"excludedTags": [],
+			"autoTilesKilledByOtherLayerUid": null,
+			"uiFilterTags": [],
+			"useAsyncRender": false,
+			"intGridValues": [],
+			"intGridValuesGroups": [],
+			"autoRuleGroups": [],
+			"autoSourceLayerDefUid": null,
+			"tilesetDefUid": 1,
+			"tilePivotX": 0,
+			"tilePivotY": 0,
+			"biomeFieldUid": null
+		}
+	], "entities": [
+		{
+			"identifier": "PlayerSpawn",
+			"uid": 20,
+			"tags": [],
+			"exportToToc": false,
+			"allowOutOfBounds": false,
+			"doc": null,
+			"width": 16,
+			"height": 16,
+			"resizableX": false,
+			"resizableY": false,
+			"minWidth": null,
+			"maxWidth": null,
+			"minHeight": null,
+			"maxHeight": null,
+			"keepAspectRatio": false,
+			"tileOpacity": 1,
+			"fillOpacity": 1,
+			"lineOpacity": 1,
+			"hollow": false,
+			"color": "#38BDF8",
+			"renderMode": "Tile",
+			"showName": true,
+			"tilesetId": 1,
+			"tileRenderMode": "FitInside",
+			"tileRect": { "tilesetUid": 1, "x": 32, "y": 16, "w": 16, "h": 16 },
+			"uiTileRect": { "tilesetUid": 1, "x": 32, "y": 16, "w": 16, "h": 16 },
+			"nineSliceBorders": [],
+			"maxCount": 1,
+			"limitScope": "PerLevel",
+			"limitBehavior": "MoveLastOne",
+			"pivotX": 0,
+			"pivotY": 0,
+			"fieldDefs": [
+				{
+					"identifier": "facing",
+					"doc": null,
+					"__type": "String",
+					"uid": 30,
+					"type": "F_String",
+					"isArray": false,
+					"canBeNull": false,
+					"arrayMinLength": null,
+					"arrayMaxLength": null,
+					"editorDisplayMode": "Hidden",
+					"editorDisplayScale": 1,
+					"editorDisplayPos": "Above",
+					"editorLinkStyle": "StraightArrow",
+					"editorDisplayColor": null,
+					"editorAlwaysShow": false,
+					"editorShowInWorld": true,
+					"editorCutLongValues": true,
+					"editorTextSuffix": null,
+					"editorTextPrefix": null,
+					"useForSmartColor": false,
+					"exportToToc": false,
+					"searchable": false,
+					"min": null,
+					"max": null,
+					"regex": null,
+					"acceptFileTypes": null,
+					"defaultOverride": null,
+					"textLanguageMode": null,
+					"symmetricalRef": false,
+					"autoChainRef": true,
+					"allowOutOfLevelRef": true,
+					"allowedRefs": "OnlySame",
+					"allowedRefsEntityUid": null,
+					"allowedRefTags": [],
+					"tilesetUid": null
+				}
+			]
+		},
+		{
+			"identifier": "Coin",
+			"uid": 21,
+			"tags": [],
+			"exportToToc": false,
+			"allowOutOfBounds": false,
+			"doc": null,
+			"width": 16,
+			"height": 16,
+			"resizableX": false,
+			"resizableY": false,
+			"minWidth": null,
+			"maxWidth": null,
+			"minHeight": null,
+			"maxHeight": null,
+			"keepAspectRatio": false,
+			"tileOpacity": 1,
+			"fillOpacity": 1,
+			"lineOpacity": 1,
+			"hollow": false,
+			"color": "#FBBF24",
+			"renderMode": "Tile",
+			"showName": true,
+			"tilesetId": 1,
+			"tileRenderMode": "FitInside",
+			"tileRect": { "tilesetUid": 1, "x": 0, "y": 16, "w": 16, "h": 16 },
+			"uiTileRect": { "tilesetUid": 1, "x": 0, "y": 16, "w": 16, "h": 16 },
+			"nineSliceBorders": [],
+			"maxCount": 0,
+			"limitScope": "PerLevel",
+			"limitBehavior": "MoveLastOne",
+			"pivotX": 0,
+			"pivotY": 0,
+			"fieldDefs": [
+				{
+					"identifier": "points",
+					"doc": null,
+					"__type": "Int",
+					"uid": 31,
+					"type": "F_Int",
+					"isArray": false,
+					"canBeNull": false,
+					"arrayMinLength": null,
+					"arrayMaxLength": null,
+					"editorDisplayMode": "ValueOnly",
+					"editorDisplayScale": 1,
+					"editorDisplayPos": "Above",
+					"editorLinkStyle": "StraightArrow",
+					"editorDisplayColor": null,
+					"editorAlwaysShow": false,
+					"editorShowInWorld": true,
+					"editorCutLongValues": true,
+					"editorTextSuffix": null,
+					"editorTextPrefix": null,
+					"useForSmartColor": false,
+					"exportToToc": false,
+					"searchable": false,
+					"min": null,
+					"max": null,
+					"regex": null,
+					"acceptFileTypes": null,
+					"defaultOverride": null,
+					"textLanguageMode": null,
+					"symmetricalRef": false,
+					"autoChainRef": true,
+					"allowOutOfLevelRef": true,
+					"allowedRefs": "OnlySame",
+					"allowedRefsEntityUid": null,
+					"allowedRefTags": [],
+					"tilesetUid": null
+				},
+				{
+					"identifier": "tint",
+					"doc": null,
+					"__type": "Color",
+					"uid": 32,
+					"type": "F_Color",
+					"isArray": false,
+					"canBeNull": false,
+					"arrayMinLength": null,
+					"arrayMaxLength": null,
+					"editorDisplayMode": "Hidden",
+					"editorDisplayScale": 1,
+					"editorDisplayPos": "Above",
+					"editorLinkStyle": "StraightArrow",
+					"editorDisplayColor": null,
+					"editorAlwaysShow": false,
+					"editorShowInWorld": true,
+					"editorCutLongValues": true,
+					"editorTextSuffix": null,
+					"editorTextPrefix": null,
+					"useForSmartColor": true,
+					"exportToToc": false,
+					"searchable": false,
+					"min": null,
+					"max": null,
+					"regex": null,
+					"acceptFileTypes": null,
+					"defaultOverride": null,
+					"textLanguageMode": null,
+					"symmetricalRef": false,
+					"autoChainRef": true,
+					"allowOutOfLevelRef": true,
+					"allowedRefs": "OnlySame",
+					"allowedRefsEntityUid": null,
+					"allowedRefTags": [],
+					"tilesetUid": null
+				}
+			]
+		},
+		{
+			"identifier": "Goal",
+			"uid": 22,
+			"tags": [],
+			"exportToToc": false,
+			"allowOutOfBounds": false,
+			"doc": null,
+			"width": 16,
+			"height": 16,
+			"resizableX": false,
+			"resizableY": false,
+			"minWidth": null,
+			"maxWidth": null,
+			"minHeight": null,
+			"maxHeight": null,
+			"keepAspectRatio": false,
+			"tileOpacity": 1,
+			"fillOpacity": 1,
+			"lineOpacity": 1,
+			"hollow": false,
+			"color": "#34D399",
+			"renderMode": "Tile",
+			"showName": true,
+			"tilesetId": 1,
+			"tileRenderMode": "FitInside",
+			"tileRect": { "tilesetUid": 1, "x": 16, "y": 16, "w": 16, "h": 16 },
+			"uiTileRect": { "tilesetUid": 1, "x": 16, "y": 16, "w": 16, "h": 16 },
+			"nineSliceBorders": [],
+			"maxCount": 1,
+			"limitScope": "PerLevel",
+			"limitBehavior": "MoveLastOne",
+			"pivotX": 0,
+			"pivotY": 0,
+			"fieldDefs": [
+				{
+					"identifier": "title",
+					"doc": null,
+					"__type": "String",
+					"uid": 33,
+					"type": "F_String",
+					"isArray": false,
+					"canBeNull": false,
+					"arrayMinLength": null,
+					"arrayMaxLength": null,
+					"editorDisplayMode": "Hidden",
+					"editorDisplayScale": 1,
+					"editorDisplayPos": "Above",
+					"editorLinkStyle": "StraightArrow",
+					"editorDisplayColor": null,
+					"editorAlwaysShow": false,
+					"editorShowInWorld": true,
+					"editorCutLongValues": true,
+					"editorTextSuffix": null,
+					"editorTextPrefix": null,
+					"useForSmartColor": false,
+					"exportToToc": false,
+					"searchable": false,
+					"min": null,
+					"max": null,
+					"regex": null,
+					"acceptFileTypes": null,
+					"defaultOverride": null,
+					"textLanguageMode": null,
+					"symmetricalRef": false,
+					"autoChainRef": true,
+					"allowOutOfLevelRef": true,
+					"allowedRefs": "OnlySame",
+					"allowedRefsEntityUid": null,
+					"allowedRefTags": [],
+					"tilesetUid": null
+				},
+				{
+					"identifier": "bonus",
+					"doc": null,
+					"__type": "Int",
+					"uid": 34,
+					"type": "F_Int",
+					"isArray": false,
+					"canBeNull": false,
+					"arrayMinLength": null,
+					"arrayMaxLength": null,
+					"editorDisplayMode": "Hidden",
+					"editorDisplayScale": 1,
+					"editorDisplayPos": "Above",
+					"editorLinkStyle": "StraightArrow",
+					"editorDisplayColor": null,
+					"editorAlwaysShow": false,
+					"editorShowInWorld": true,
+					"editorCutLongValues": true,
+					"editorTextSuffix": null,
+					"editorTextPrefix": null,
+					"useForSmartColor": false,
+					"exportToToc": false,
+					"searchable": false,
+					"min": null,
+					"max": null,
+					"regex": null,
+					"acceptFileTypes": null,
+					"defaultOverride": null,
+					"textLanguageMode": null,
+					"symmetricalRef": false,
+					"autoChainRef": true,
+					"allowOutOfLevelRef": true,
+					"allowedRefs": "OnlySame",
+					"allowedRefsEntityUid": null,
+					"allowedRefTags": [],
+					"tilesetUid": null
+				},
+				{
+					"identifier": "checkpoint",
+					"doc": null,
+					"__type": "Point",
+					"uid": 35,
+					"type": "F_Point",
+					"isArray": false,
+					"canBeNull": true,
+					"arrayMinLength": null,
+					"arrayMaxLength": null,
+					"editorDisplayMode": "PointStar",
+					"editorDisplayScale": 1,
+					"editorDisplayPos": "Above",
+					"editorLinkStyle": "StraightArrow",
+					"editorDisplayColor": null,
+					"editorAlwaysShow": false,
+					"editorShowInWorld": true,
+					"editorCutLongValues": true,
+					"editorTextSuffix": null,
+					"editorTextPrefix": null,
+					"useForSmartColor": false,
+					"exportToToc": false,
+					"searchable": false,
+					"min": null,
+					"max": null,
+					"regex": null,
+					"acceptFileTypes": null,
+					"defaultOverride": null,
+					"textLanguageMode": null,
+					"symmetricalRef": false,
+					"autoChainRef": true,
+					"allowOutOfLevelRef": true,
+					"allowedRefs": "OnlySame",
+					"allowedRefsEntityUid": null,
+					"allowedRefTags": [],
+					"tilesetUid": null
+				},
+				{
+					"identifier": "active",
+					"doc": null,
+					"__type": "Bool",
+					"uid": 36,
+					"type": "F_Bool",
+					"isArray": false,
+					"canBeNull": false,
+					"arrayMinLength": null,
+					"arrayMaxLength": null,
+					"editorDisplayMode": "Hidden",
+					"editorDisplayScale": 1,
+					"editorDisplayPos": "Above",
+					"editorLinkStyle": "StraightArrow",
+					"editorDisplayColor": null,
+					"editorAlwaysShow": false,
+					"editorShowInWorld": true,
+					"editorCutLongValues": true,
+					"editorTextSuffix": null,
+					"editorTextPrefix": null,
+					"useForSmartColor": false,
+					"exportToToc": false,
+					"searchable": false,
+					"min": null,
+					"max": null,
+					"regex": null,
+					"acceptFileTypes": null,
+					"defaultOverride": null,
+					"textLanguageMode": null,
+					"symmetricalRef": false,
+					"autoChainRef": true,
+					"allowOutOfLevelRef": true,
+					"allowedRefs": "OnlySame",
+					"allowedRefsEntityUid": null,
+					"allowedRefTags": [],
+					"tilesetUid": null
+				},
+				{
+					"identifier": "scale",
+					"doc": null,
+					"__type": "Float",
+					"uid": 37,
+					"type": "F_Float",
+					"isArray": false,
+					"canBeNull": false,
+					"arrayMinLength": null,
+					"arrayMaxLength": null,
+					"editorDisplayMode": "Hidden",
+					"editorDisplayScale": 1,
+					"editorDisplayPos": "Above",
+					"editorLinkStyle": "StraightArrow",
+					"editorDisplayColor": null,
+					"editorAlwaysShow": false,
+					"editorShowInWorld": true,
+					"editorCutLongValues": true,
+					"editorTextSuffix": null,
+					"editorTextPrefix": null,
+					"useForSmartColor": false,
+					"exportToToc": false,
+					"searchable": false,
+					"min": null,
+					"max": null,
+					"regex": null,
+					"acceptFileTypes": null,
+					"defaultOverride": null,
+					"textLanguageMode": null,
+					"symmetricalRef": false,
+					"autoChainRef": true,
+					"allowOutOfLevelRef": true,
+					"allowedRefs": "OnlySame",
+					"allowedRefsEntityUid": null,
+					"allowedRefTags": [],
+					"tilesetUid": null
+				}
+			]
+		}
+	], "tilesets": [
+		{
+			"__cWid": 8,
+			"__cHei": 4,
+			"identifier": "Platformer_Tiles",
+			"uid": 1,
+			"relPath": "tileset.png",
+			"embedAtlas": null,
+			"pxWid": 128,
+			"pxHei": 64,
+			"tileGridSize": 16,
+			"spacing": 0,
+			"padding": 0,
+			"tags": [],
+			"tagsSourceEnumUid": null,
+			"enumTags": [],
+			"customData": [],
+			"savedSelections": [],
+			"cachedPixelData": {
+				"opaqueTiles": "01110000000000000000000000000000",
+				"averageColors": "0000f475f332f4566a746a9ab23437b745be58cb698b698b00000000000000000000000000000000000000000000000000000000000000000000000000000000"
 			}
-		],
-		"entities": [
-			{
-				"identifier": "PlayerSpawn",
-				"uid": 20,
-				"tags": [],
-				"exportToToc": false,
-				"allowOutOfBounds": false,
-				"doc": null,
-				"width": 16,
-				"height": 16,
-				"resizableX": false,
-				"resizableY": false,
-				"minWidth": null,
-				"maxWidth": null,
-				"minHeight": null,
-				"maxHeight": null,
-				"keepAspectRatio": false,
-				"tileOpacity": 1,
-				"fillOpacity": 1,
-				"lineOpacity": 1,
-				"hollow": false,
-				"color": "#38BDF8",
-				"renderMode": "Tile",
-				"showName": true,
-				"tilesetId": 1,
-				"tileRenderMode": "FitInside",
-				"tileRect": {
-					"tilesetUid": 1,
-					"x": 32,
-					"y": 16,
-					"w": 16,
-					"h": 16
-				},
-				"uiTileRect": {
-					"tilesetUid": 1,
-					"x": 32,
-					"y": 16,
-					"w": 16,
-					"h": 16
-				},
-				"nineSliceBorders": [],
-				"maxCount": 1,
-				"limitScope": "PerLevel",
-				"limitBehavior": "MoveLastOne",
-				"pivotX": 0,
-				"pivotY": 0,
-				"fieldDefs": [
-					{
-						"identifier": "facing",
-						"doc": null,
-						"__type": "String",
-						"uid": 30,
-						"type": "F_String",
-						"isArray": false,
-						"canBeNull": false,
-						"arrayMinLength": null,
-						"arrayMaxLength": null,
-						"editorDisplayMode": "Hidden",
-						"editorDisplayScale": 1,
-						"editorDisplayPos": "Above",
-						"editorLinkStyle": "StraightArrow",
-						"editorColor": null,
-						"editorAlwaysShow": false,
-						"editorShowInWorld": true,
-						"editorCutLongValues": true,
-						"editorTextSuffix": null,
-						"editorTextPrefix": null,
-						"useForSmartColor": false,
-						"exportToToc": false,
-						"searchable": false,
-						"min": null,
-						"max": null,
-						"regex": null,
-						"acceptFileTypes": null,
-						"defaultOverride": null,
-						"textLanguageMode": null,
-						"symmetricalRef": false,
-						"autoChainRef": true,
-						"allowOutOfLevelRef": true,
-						"allowedRefs": "OnlySame",
-						"allowedRefsEntityUid": null,
-						"allowedRefTags": [],
-						"tilesetUid": null
-					}
-				]
-			},
-			{
-				"identifier": "Coin",
-				"uid": 21,
-				"tags": [],
-				"exportToToc": false,
-				"allowOutOfBounds": false,
-				"doc": null,
-				"width": 16,
-				"height": 16,
-				"resizableX": false,
-				"resizableY": false,
-				"minWidth": null,
-				"maxWidth": null,
-				"minHeight": null,
-				"maxHeight": null,
-				"keepAspectRatio": false,
-				"tileOpacity": 1,
-				"fillOpacity": 1,
-				"lineOpacity": 1,
-				"hollow": false,
-				"color": "#FBBF24",
-				"renderMode": "Tile",
-				"showName": true,
-				"tilesetId": 1,
-				"tileRenderMode": "FitInside",
-				"tileRect": {
-					"tilesetUid": 1,
-					"x": 0,
-					"y": 16,
-					"w": 16,
-					"h": 16
-				},
-				"uiTileRect": {
-					"tilesetUid": 1,
-					"x": 0,
-					"y": 16,
-					"w": 16,
-					"h": 16
-				},
-				"nineSliceBorders": [],
-				"maxCount": 0,
-				"limitScope": "PerLevel",
-				"limitBehavior": "MoveLastOne",
-				"pivotX": 0,
-				"pivotY": 0,
-				"fieldDefs": [
-					{
-						"identifier": "points",
-						"doc": null,
-						"__type": "Int",
-						"uid": 31,
-						"type": "F_Int",
-						"isArray": false,
-						"canBeNull": false,
-						"arrayMinLength": null,
-						"arrayMaxLength": null,
-						"editorDisplayMode": "ValueOnly",
-						"editorDisplayScale": 1,
-						"editorDisplayPos": "Above",
-						"editorLinkStyle": "StraightArrow",
-						"editorColor": null,
-						"editorAlwaysShow": false,
-						"editorShowInWorld": true,
-						"editorCutLongValues": true,
-						"editorTextSuffix": null,
-						"editorTextPrefix": null,
-						"useForSmartColor": false,
-						"exportToToc": false,
-						"searchable": false,
-						"min": null,
-						"max": null,
-						"regex": null,
-						"acceptFileTypes": null,
-						"defaultOverride": null,
-						"textLanguageMode": null,
-						"symmetricalRef": false,
-						"autoChainRef": true,
-						"allowOutOfLevelRef": true,
-						"allowedRefs": "OnlySame",
-						"allowedRefsEntityUid": null,
-						"allowedRefTags": [],
-						"tilesetUid": null
-					},
-					{
-						"identifier": "tint",
-						"doc": null,
-						"__type": "Color",
-						"uid": 32,
-						"type": "F_Color",
-						"isArray": false,
-						"canBeNull": false,
-						"arrayMinLength": null,
-						"arrayMaxLength": null,
-						"editorDisplayMode": "Hidden",
-						"editorDisplayScale": 1,
-						"editorDisplayPos": "Above",
-						"editorLinkStyle": "StraightArrow",
-						"editorColor": null,
-						"editorAlwaysShow": false,
-						"editorShowInWorld": true,
-						"editorCutLongValues": true,
-						"editorTextSuffix": null,
-						"editorTextPrefix": null,
-						"useForSmartColor": true,
-						"exportToToc": false,
-						"searchable": false,
-						"min": null,
-						"max": null,
-						"regex": null,
-						"acceptFileTypes": null,
-						"defaultOverride": null,
-						"textLanguageMode": null,
-						"symmetricalRef": false,
-						"autoChainRef": true,
-						"allowOutOfLevelRef": true,
-						"allowedRefs": "OnlySame",
-						"allowedRefsEntityUid": null,
-						"allowedRefTags": [],
-						"tilesetUid": null
-					}
-				]
-			},
-			{
-				"identifier": "Goal",
-				"uid": 22,
-				"tags": [],
-				"exportToToc": false,
-				"allowOutOfBounds": false,
-				"doc": null,
-				"width": 16,
-				"height": 16,
-				"resizableX": false,
-				"resizableY": false,
-				"minWidth": null,
-				"maxWidth": null,
-				"minHeight": null,
-				"maxHeight": null,
-				"keepAspectRatio": false,
-				"tileOpacity": 1,
-				"fillOpacity": 1,
-				"lineOpacity": 1,
-				"hollow": false,
-				"color": "#34D399",
-				"renderMode": "Tile",
-				"showName": true,
-				"tilesetId": 1,
-				"tileRenderMode": "FitInside",
-				"tileRect": {
-					"tilesetUid": 1,
-					"x": 16,
-					"y": 16,
-					"w": 16,
-					"h": 16
-				},
-				"uiTileRect": {
-					"tilesetUid": 1,
-					"x": 16,
-					"y": 16,
-					"w": 16,
-					"h": 16
-				},
-				"nineSliceBorders": [],
-				"maxCount": 1,
-				"limitScope": "PerLevel",
-				"limitBehavior": "MoveLastOne",
-				"pivotX": 0,
-				"pivotY": 0,
-				"fieldDefs": [
-					{
-						"identifier": "title",
-						"doc": null,
-						"__type": "String",
-						"uid": 33,
-						"type": "F_String",
-						"isArray": false,
-						"canBeNull": false,
-						"arrayMinLength": null,
-						"arrayMaxLength": null,
-						"editorDisplayMode": "Hidden",
-						"editorDisplayScale": 1,
-						"editorDisplayPos": "Above",
-						"editorLinkStyle": "StraightArrow",
-						"editorColor": null,
-						"editorAlwaysShow": false,
-						"editorShowInWorld": true,
-						"editorCutLongValues": true,
-						"editorTextSuffix": null,
-						"editorTextPrefix": null,
-						"useForSmartColor": false,
-						"exportToToc": false,
-						"searchable": false,
-						"min": null,
-						"max": null,
-						"regex": null,
-						"acceptFileTypes": null,
-						"defaultOverride": null,
-						"textLanguageMode": null,
-						"symmetricalRef": false,
-						"autoChainRef": true,
-						"allowOutOfLevelRef": true,
-						"allowedRefs": "OnlySame",
-						"allowedRefsEntityUid": null,
-						"allowedRefTags": [],
-						"tilesetUid": null
-					},
-					{
-						"identifier": "bonus",
-						"doc": null,
-						"__type": "Int",
-						"uid": 34,
-						"type": "F_Int",
-						"isArray": false,
-						"canBeNull": false,
-						"arrayMinLength": null,
-						"arrayMaxLength": null,
-						"editorDisplayMode": "Hidden",
-						"editorDisplayScale": 1,
-						"editorDisplayPos": "Above",
-						"editorLinkStyle": "StraightArrow",
-						"editorColor": null,
-						"editorAlwaysShow": false,
-						"editorShowInWorld": true,
-						"editorCutLongValues": true,
-						"editorTextSuffix": null,
-						"editorTextPrefix": null,
-						"useForSmartColor": false,
-						"exportToToc": false,
-						"searchable": false,
-						"min": null,
-						"max": null,
-						"regex": null,
-						"acceptFileTypes": null,
-						"defaultOverride": null,
-						"textLanguageMode": null,
-						"symmetricalRef": false,
-						"autoChainRef": true,
-						"allowOutOfLevelRef": true,
-						"allowedRefs": "OnlySame",
-						"allowedRefsEntityUid": null,
-						"allowedRefTags": [],
-						"tilesetUid": null
-					},
-					{
-						"identifier": "checkpoint",
-						"doc": null,
-						"__type": "Point",
-						"uid": 35,
-						"type": "F_Point",
-						"isArray": false,
-						"canBeNull": true,
-						"arrayMinLength": null,
-						"arrayMaxLength": null,
-						"editorDisplayMode": "PointStar",
-						"editorDisplayScale": 1,
-						"editorDisplayPos": "Above",
-						"editorLinkStyle": "StraightArrow",
-						"editorColor": null,
-						"editorAlwaysShow": false,
-						"editorShowInWorld": true,
-						"editorCutLongValues": true,
-						"editorTextSuffix": null,
-						"editorTextPrefix": null,
-						"useForSmartColor": false,
-						"exportToToc": false,
-						"searchable": false,
-						"min": null,
-						"max": null,
-						"regex": null,
-						"acceptFileTypes": null,
-						"defaultOverride": null,
-						"textLanguageMode": null,
-						"symmetricalRef": false,
-						"autoChainRef": true,
-						"allowOutOfLevelRef": true,
-						"allowedRefs": "OnlySame",
-						"allowedRefsEntityUid": null,
-						"allowedRefTags": [],
-						"tilesetUid": null
-					},
-					{
-						"identifier": "active",
-						"doc": null,
-						"__type": "Bool",
-						"uid": 36,
-						"type": "F_Bool",
-						"isArray": false,
-						"canBeNull": false,
-						"arrayMinLength": null,
-						"arrayMaxLength": null,
-						"editorDisplayMode": "Hidden",
-						"editorDisplayScale": 1,
-						"editorDisplayPos": "Above",
-						"editorLinkStyle": "StraightArrow",
-						"editorColor": null,
-						"editorAlwaysShow": false,
-						"editorShowInWorld": true,
-						"editorCutLongValues": true,
-						"editorTextSuffix": null,
-						"editorTextPrefix": null,
-						"useForSmartColor": false,
-						"exportToToc": false,
-						"searchable": false,
-						"min": null,
-						"max": null,
-						"regex": null,
-						"acceptFileTypes": null,
-						"defaultOverride": null,
-						"textLanguageMode": null,
-						"symmetricalRef": false,
-						"autoChainRef": true,
-						"allowOutOfLevelRef": true,
-						"allowedRefs": "OnlySame",
-						"allowedRefsEntityUid": null,
-						"allowedRefTags": [],
-						"tilesetUid": null
-					},
-					{
-						"identifier": "scale",
-						"doc": null,
-						"__type": "Float",
-						"uid": 37,
-						"type": "F_Float",
-						"isArray": false,
-						"canBeNull": false,
-						"arrayMinLength": null,
-						"arrayMaxLength": null,
-						"editorDisplayMode": "Hidden",
-						"editorDisplayScale": 1,
-						"editorDisplayPos": "Above",
-						"editorLinkStyle": "StraightArrow",
-						"editorColor": null,
-						"editorAlwaysShow": false,
-						"editorShowInWorld": true,
-						"editorCutLongValues": true,
-						"editorTextSuffix": null,
-						"editorTextPrefix": null,
-						"useForSmartColor": false,
-						"exportToToc": false,
-						"searchable": false,
-						"min": null,
-						"max": null,
-						"regex": null,
-						"acceptFileTypes": null,
-						"defaultOverride": null,
-						"textLanguageMode": null,
-						"symmetricalRef": false,
-						"autoChainRef": true,
-						"allowOutOfLevelRef": true,
-						"allowedRefs": "OnlySame",
-						"allowedRefsEntityUid": null,
-						"allowedRefTags": [],
-						"tilesetUid": null
-					}
-				]
-			}
-		],
-		"tilesets": [
-			{
-				"__cWid": 8,
-				"__cHei": 4,
-				"identifier": "Platformer_Tiles",
-				"uid": 1,
-				"relPath": "tileset.png",
-				"embedAtlas": null,
-				"pxWid": 128,
-				"pxHei": 64,
-				"tileGridSize": 16,
-				"spacing": 0,
-				"padding": 0,
-				"tags": [],
-				"tagsSourceEnumUid": null,
-				"enumTags": [],
-				"customData": [],
-				"savedSelections": [],
-				"cachedPixelData": null
-			}
-		],
-		"enums": [],
-		"externalEnums": [],
-		"levelFields": []
-	},
+		}
+	], "enums": [], "externalEnums": [], "levelFields": [] },
 	"levels": [
 		{
 			"identifier": "Level_0",
@@ -860,591 +769,183 @@
 					"entityInstances": [
 						{
 							"__identifier": "PlayerSpawn",
-							"__grid": [
-								3,
-								15
-							],
-							"__pivot": [
-								0,
-								0
-							],
+							"__grid": [3,15],
+							"__pivot": [0,0],
 							"__tags": [],
-							"__tile": {
-								"tilesetUid": 1,
-								"x": 32,
-								"y": 16,
-								"w": 16,
-								"h": 16
-							},
+							"__tile": { "tilesetUid": 1, "x": 32, "y": 16, "w": 16, "h": 16 },
 							"__smartColor": "#38BDF8",
 							"iid": "32b2136f-341d-541a-aed5-4139b4d7e583",
 							"width": 16,
 							"height": 16,
 							"defUid": 20,
-							"px": [
-								48,
-								240
-							],
-							"fieldInstances": [
-								{
-									"__identifier": "facing",
-									"__type": "String",
-									"__value": "right",
-									"__tile": null,
-									"defUid": 30,
-									"realEditorValues": [
-										{
-											"id": "V_String",
-											"params": [
-												"right"
-											]
-										}
-									]
-								}
-							],
+							"px": [48,240],
+							"fieldInstances": [{ "__identifier": "facing", "__type": "String", "__value": "right", "__tile": null, "defUid": 30, "realEditorValues": [{
+								"id": "V_String",
+								"params": ["right"]
+							}] }],
 							"__worldX": 48,
 							"__worldY": 240
 						},
 						{
 							"__identifier": "Coin",
-							"__grid": [
-								8,
-								11
-							],
-							"__pivot": [
-								0,
-								0
-							],
+							"__grid": [8,11],
+							"__pivot": [0,0],
 							"__tags": [],
-							"__tile": {
-								"tilesetUid": 1,
-								"x": 0,
-								"y": 16,
-								"w": 16,
-								"h": 16
-							},
+							"__tile": { "tilesetUid": 1, "x": 0, "y": 16, "w": 16, "h": 16 },
 							"__smartColor": "#38BDF8",
 							"iid": "92bf0da1-a45a-563e-b2dc-42fec42d2224",
 							"width": 16,
 							"height": 16,
 							"defUid": 21,
-							"px": [
-								128,
-								176
-							],
+							"px": [128,176],
 							"fieldInstances": [
-								{
-									"__identifier": "points",
-									"__type": "Int",
-									"__value": 100,
-									"__tile": null,
-									"defUid": 31,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												100
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "tint",
-									"__type": "Color",
-									"__value": "#38BDF8",
-									"__tile": null,
-									"defUid": 32,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												3718648
-											]
-										}
-									]
-								}
+								{ "__identifier": "points", "__type": "Int", "__value": 100, "__tile": null, "defUid": 31, "realEditorValues": [{ "id": "V_Int", "params": [100] }] },
+								{ "__identifier": "tint", "__type": "Color", "__value": "#38BDF8", "__tile": null, "defUid": 32, "realEditorValues": [{ "id": "V_Int", "params": [3718648] }] }
 							],
 							"__worldX": 128,
 							"__worldY": 176
 						},
 						{
 							"__identifier": "Coin",
-							"__grid": [
-								13,
-								8
-							],
-							"__pivot": [
-								0,
-								0
-							],
+							"__grid": [13,8],
+							"__pivot": [0,0],
 							"__tags": [],
-							"__tile": {
-								"tilesetUid": 1,
-								"x": 0,
-								"y": 16,
-								"w": 16,
-								"h": 16
-							},
+							"__tile": { "tilesetUid": 1, "x": 0, "y": 16, "w": 16, "h": 16 },
 							"__smartColor": "#38BDF8",
 							"iid": "6deb3bb6-8f88-5c14-990f-bd8548f7e815",
 							"width": 16,
 							"height": 16,
 							"defUid": 21,
-							"px": [
-								208,
-								128
-							],
+							"px": [208,128],
 							"fieldInstances": [
-								{
-									"__identifier": "points",
-									"__type": "Int",
-									"__value": 100,
-									"__tile": null,
-									"defUid": 31,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												100
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "tint",
-									"__type": "Color",
-									"__value": "#38BDF8",
-									"__tile": null,
-									"defUid": 32,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												3718648
-											]
-										}
-									]
-								}
+								{ "__identifier": "points", "__type": "Int", "__value": 100, "__tile": null, "defUid": 31, "realEditorValues": [{ "id": "V_Int", "params": [100] }] },
+								{ "__identifier": "tint", "__type": "Color", "__value": "#38BDF8", "__tile": null, "defUid": 32, "realEditorValues": [{ "id": "V_Int", "params": [3718648] }] }
 							],
 							"__worldX": 208,
 							"__worldY": 128
 						},
 						{
 							"__identifier": "Coin",
-							"__grid": [
-								19,
-								10
-							],
-							"__pivot": [
-								0,
-								0
-							],
+							"__grid": [19,10],
+							"__pivot": [0,0],
 							"__tags": [],
-							"__tile": {
-								"tilesetUid": 1,
-								"x": 0,
-								"y": 16,
-								"w": 16,
-								"h": 16
-							},
+							"__tile": { "tilesetUid": 1, "x": 0, "y": 16, "w": 16, "h": 16 },
 							"__smartColor": "#FBBF24",
 							"iid": "b80f656a-a72e-5234-b57d-66e67f5199ac",
 							"width": 16,
 							"height": 16,
 							"defUid": 21,
-							"px": [
-								304,
-								160
-							],
+							"px": [304,160],
 							"fieldInstances": [
-								{
-									"__identifier": "points",
-									"__type": "Int",
-									"__value": 150,
-									"__tile": null,
-									"defUid": 31,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												150
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "tint",
-									"__type": "Color",
-									"__value": "#FBBF24",
-									"__tile": null,
-									"defUid": 32,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												16498468
-											]
-										}
-									]
-								}
+								{ "__identifier": "points", "__type": "Int", "__value": 150, "__tile": null, "defUid": 31, "realEditorValues": [{ "id": "V_Int", "params": [150] }] },
+								{ "__identifier": "tint", "__type": "Color", "__value": "#FBBF24", "__tile": null, "defUid": 32, "realEditorValues": [{ "id": "V_Int", "params": [16498468] }] }
 							],
 							"__worldX": 304,
 							"__worldY": 160
 						},
 						{
 							"__identifier": "Coin",
-							"__grid": [
-								18,
-								5
-							],
-							"__pivot": [
-								0,
-								0
-							],
+							"__grid": [18,5],
+							"__pivot": [0,0],
 							"__tags": [],
-							"__tile": {
-								"tilesetUid": 1,
-								"x": 0,
-								"y": 16,
-								"w": 16,
-								"h": 16
-							},
+							"__tile": { "tilesetUid": 1, "x": 0, "y": 16, "w": 16, "h": 16 },
 							"__smartColor": "#F472B6",
 							"iid": "221451e0-988f-530f-8c4b-7a1a1c6153b5",
 							"width": 16,
 							"height": 16,
 							"defUid": 21,
-							"px": [
-								288,
-								80
-							],
+							"px": [288,80],
 							"fieldInstances": [
-								{
-									"__identifier": "points",
-									"__type": "Int",
-									"__value": 250,
-									"__tile": null,
-									"defUid": 31,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												250
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "tint",
-									"__type": "Color",
-									"__value": "#F472B6",
-									"__tile": null,
-									"defUid": 32,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												16020150
-											]
-										}
-									]
-								}
+								{ "__identifier": "points", "__type": "Int", "__value": 250, "__tile": null, "defUid": 31, "realEditorValues": [{ "id": "V_Int", "params": [250] }] },
+								{ "__identifier": "tint", "__type": "Color", "__value": "#F472B6", "__tile": null, "defUid": 32, "realEditorValues": [{ "id": "V_Int", "params": [16020150] }] }
 							],
 							"__worldX": 288,
 							"__worldY": 80
 						},
 						{
 							"__identifier": "Coin",
-							"__grid": [
-								27,
-								11
-							],
-							"__pivot": [
-								0,
-								0
-							],
+							"__grid": [27,11],
+							"__pivot": [0,0],
 							"__tags": [],
-							"__tile": {
-								"tilesetUid": 1,
-								"x": 0,
-								"y": 16,
-								"w": 16,
-								"h": 16
-							},
+							"__tile": { "tilesetUid": 1, "x": 0, "y": 16, "w": 16, "h": 16 },
 							"__smartColor": "#38BDF8",
 							"iid": "f4c7208e-0401-5abf-8c16-b0f40194ab13",
 							"width": 16,
 							"height": 16,
 							"defUid": 21,
-							"px": [
-								432,
-								176
-							],
+							"px": [432,176],
 							"fieldInstances": [
-								{
-									"__identifier": "points",
-									"__type": "Int",
-									"__value": 100,
-									"__tile": null,
-									"defUid": 31,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												100
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "tint",
-									"__type": "Color",
-									"__value": "#38BDF8",
-									"__tile": null,
-									"defUid": 32,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												3718648
-											]
-										}
-									]
-								}
+								{ "__identifier": "points", "__type": "Int", "__value": 100, "__tile": null, "defUid": 31, "realEditorValues": [{ "id": "V_Int", "params": [100] }] },
+								{ "__identifier": "tint", "__type": "Color", "__value": "#38BDF8", "__tile": null, "defUid": 32, "realEditorValues": [{ "id": "V_Int", "params": [3718648] }] }
 							],
 							"__worldX": 432,
 							"__worldY": 176
 						},
 						{
 							"__identifier": "Coin",
-							"__grid": [
-								27,
-								7
-							],
-							"__pivot": [
-								0,
-								0
-							],
+							"__grid": [27,7],
+							"__pivot": [0,0],
 							"__tags": [],
-							"__tile": {
-								"tilesetUid": 1,
-								"x": 0,
-								"y": 16,
-								"w": 16,
-								"h": 16
-							},
+							"__tile": { "tilesetUid": 1, "x": 0, "y": 16, "w": 16, "h": 16 },
 							"__smartColor": "#FBBF24",
 							"iid": "8eb3659d-5304-55f0-8e27-062de15a0d5d",
 							"width": 16,
 							"height": 16,
 							"defUid": 21,
-							"px": [
-								432,
-								112
-							],
+							"px": [432,112],
 							"fieldInstances": [
-								{
-									"__identifier": "points",
-									"__type": "Int",
-									"__value": 200,
-									"__tile": null,
-									"defUid": 31,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												200
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "tint",
-									"__type": "Color",
-									"__value": "#FBBF24",
-									"__tile": null,
-									"defUid": 32,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												16498468
-											]
-										}
-									]
-								}
+								{ "__identifier": "points", "__type": "Int", "__value": 200, "__tile": null, "defUid": 31, "realEditorValues": [{ "id": "V_Int", "params": [200] }] },
+								{ "__identifier": "tint", "__type": "Color", "__value": "#FBBF24", "__tile": null, "defUid": 32, "realEditorValues": [{ "id": "V_Int", "params": [16498468] }] }
 							],
 							"__worldX": 432,
 							"__worldY": 112
 						},
 						{
 							"__identifier": "Coin",
-							"__grid": [
-								37,
-								9
-							],
-							"__pivot": [
-								0,
-								0
-							],
+							"__grid": [37,9],
+							"__pivot": [0,0],
 							"__tags": [],
-							"__tile": {
-								"tilesetUid": 1,
-								"x": 0,
-								"y": 16,
-								"w": 16,
-								"h": 16
-							},
+							"__tile": { "tilesetUid": 1, "x": 0, "y": 16, "w": 16, "h": 16 },
 							"__smartColor": "#34D399",
 							"iid": "f7248aac-20ef-57ce-a90d-68bc41790a06",
 							"width": 16,
 							"height": 16,
 							"defUid": 21,
-							"px": [
-								592,
-								144
-							],
+							"px": [592,144],
 							"fieldInstances": [
-								{
-									"__identifier": "points",
-									"__type": "Int",
-									"__value": 150,
-									"__tile": null,
-									"defUid": 31,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												150
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "tint",
-									"__type": "Color",
-									"__value": "#34D399",
-									"__tile": null,
-									"defUid": 32,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												3462041
-											]
-										}
-									]
-								}
+								{ "__identifier": "points", "__type": "Int", "__value": 150, "__tile": null, "defUid": 31, "realEditorValues": [{ "id": "V_Int", "params": [150] }] },
+								{ "__identifier": "tint", "__type": "Color", "__value": "#34D399", "__tile": null, "defUid": 32, "realEditorValues": [{ "id": "V_Int", "params": [3462041] }] }
 							],
 							"__worldX": 592,
 							"__worldY": 144
 						},
 						{
 							"__identifier": "Goal",
-							"__grid": [
-								40,
-								6
-							],
-							"__pivot": [
-								0,
-								0
-							],
+							"__grid": [40,6],
+							"__pivot": [0,0],
 							"__tags": [],
-							"__tile": {
-								"tilesetUid": 1,
-								"x": 16,
-								"y": 16,
-								"w": 16,
-								"h": 16
-							},
+							"__tile": { "tilesetUid": 1, "x": 16, "y": 16, "w": 16, "h": 16 },
 							"__smartColor": "#34D399",
 							"iid": "a3f90f8f-e5c3-579f-a2f3-5757bb12f69b",
 							"width": 16,
 							"height": 16,
 							"defUid": 22,
-							"px": [
-								640,
-								96
-							],
+							"px": [640,96],
 							"fieldInstances": [
-								{
-									"__identifier": "title",
-									"__type": "String",
-									"__value": "SUMMIT REACHED!",
-									"__tile": null,
-									"defUid": 33,
-									"realEditorValues": [
-										{
-											"id": "V_String",
-											"params": [
-												"SUMMIT REACHED!"
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "bonus",
-									"__type": "Int",
-									"__value": 500,
-									"__tile": null,
-									"defUid": 34,
-									"realEditorValues": [
-										{
-											"id": "V_Int",
-											"params": [
-												500
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "checkpoint",
-									"__type": "Point",
-									"__value": {
-										"cx": 40,
-										"cy": 6
-									},
-									"__tile": null,
-									"defUid": 35,
-									"realEditorValues": [
-										{
-											"id": "V_String",
-											"params": [
-												"40,6"
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "active",
-									"__type": "Bool",
-									"__value": true,
-									"__tile": null,
-									"defUid": 36,
-									"realEditorValues": [
-										{
-											"id": "V_Bool",
-											"params": [
-												true
-											]
-										}
-									]
-								},
-								{
-									"__identifier": "scale",
-									"__type": "Float",
-									"__value": 1,
-									"__tile": null,
-									"defUid": 37,
-									"realEditorValues": [
-										{
-											"id": "V_Float",
-											"params": [
-												1.0
-											]
-										}
-									]
-								}
+								{ "__identifier": "title", "__type": "String", "__value": "SUMMIT REACHED!", "__tile": null, "defUid": 33, "realEditorValues": [{
+									"id": "V_String",
+									"params": ["SUMMIT REACHED!"]
+								}] },
+								{ "__identifier": "bonus", "__type": "Int", "__value": 500, "__tile": null, "defUid": 34, "realEditorValues": [{ "id": "V_Int", "params": [500] }] },
+								{ "__identifier": "checkpoint", "__type": "Point", "__value": { "cx": 40, "cy": 6 }, "__tile": null, "defUid": 35, "realEditorValues": [{
+									"id": "V_String",
+									"params": ["40,6"]
+								}] },
+								{ "__identifier": "active", "__type": "Bool", "__value": true, "__tile": null, "defUid": 36, "realEditorValues": [{
+									"id": "V_Bool",
+									"params": [ true ]
+								}] },
+								{ "__identifier": "scale", "__type": "Float", "__value": 1, "__tile": null, "defUid": 37, "realEditorValues": [{ "id": "V_Float", "params": [1] }] }
 							],
 							"__worldX": 640,
 							"__worldY": 96
@@ -1470,4795 +971,266 @@
 					"visible": true,
 					"optionalRules": [],
 					"intGridCsv": [
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						2,
-						2,
-						2,
-						2,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						2,
-						2,
-						2,
-						2,
-						2,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						0,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						0,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						3,
-						3,
-						3,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						3,
-						3,
-						3,
-						3,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+						1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+						0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+						0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,
+						0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+						1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+						0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+						0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+						0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,
+						0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+						1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,
+						2,2,2,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+						2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,2,2,2,2,
+						2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,
+						0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,
+						1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,
+						0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,1,
+						0,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,
+						0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,
+						0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+						0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,3,3,3,1,1,1,1,1,1,1,1,1,1,1,1,3,3,3,3,
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 					],
 					"autoLayerTiles": [
-						{
-							"px": [
-								0,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								0
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								16,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								1
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								32,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								2
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								48,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								3
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								64,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								4
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								80,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								5
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								96,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								6
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								112,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								7
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								128,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								8
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								144,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								9
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								160,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								10
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								176,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								11
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								192,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								12
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								208,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								13
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								224,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								14
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								240,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								15
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								256,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								16
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								272,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								17
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								288,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								18
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								304,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								19
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								320,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								20
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								336,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								21
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								352,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								22
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								368,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								23
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								384,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								24
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								400,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								25
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								416,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								26
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								432,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								27
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								448,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								28
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								464,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								29
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								480,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								30
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								496,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								31
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								512,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								32
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								528,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								33
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								544,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								34
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								560,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								35
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								576,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								36
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								592,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								37
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								608,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								38
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								624,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								39
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								640,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								40
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								656,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								41
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								672,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								42
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								0
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								43
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								16
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								44
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								16
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								87
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								32
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								88
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								32
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								131
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								48
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								132
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								48
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								175
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								64
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								176
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								64
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								219
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								80
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								220
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								80
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								263
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								96
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								264
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								96
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								307
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								112
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								308
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								256,
-								112
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								324
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								272,
-								112
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								325
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								288,
-								112
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								326
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								304,
-								112
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								327
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								320,
-								112
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								328
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								336,
-								112
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								329
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								576,
-								112
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								344
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								592,
-								112
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								345
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								608,
-								112
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								346
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								624,
-								112
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								347
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								640,
-								112
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								348
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								656,
-								112
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								349
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								672,
-								112
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								350
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								112
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								351
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								128
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								352
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								512,
-								128
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								384
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								528,
-								128
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								385
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								544,
-								128
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								386
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								560,
-								128
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								387
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								128
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								395
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								144
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								396
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								384,
-								144
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								420
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								400,
-								144
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								421
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								416,
-								144
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								422
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								432,
-								144
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								423
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								448,
-								144
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								424
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								464,
-								144
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								425
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								480,
-								144
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								426
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								144
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								439
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								160
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								440
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								176,
-								160
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								451
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								192,
-								160
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								452
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								208,
-								160
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								453
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								224,
-								160
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								454
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								240,
-								160
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								455
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								160
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								483
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								176
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								484
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								528,
-								176
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								517
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								544,
-								176
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								518
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								560,
-								176
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								519
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								576,
-								176
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								520
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								592,
-								176
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								521
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								608,
-								176
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								522
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								624,
-								176
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								523
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								640,
-								176
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								524
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								656,
-								176
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								525
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								672,
-								176
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								526
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								176
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								527
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								192
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								528
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								272,
-								192
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								545
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								288,
-								192
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								546
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								304,
-								192
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								547
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								320,
-								192
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								548
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								336,
-								192
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								549
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								352,
-								192
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								550
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								528,
-								192
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								561
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								544,
-								192
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								562
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								560,
-								192
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								563
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								576,
-								192
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								564
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								592,
-								192
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								565
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								608,
-								192
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								566
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								624,
-								192
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								567
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								640,
-								192
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								568
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								656,
-								192
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								569
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								672,
-								192
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								570
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								192
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								571
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								208
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								572
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								112,
-								208
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								579
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								128,
-								208
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								580
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								144,
-								208
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								581
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								160,
-								208
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								582
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								272,
-								208
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								589
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								288,
-								208
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								590
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								304,
-								208
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								591
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								320,
-								208
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								592
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								336,
-								208
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								593
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								352,
-								208
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								594
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								384,
-								208
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								596
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								400,
-								208
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								597
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								416,
-								208
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								598
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								432,
-								208
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								599
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								448,
-								208
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								600
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								464,
-								208
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								601
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								480,
-								208
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								602
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								496,
-								208
-							],
-							"src": [
-								64,
-								0
-							],
-							"f": 0,
-							"t": 4,
-							"d": [
-								103,
-								603
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								208
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								615
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								224
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								616
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								224
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								659
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								240
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								660
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								240
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								703
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								256
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								704
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								16,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								705
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								32,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								706
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								48,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								707
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								64,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								708
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								80,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								709
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								96,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								710
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								112,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								711
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								128,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								712
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								144,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								713
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								160,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								714
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								176,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								715
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								192,
-								256
-							],
-							"src": [
-								80,
-								0
-							],
-							"f": 0,
-							"t": 5,
-							"d": [
-								104,
-								716
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								208,
-								256
-							],
-							"src": [
-								80,
-								0
-							],
-							"f": 0,
-							"t": 5,
-							"d": [
-								104,
-								717
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								224,
-								256
-							],
-							"src": [
-								80,
-								0
-							],
-							"f": 0,
-							"t": 5,
-							"d": [
-								104,
-								718
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								240,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								719
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								256,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								720
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								272,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								721
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								288,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								722
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								304,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								723
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								320,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								724
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								336,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								725
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								352,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								726
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								368,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								727
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								384,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								728
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								400,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								729
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								416,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								730
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								432,
-								256
-							],
-							"src": [
-								80,
-								0
-							],
-							"f": 0,
-							"t": 5,
-							"d": [
-								104,
-								731
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								448,
-								256
-							],
-							"src": [
-								80,
-								0
-							],
-							"f": 0,
-							"t": 5,
-							"d": [
-								104,
-								732
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								464,
-								256
-							],
-							"src": [
-								80,
-								0
-							],
-							"f": 0,
-							"t": 5,
-							"d": [
-								104,
-								733
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								480,
-								256
-							],
-							"src": [
-								80,
-								0
-							],
-							"f": 0,
-							"t": 5,
-							"d": [
-								104,
-								734
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								496,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								735
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								512,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								736
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								528,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								737
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								544,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								738
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								560,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								739
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								576,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								740
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								592,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								741
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								608,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								742
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								624,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								743
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								640,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								744
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								656,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								745
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								672,
-								256
-							],
-							"src": [
-								16,
-								0
-							],
-							"f": 0,
-							"t": 1,
-							"d": [
-								101,
-								746
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								256
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								747
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								0,
-								272
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								748
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								16,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								749
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								32,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								750
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								48,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								751
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								64,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								752
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								80,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								753
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								96,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								754
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								112,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								755
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								128,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								756
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								144,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								757
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								160,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								758
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								176,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								759
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								192,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								760
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								208,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								761
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								224,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								762
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								240,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								763
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								256,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								764
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								272,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								765
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								288,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								766
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								304,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								767
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								320,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								768
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								336,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								769
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								352,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								770
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								368,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								771
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								384,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								772
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								400,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								773
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								416,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								774
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								432,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								775
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								448,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								776
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								464,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								777
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								480,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								778
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								496,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								779
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								512,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								780
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								528,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								781
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								544,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								782
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								560,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								783
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								576,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								784
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								592,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								785
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								608,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								786
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								624,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								787
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								640,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								788
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								656,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								789
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								672,
-								272
-							],
-							"src": [
-								32,
-								0
-							],
-							"f": 0,
-							"t": 2,
-							"d": [
-								102,
-								790
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								688,
-								272
-							],
-							"src": [
-								48,
-								0
-							],
-							"f": 0,
-							"t": 3,
-							"d": [
-								102,
-								791
-							],
-							"a": 1
-						}
+						{ "px": [0,0], "src": [48,0], "f": 0, "t": 3, "d": [102,0], "a": 1 },
+						{ "px": [16,0], "src": [48,0], "f": 0, "t": 3, "d": [102,1], "a": 1 },
+						{ "px": [32,0], "src": [48,0], "f": 0, "t": 3, "d": [102,2], "a": 1 },
+						{ "px": [48,0], "src": [48,0], "f": 0, "t": 3, "d": [102,3], "a": 1 },
+						{ "px": [64,0], "src": [48,0], "f": 0, "t": 3, "d": [102,4], "a": 1 },
+						{ "px": [80,0], "src": [48,0], "f": 0, "t": 3, "d": [102,5], "a": 1 },
+						{ "px": [96,0], "src": [48,0], "f": 0, "t": 3, "d": [102,6], "a": 1 },
+						{ "px": [112,0], "src": [48,0], "f": 0, "t": 3, "d": [102,7], "a": 1 },
+						{ "px": [128,0], "src": [48,0], "f": 0, "t": 3, "d": [102,8], "a": 1 },
+						{ "px": [144,0], "src": [48,0], "f": 0, "t": 3, "d": [102,9], "a": 1 },
+						{ "px": [160,0], "src": [48,0], "f": 0, "t": 3, "d": [102,10], "a": 1 },
+						{ "px": [176,0], "src": [48,0], "f": 0, "t": 3, "d": [102,11], "a": 1 },
+						{ "px": [192,0], "src": [48,0], "f": 0, "t": 3, "d": [102,12], "a": 1 },
+						{ "px": [208,0], "src": [48,0], "f": 0, "t": 3, "d": [102,13], "a": 1 },
+						{ "px": [224,0], "src": [48,0], "f": 0, "t": 3, "d": [102,14], "a": 1 },
+						{ "px": [240,0], "src": [48,0], "f": 0, "t": 3, "d": [102,15], "a": 1 },
+						{ "px": [256,0], "src": [48,0], "f": 0, "t": 3, "d": [102,16], "a": 1 },
+						{ "px": [272,0], "src": [48,0], "f": 0, "t": 3, "d": [102,17], "a": 1 },
+						{ "px": [288,0], "src": [48,0], "f": 0, "t": 3, "d": [102,18], "a": 1 },
+						{ "px": [304,0], "src": [48,0], "f": 0, "t": 3, "d": [102,19], "a": 1 },
+						{ "px": [320,0], "src": [48,0], "f": 0, "t": 3, "d": [102,20], "a": 1 },
+						{ "px": [336,0], "src": [48,0], "f": 0, "t": 3, "d": [102,21], "a": 1 },
+						{ "px": [352,0], "src": [48,0], "f": 0, "t": 3, "d": [102,22], "a": 1 },
+						{ "px": [368,0], "src": [48,0], "f": 0, "t": 3, "d": [102,23], "a": 1 },
+						{ "px": [384,0], "src": [48,0], "f": 0, "t": 3, "d": [102,24], "a": 1 },
+						{ "px": [400,0], "src": [48,0], "f": 0, "t": 3, "d": [102,25], "a": 1 },
+						{ "px": [416,0], "src": [48,0], "f": 0, "t": 3, "d": [102,26], "a": 1 },
+						{ "px": [432,0], "src": [48,0], "f": 0, "t": 3, "d": [102,27], "a": 1 },
+						{ "px": [448,0], "src": [48,0], "f": 0, "t": 3, "d": [102,28], "a": 1 },
+						{ "px": [464,0], "src": [48,0], "f": 0, "t": 3, "d": [102,29], "a": 1 },
+						{ "px": [480,0], "src": [48,0], "f": 0, "t": 3, "d": [102,30], "a": 1 },
+						{ "px": [496,0], "src": [48,0], "f": 0, "t": 3, "d": [102,31], "a": 1 },
+						{ "px": [512,0], "src": [48,0], "f": 0, "t": 3, "d": [102,32], "a": 1 },
+						{ "px": [528,0], "src": [48,0], "f": 0, "t": 3, "d": [102,33], "a": 1 },
+						{ "px": [544,0], "src": [48,0], "f": 0, "t": 3, "d": [102,34], "a": 1 },
+						{ "px": [560,0], "src": [48,0], "f": 0, "t": 3, "d": [102,35], "a": 1 },
+						{ "px": [576,0], "src": [48,0], "f": 0, "t": 3, "d": [102,36], "a": 1 },
+						{ "px": [592,0], "src": [48,0], "f": 0, "t": 3, "d": [102,37], "a": 1 },
+						{ "px": [608,0], "src": [48,0], "f": 0, "t": 3, "d": [102,38], "a": 1 },
+						{ "px": [624,0], "src": [48,0], "f": 0, "t": 3, "d": [102,39], "a": 1 },
+						{ "px": [640,0], "src": [48,0], "f": 0, "t": 3, "d": [102,40], "a": 1 },
+						{ "px": [656,0], "src": [48,0], "f": 0, "t": 3, "d": [102,41], "a": 1 },
+						{ "px": [672,0], "src": [48,0], "f": 0, "t": 3, "d": [102,42], "a": 1 },
+						{ "px": [688,0], "src": [48,0], "f": 0, "t": 3, "d": [102,43], "a": 1 },
+						{ "px": [0,16], "src": [48,0], "f": 0, "t": 3, "d": [102,44], "a": 1 },
+						{ "px": [688,16], "src": [48,0], "f": 0, "t": 3, "d": [102,87], "a": 1 },
+						{ "px": [0,32], "src": [48,0], "f": 0, "t": 3, "d": [102,88], "a": 1 },
+						{ "px": [688,32], "src": [48,0], "f": 0, "t": 3, "d": [102,131], "a": 1 },
+						{ "px": [0,48], "src": [48,0], "f": 0, "t": 3, "d": [102,132], "a": 1 },
+						{ "px": [688,48], "src": [48,0], "f": 0, "t": 3, "d": [102,175], "a": 1 },
+						{ "px": [0,64], "src": [48,0], "f": 0, "t": 3, "d": [102,176], "a": 1 },
+						{ "px": [688,64], "src": [48,0], "f": 0, "t": 3, "d": [102,219], "a": 1 },
+						{ "px": [0,80], "src": [48,0], "f": 0, "t": 3, "d": [102,220], "a": 1 },
+						{ "px": [688,80], "src": [48,0], "f": 0, "t": 3, "d": [102,263], "a": 1 },
+						{ "px": [0,96], "src": [48,0], "f": 0, "t": 3, "d": [102,264], "a": 1 },
+						{ "px": [688,96], "src": [48,0], "f": 0, "t": 3, "d": [102,307], "a": 1 },
+						{ "px": [0,112], "src": [48,0], "f": 0, "t": 3, "d": [102,308], "a": 1 },
+						{ "px": [256,112], "src": [64,0], "f": 0, "t": 4, "d": [103,324], "a": 1 },
+						{ "px": [272,112], "src": [64,0], "f": 0, "t": 4, "d": [103,325], "a": 1 },
+						{ "px": [288,112], "src": [64,0], "f": 0, "t": 4, "d": [103,326], "a": 1 },
+						{ "px": [304,112], "src": [64,0], "f": 0, "t": 4, "d": [103,327], "a": 1 },
+						{ "px": [320,112], "src": [64,0], "f": 0, "t": 4, "d": [103,328], "a": 1 },
+						{ "px": [336,112], "src": [64,0], "f": 0, "t": 4, "d": [103,329], "a": 1 },
+						{ "px": [576,112], "src": [16,0], "f": 0, "t": 1, "d": [101,344], "a": 1 },
+						{ "px": [592,112], "src": [16,0], "f": 0, "t": 1, "d": [101,345], "a": 1 },
+						{ "px": [608,112], "src": [16,0], "f": 0, "t": 1, "d": [101,346], "a": 1 },
+						{ "px": [624,112], "src": [16,0], "f": 0, "t": 1, "d": [101,347], "a": 1 },
+						{ "px": [640,112], "src": [16,0], "f": 0, "t": 1, "d": [101,348], "a": 1 },
+						{ "px": [656,112], "src": [16,0], "f": 0, "t": 1, "d": [101,349], "a": 1 },
+						{ "px": [672,112], "src": [16,0], "f": 0, "t": 1, "d": [101,350], "a": 1 },
+						{ "px": [688,112], "src": [48,0], "f": 0, "t": 3, "d": [102,351], "a": 1 },
+						{ "px": [0,128], "src": [48,0], "f": 0, "t": 3, "d": [102,352], "a": 1 },
+						{ "px": [512,128], "src": [64,0], "f": 0, "t": 4, "d": [103,384], "a": 1 },
+						{ "px": [528,128], "src": [64,0], "f": 0, "t": 4, "d": [103,385], "a": 1 },
+						{ "px": [544,128], "src": [64,0], "f": 0, "t": 4, "d": [103,386], "a": 1 },
+						{ "px": [560,128], "src": [64,0], "f": 0, "t": 4, "d": [103,387], "a": 1 },
+						{ "px": [688,128], "src": [48,0], "f": 0, "t": 3, "d": [102,395], "a": 1 },
+						{ "px": [0,144], "src": [48,0], "f": 0, "t": 3, "d": [102,396], "a": 1 },
+						{ "px": [384,144], "src": [64,0], "f": 0, "t": 4, "d": [103,420], "a": 1 },
+						{ "px": [400,144], "src": [64,0], "f": 0, "t": 4, "d": [103,421], "a": 1 },
+						{ "px": [416,144], "src": [64,0], "f": 0, "t": 4, "d": [103,422], "a": 1 },
+						{ "px": [432,144], "src": [64,0], "f": 0, "t": 4, "d": [103,423], "a": 1 },
+						{ "px": [448,144], "src": [64,0], "f": 0, "t": 4, "d": [103,424], "a": 1 },
+						{ "px": [464,144], "src": [64,0], "f": 0, "t": 4, "d": [103,425], "a": 1 },
+						{ "px": [480,144], "src": [64,0], "f": 0, "t": 4, "d": [103,426], "a": 1 },
+						{ "px": [688,144], "src": [48,0], "f": 0, "t": 3, "d": [102,439], "a": 1 },
+						{ "px": [0,160], "src": [48,0], "f": 0, "t": 3, "d": [102,440], "a": 1 },
+						{ "px": [176,160], "src": [64,0], "f": 0, "t": 4, "d": [103,451], "a": 1 },
+						{ "px": [192,160], "src": [64,0], "f": 0, "t": 4, "d": [103,452], "a": 1 },
+						{ "px": [208,160], "src": [64,0], "f": 0, "t": 4, "d": [103,453], "a": 1 },
+						{ "px": [224,160], "src": [64,0], "f": 0, "t": 4, "d": [103,454], "a": 1 },
+						{ "px": [240,160], "src": [64,0], "f": 0, "t": 4, "d": [103,455], "a": 1 },
+						{ "px": [688,160], "src": [48,0], "f": 0, "t": 3, "d": [102,483], "a": 1 },
+						{ "px": [0,176], "src": [48,0], "f": 0, "t": 3, "d": [102,484], "a": 1 },
+						{ "px": [528,176], "src": [16,0], "f": 0, "t": 1, "d": [101,517], "a": 1 },
+						{ "px": [544,176], "src": [16,0], "f": 0, "t": 1, "d": [101,518], "a": 1 },
+						{ "px": [560,176], "src": [16,0], "f": 0, "t": 1, "d": [101,519], "a": 1 },
+						{ "px": [576,176], "src": [16,0], "f": 0, "t": 1, "d": [101,520], "a": 1 },
+						{ "px": [592,176], "src": [16,0], "f": 0, "t": 1, "d": [101,521], "a": 1 },
+						{ "px": [608,176], "src": [16,0], "f": 0, "t": 1, "d": [101,522], "a": 1 },
+						{ "px": [624,176], "src": [16,0], "f": 0, "t": 1, "d": [101,523], "a": 1 },
+						{ "px": [640,176], "src": [16,0], "f": 0, "t": 1, "d": [101,524], "a": 1 },
+						{ "px": [656,176], "src": [16,0], "f": 0, "t": 1, "d": [101,525], "a": 1 },
+						{ "px": [672,176], "src": [16,0], "f": 0, "t": 1, "d": [101,526], "a": 1 },
+						{ "px": [688,176], "src": [48,0], "f": 0, "t": 3, "d": [102,527], "a": 1 },
+						{ "px": [0,192], "src": [48,0], "f": 0, "t": 3, "d": [102,528], "a": 1 },
+						{ "px": [272,192], "src": [16,0], "f": 0, "t": 1, "d": [101,545], "a": 1 },
+						{ "px": [288,192], "src": [16,0], "f": 0, "t": 1, "d": [101,546], "a": 1 },
+						{ "px": [304,192], "src": [16,0], "f": 0, "t": 1, "d": [101,547], "a": 1 },
+						{ "px": [320,192], "src": [16,0], "f": 0, "t": 1, "d": [101,548], "a": 1 },
+						{ "px": [336,192], "src": [16,0], "f": 0, "t": 1, "d": [101,549], "a": 1 },
+						{ "px": [352,192], "src": [16,0], "f": 0, "t": 1, "d": [101,550], "a": 1 },
+						{ "px": [528,192], "src": [32,0], "f": 0, "t": 2, "d": [102,561], "a": 1 },
+						{ "px": [544,192], "src": [32,0], "f": 0, "t": 2, "d": [102,562], "a": 1 },
+						{ "px": [560,192], "src": [32,0], "f": 0, "t": 2, "d": [102,563], "a": 1 },
+						{ "px": [576,192], "src": [32,0], "f": 0, "t": 2, "d": [102,564], "a": 1 },
+						{ "px": [592,192], "src": [32,0], "f": 0, "t": 2, "d": [102,565], "a": 1 },
+						{ "px": [608,192], "src": [32,0], "f": 0, "t": 2, "d": [102,566], "a": 1 },
+						{ "px": [624,192], "src": [32,0], "f": 0, "t": 2, "d": [102,567], "a": 1 },
+						{ "px": [640,192], "src": [32,0], "f": 0, "t": 2, "d": [102,568], "a": 1 },
+						{ "px": [656,192], "src": [32,0], "f": 0, "t": 2, "d": [102,569], "a": 1 },
+						{ "px": [672,192], "src": [32,0], "f": 0, "t": 2, "d": [102,570], "a": 1 },
+						{ "px": [688,192], "src": [48,0], "f": 0, "t": 3, "d": [102,571], "a": 1 },
+						{ "px": [0,208], "src": [48,0], "f": 0, "t": 3, "d": [102,572], "a": 1 },
+						{ "px": [112,208], "src": [16,0], "f": 0, "t": 1, "d": [101,579], "a": 1 },
+						{ "px": [128,208], "src": [16,0], "f": 0, "t": 1, "d": [101,580], "a": 1 },
+						{ "px": [144,208], "src": [16,0], "f": 0, "t": 1, "d": [101,581], "a": 1 },
+						{ "px": [160,208], "src": [16,0], "f": 0, "t": 1, "d": [101,582], "a": 1 },
+						{ "px": [272,208], "src": [32,0], "f": 0, "t": 2, "d": [102,589], "a": 1 },
+						{ "px": [288,208], "src": [32,0], "f": 0, "t": 2, "d": [102,590], "a": 1 },
+						{ "px": [304,208], "src": [32,0], "f": 0, "t": 2, "d": [102,591], "a": 1 },
+						{ "px": [320,208], "src": [32,0], "f": 0, "t": 2, "d": [102,592], "a": 1 },
+						{ "px": [336,208], "src": [32,0], "f": 0, "t": 2, "d": [102,593], "a": 1 },
+						{ "px": [352,208], "src": [32,0], "f": 0, "t": 2, "d": [102,594], "a": 1 },
+						{ "px": [384,208], "src": [64,0], "f": 0, "t": 4, "d": [103,596], "a": 1 },
+						{ "px": [400,208], "src": [64,0], "f": 0, "t": 4, "d": [103,597], "a": 1 },
+						{ "px": [416,208], "src": [64,0], "f": 0, "t": 4, "d": [103,598], "a": 1 },
+						{ "px": [432,208], "src": [64,0], "f": 0, "t": 4, "d": [103,599], "a": 1 },
+						{ "px": [448,208], "src": [64,0], "f": 0, "t": 4, "d": [103,600], "a": 1 },
+						{ "px": [464,208], "src": [64,0], "f": 0, "t": 4, "d": [103,601], "a": 1 },
+						{ "px": [480,208], "src": [64,0], "f": 0, "t": 4, "d": [103,602], "a": 1 },
+						{ "px": [496,208], "src": [64,0], "f": 0, "t": 4, "d": [103,603], "a": 1 },
+						{ "px": [688,208], "src": [48,0], "f": 0, "t": 3, "d": [102,615], "a": 1 },
+						{ "px": [0,224], "src": [48,0], "f": 0, "t": 3, "d": [102,616], "a": 1 },
+						{ "px": [688,224], "src": [48,0], "f": 0, "t": 3, "d": [102,659], "a": 1 },
+						{ "px": [0,240], "src": [48,0], "f": 0, "t": 3, "d": [102,660], "a": 1 },
+						{ "px": [688,240], "src": [48,0], "f": 0, "t": 3, "d": [102,703], "a": 1 },
+						{ "px": [0,256], "src": [48,0], "f": 0, "t": 3, "d": [102,704], "a": 1 },
+						{ "px": [16,256], "src": [16,0], "f": 0, "t": 1, "d": [101,705], "a": 1 },
+						{ "px": [32,256], "src": [16,0], "f": 0, "t": 1, "d": [101,706], "a": 1 },
+						{ "px": [48,256], "src": [16,0], "f": 0, "t": 1, "d": [101,707], "a": 1 },
+						{ "px": [64,256], "src": [16,0], "f": 0, "t": 1, "d": [101,708], "a": 1 },
+						{ "px": [80,256], "src": [16,0], "f": 0, "t": 1, "d": [101,709], "a": 1 },
+						{ "px": [96,256], "src": [16,0], "f": 0, "t": 1, "d": [101,710], "a": 1 },
+						{ "px": [112,256], "src": [16,0], "f": 0, "t": 1, "d": [101,711], "a": 1 },
+						{ "px": [128,256], "src": [16,0], "f": 0, "t": 1, "d": [101,712], "a": 1 },
+						{ "px": [144,256], "src": [16,0], "f": 0, "t": 1, "d": [101,713], "a": 1 },
+						{ "px": [160,256], "src": [16,0], "f": 0, "t": 1, "d": [101,714], "a": 1 },
+						{ "px": [176,256], "src": [16,0], "f": 0, "t": 1, "d": [101,715], "a": 1 },
+						{ "px": [192,256], "src": [80,0], "f": 0, "t": 5, "d": [104,716], "a": 1 },
+						{ "px": [208,256], "src": [80,0], "f": 0, "t": 5, "d": [104,717], "a": 1 },
+						{ "px": [224,256], "src": [80,0], "f": 0, "t": 5, "d": [104,718], "a": 1 },
+						{ "px": [240,256], "src": [16,0], "f": 0, "t": 1, "d": [101,719], "a": 1 },
+						{ "px": [256,256], "src": [16,0], "f": 0, "t": 1, "d": [101,720], "a": 1 },
+						{ "px": [272,256], "src": [16,0], "f": 0, "t": 1, "d": [101,721], "a": 1 },
+						{ "px": [288,256], "src": [16,0], "f": 0, "t": 1, "d": [101,722], "a": 1 },
+						{ "px": [304,256], "src": [16,0], "f": 0, "t": 1, "d": [101,723], "a": 1 },
+						{ "px": [320,256], "src": [16,0], "f": 0, "t": 1, "d": [101,724], "a": 1 },
+						{ "px": [336,256], "src": [16,0], "f": 0, "t": 1, "d": [101,725], "a": 1 },
+						{ "px": [352,256], "src": [16,0], "f": 0, "t": 1, "d": [101,726], "a": 1 },
+						{ "px": [368,256], "src": [16,0], "f": 0, "t": 1, "d": [101,727], "a": 1 },
+						{ "px": [384,256], "src": [16,0], "f": 0, "t": 1, "d": [101,728], "a": 1 },
+						{ "px": [400,256], "src": [16,0], "f": 0, "t": 1, "d": [101,729], "a": 1 },
+						{ "px": [416,256], "src": [16,0], "f": 0, "t": 1, "d": [101,730], "a": 1 },
+						{ "px": [432,256], "src": [80,0], "f": 0, "t": 5, "d": [104,731], "a": 1 },
+						{ "px": [448,256], "src": [80,0], "f": 0, "t": 5, "d": [104,732], "a": 1 },
+						{ "px": [464,256], "src": [80,0], "f": 0, "t": 5, "d": [104,733], "a": 1 },
+						{ "px": [480,256], "src": [80,0], "f": 0, "t": 5, "d": [104,734], "a": 1 },
+						{ "px": [496,256], "src": [16,0], "f": 0, "t": 1, "d": [101,735], "a": 1 },
+						{ "px": [512,256], "src": [16,0], "f": 0, "t": 1, "d": [101,736], "a": 1 },
+						{ "px": [528,256], "src": [16,0], "f": 0, "t": 1, "d": [101,737], "a": 1 },
+						{ "px": [544,256], "src": [16,0], "f": 0, "t": 1, "d": [101,738], "a": 1 },
+						{ "px": [560,256], "src": [16,0], "f": 0, "t": 1, "d": [101,739], "a": 1 },
+						{ "px": [576,256], "src": [16,0], "f": 0, "t": 1, "d": [101,740], "a": 1 },
+						{ "px": [592,256], "src": [16,0], "f": 0, "t": 1, "d": [101,741], "a": 1 },
+						{ "px": [608,256], "src": [16,0], "f": 0, "t": 1, "d": [101,742], "a": 1 },
+						{ "px": [624,256], "src": [16,0], "f": 0, "t": 1, "d": [101,743], "a": 1 },
+						{ "px": [640,256], "src": [16,0], "f": 0, "t": 1, "d": [101,744], "a": 1 },
+						{ "px": [656,256], "src": [16,0], "f": 0, "t": 1, "d": [101,745], "a": 1 },
+						{ "px": [672,256], "src": [16,0], "f": 0, "t": 1, "d": [101,746], "a": 1 },
+						{ "px": [688,256], "src": [48,0], "f": 0, "t": 3, "d": [102,747], "a": 1 },
+						{ "px": [0,272], "src": [48,0], "f": 0, "t": 3, "d": [102,748], "a": 1 },
+						{ "px": [16,272], "src": [32,0], "f": 0, "t": 2, "d": [102,749], "a": 1 },
+						{ "px": [32,272], "src": [32,0], "f": 0, "t": 2, "d": [102,750], "a": 1 },
+						{ "px": [48,272], "src": [32,0], "f": 0, "t": 2, "d": [102,751], "a": 1 },
+						{ "px": [64,272], "src": [32,0], "f": 0, "t": 2, "d": [102,752], "a": 1 },
+						{ "px": [80,272], "src": [32,0], "f": 0, "t": 2, "d": [102,753], "a": 1 },
+						{ "px": [96,272], "src": [32,0], "f": 0, "t": 2, "d": [102,754], "a": 1 },
+						{ "px": [112,272], "src": [32,0], "f": 0, "t": 2, "d": [102,755], "a": 1 },
+						{ "px": [128,272], "src": [32,0], "f": 0, "t": 2, "d": [102,756], "a": 1 },
+						{ "px": [144,272], "src": [32,0], "f": 0, "t": 2, "d": [102,757], "a": 1 },
+						{ "px": [160,272], "src": [32,0], "f": 0, "t": 2, "d": [102,758], "a": 1 },
+						{ "px": [176,272], "src": [32,0], "f": 0, "t": 2, "d": [102,759], "a": 1 },
+						{ "px": [192,272], "src": [32,0], "f": 0, "t": 2, "d": [102,760], "a": 1 },
+						{ "px": [208,272], "src": [32,0], "f": 0, "t": 2, "d": [102,761], "a": 1 },
+						{ "px": [224,272], "src": [32,0], "f": 0, "t": 2, "d": [102,762], "a": 1 },
+						{ "px": [240,272], "src": [32,0], "f": 0, "t": 2, "d": [102,763], "a": 1 },
+						{ "px": [256,272], "src": [32,0], "f": 0, "t": 2, "d": [102,764], "a": 1 },
+						{ "px": [272,272], "src": [32,0], "f": 0, "t": 2, "d": [102,765], "a": 1 },
+						{ "px": [288,272], "src": [32,0], "f": 0, "t": 2, "d": [102,766], "a": 1 },
+						{ "px": [304,272], "src": [32,0], "f": 0, "t": 2, "d": [102,767], "a": 1 },
+						{ "px": [320,272], "src": [32,0], "f": 0, "t": 2, "d": [102,768], "a": 1 },
+						{ "px": [336,272], "src": [32,0], "f": 0, "t": 2, "d": [102,769], "a": 1 },
+						{ "px": [352,272], "src": [32,0], "f": 0, "t": 2, "d": [102,770], "a": 1 },
+						{ "px": [368,272], "src": [32,0], "f": 0, "t": 2, "d": [102,771], "a": 1 },
+						{ "px": [384,272], "src": [32,0], "f": 0, "t": 2, "d": [102,772], "a": 1 },
+						{ "px": [400,272], "src": [32,0], "f": 0, "t": 2, "d": [102,773], "a": 1 },
+						{ "px": [416,272], "src": [32,0], "f": 0, "t": 2, "d": [102,774], "a": 1 },
+						{ "px": [432,272], "src": [32,0], "f": 0, "t": 2, "d": [102,775], "a": 1 },
+						{ "px": [448,272], "src": [32,0], "f": 0, "t": 2, "d": [102,776], "a": 1 },
+						{ "px": [464,272], "src": [32,0], "f": 0, "t": 2, "d": [102,777], "a": 1 },
+						{ "px": [480,272], "src": [32,0], "f": 0, "t": 2, "d": [102,778], "a": 1 },
+						{ "px": [496,272], "src": [32,0], "f": 0, "t": 2, "d": [102,779], "a": 1 },
+						{ "px": [512,272], "src": [32,0], "f": 0, "t": 2, "d": [102,780], "a": 1 },
+						{ "px": [528,272], "src": [32,0], "f": 0, "t": 2, "d": [102,781], "a": 1 },
+						{ "px": [544,272], "src": [32,0], "f": 0, "t": 2, "d": [102,782], "a": 1 },
+						{ "px": [560,272], "src": [32,0], "f": 0, "t": 2, "d": [102,783], "a": 1 },
+						{ "px": [576,272], "src": [32,0], "f": 0, "t": 2, "d": [102,784], "a": 1 },
+						{ "px": [592,272], "src": [32,0], "f": 0, "t": 2, "d": [102,785], "a": 1 },
+						{ "px": [608,272], "src": [32,0], "f": 0, "t": 2, "d": [102,786], "a": 1 },
+						{ "px": [624,272], "src": [32,0], "f": 0, "t": 2, "d": [102,787], "a": 1 },
+						{ "px": [640,272], "src": [32,0], "f": 0, "t": 2, "d": [102,788], "a": 1 },
+						{ "px": [656,272], "src": [32,0], "f": 0, "t": 2, "d": [102,789], "a": 1 },
+						{ "px": [672,272], "src": [32,0], "f": 0, "t": 2, "d": [102,790], "a": 1 },
+						{ "px": [688,272], "src": [48,0], "f": 0, "t": 3, "d": [102,791], "a": 1 }
 					],
 					"seed": 200002,
 					"overrideTilesetUid": null,
@@ -6288,902 +1260,62 @@
 					"seed": 300003,
 					"overrideTilesetUid": null,
 					"gridTiles": [
-						{
-							"px": [
-								608,
-								96
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 1,
-							"t": 7,
-							"d": [
-								302
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								672,
-								96
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								306
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								544,
-								160
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								474
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								608,
-								160
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 1,
-							"t": 7,
-							"d": [
-								478
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								672,
-								160
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								482
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								288,
-								176
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								502
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								352,
-								176
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 1,
-							"t": 7,
-							"d": [
-								506
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								160,
-								192
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								538
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								32,
-								240
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								662
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								96,
-								240
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 1,
-							"t": 7,
-							"d": [
-								666
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								160,
-								240
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								670
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								288,
-								240
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								678
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								352,
-								240
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 1,
-							"t": 7,
-							"d": [
-								682
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								416,
-								240
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								686
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								544,
-								240
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								694
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								608,
-								240
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 1,
-							"t": 7,
-							"d": [
-								698
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								672,
-								240
-							],
-							"src": [
-								112,
-								0
-							],
-							"f": 0,
-							"t": 7,
-							"d": [
-								702
-							],
-							"a": 1
-						},
-						{
-							"px": [
-								80,
-								16
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								49
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								32
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								93
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								48
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								137
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								64
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								181
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								80
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								225
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								96
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								269
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								112
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								313
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								128
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								357
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								144
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								401
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								160
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								445
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								176
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								489
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								192
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								533
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								208
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								577
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								224
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								621
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								80,
-								240
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								665
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								16
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								63
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								32
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								107
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								48
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								151
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								64
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								195
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								80
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								239
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								96
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								283
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								128
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								371
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								144
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								415
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								160
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								459
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								176
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								503
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								224
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								635
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								304,
-								240
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								679
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								16
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								78
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								32
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								122
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								48
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								166
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								64
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								210
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								80
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								254
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								96
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								298
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								112
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								342
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								144
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								430
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								160
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								474
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								208
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								606
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								224
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								650
-							],
-							"a": 0.45
-						},
-						{
-							"px": [
-								544,
-								240
-							],
-							"src": [
-								96,
-								0
-							],
-							"f": 0,
-							"t": 6,
-							"d": [
-								694
-							],
-							"a": 0.45
-						}
+						{ "px": [608,96], "src": [112,0], "f": 1, "t": 7, "d": [302], "a": 1 },
+						{ "px": [672,96], "src": [112,0], "f": 0, "t": 7, "d": [306], "a": 1 },
+						{ "px": [544,160], "src": [112,0], "f": 0, "t": 7, "d": [474], "a": 1 },
+						{ "px": [608,160], "src": [112,0], "f": 1, "t": 7, "d": [478], "a": 1 },
+						{ "px": [672,160], "src": [112,0], "f": 0, "t": 7, "d": [482], "a": 1 },
+						{ "px": [288,176], "src": [112,0], "f": 0, "t": 7, "d": [502], "a": 1 },
+						{ "px": [352,176], "src": [112,0], "f": 1, "t": 7, "d": [506], "a": 1 },
+						{ "px": [160,192], "src": [112,0], "f": 0, "t": 7, "d": [538], "a": 1 },
+						{ "px": [32,240], "src": [112,0], "f": 0, "t": 7, "d": [662], "a": 1 },
+						{ "px": [96,240], "src": [112,0], "f": 1, "t": 7, "d": [666], "a": 1 },
+						{ "px": [160,240], "src": [112,0], "f": 0, "t": 7, "d": [670], "a": 1 },
+						{ "px": [288,240], "src": [112,0], "f": 0, "t": 7, "d": [678], "a": 1 },
+						{ "px": [352,240], "src": [112,0], "f": 1, "t": 7, "d": [682], "a": 1 },
+						{ "px": [416,240], "src": [112,0], "f": 0, "t": 7, "d": [686], "a": 1 },
+						{ "px": [544,240], "src": [112,0], "f": 0, "t": 7, "d": [694], "a": 1 },
+						{ "px": [608,240], "src": [112,0], "f": 1, "t": 7, "d": [698], "a": 1 },
+						{ "px": [672,240], "src": [112,0], "f": 0, "t": 7, "d": [702], "a": 1 },
+						{ "px": [80,16], "src": [96,0], "f": 0, "t": 6, "d": [49], "a": 0.45 },
+						{ "px": [80,32], "src": [96,0], "f": 0, "t": 6, "d": [93], "a": 0.45 },
+						{ "px": [80,48], "src": [96,0], "f": 0, "t": 6, "d": [137], "a": 0.45 },
+						{ "px": [80,64], "src": [96,0], "f": 0, "t": 6, "d": [181], "a": 0.45 },
+						{ "px": [80,80], "src": [96,0], "f": 0, "t": 6, "d": [225], "a": 0.45 },
+						{ "px": [80,96], "src": [96,0], "f": 0, "t": 6, "d": [269], "a": 0.45 },
+						{ "px": [80,112], "src": [96,0], "f": 0, "t": 6, "d": [313], "a": 0.45 },
+						{ "px": [80,128], "src": [96,0], "f": 0, "t": 6, "d": [357], "a": 0.45 },
+						{ "px": [80,144], "src": [96,0], "f": 0, "t": 6, "d": [401], "a": 0.45 },
+						{ "px": [80,160], "src": [96,0], "f": 0, "t": 6, "d": [445], "a": 0.45 },
+						{ "px": [80,176], "src": [96,0], "f": 0, "t": 6, "d": [489], "a": 0.45 },
+						{ "px": [80,192], "src": [96,0], "f": 0, "t": 6, "d": [533], "a": 0.45 },
+						{ "px": [80,208], "src": [96,0], "f": 0, "t": 6, "d": [577], "a": 0.45 },
+						{ "px": [80,224], "src": [96,0], "f": 0, "t": 6, "d": [621], "a": 0.45 },
+						{ "px": [80,240], "src": [96,0], "f": 0, "t": 6, "d": [665], "a": 0.45 },
+						{ "px": [304,16], "src": [96,0], "f": 0, "t": 6, "d": [63], "a": 0.45 },
+						{ "px": [304,32], "src": [96,0], "f": 0, "t": 6, "d": [107], "a": 0.45 },
+						{ "px": [304,48], "src": [96,0], "f": 0, "t": 6, "d": [151], "a": 0.45 },
+						{ "px": [304,64], "src": [96,0], "f": 0, "t": 6, "d": [195], "a": 0.45 },
+						{ "px": [304,80], "src": [96,0], "f": 0, "t": 6, "d": [239], "a": 0.45 },
+						{ "px": [304,96], "src": [96,0], "f": 0, "t": 6, "d": [283], "a": 0.45 },
+						{ "px": [304,128], "src": [96,0], "f": 0, "t": 6, "d": [371], "a": 0.45 },
+						{ "px": [304,144], "src": [96,0], "f": 0, "t": 6, "d": [415], "a": 0.45 },
+						{ "px": [304,160], "src": [96,0], "f": 0, "t": 6, "d": [459], "a": 0.45 },
+						{ "px": [304,176], "src": [96,0], "f": 0, "t": 6, "d": [503], "a": 0.45 },
+						{ "px": [304,224], "src": [96,0], "f": 0, "t": 6, "d": [635], "a": 0.45 },
+						{ "px": [304,240], "src": [96,0], "f": 0, "t": 6, "d": [679], "a": 0.45 },
+						{ "px": [544,16], "src": [96,0], "f": 0, "t": 6, "d": [78], "a": 0.45 },
+						{ "px": [544,32], "src": [96,0], "f": 0, "t": 6, "d": [122], "a": 0.45 },
+						{ "px": [544,48], "src": [96,0], "f": 0, "t": 6, "d": [166], "a": 0.45 },
+						{ "px": [544,64], "src": [96,0], "f": 0, "t": 6, "d": [210], "a": 0.45 },
+						{ "px": [544,80], "src": [96,0], "f": 0, "t": 6, "d": [254], "a": 0.45 },
+						{ "px": [544,96], "src": [96,0], "f": 0, "t": 6, "d": [298], "a": 0.45 },
+						{ "px": [544,112], "src": [96,0], "f": 0, "t": 6, "d": [342], "a": 0.45 },
+						{ "px": [544,144], "src": [96,0], "f": 0, "t": 6, "d": [430], "a": 0.45 },
+						{ "px": [544,160], "src": [96,0], "f": 0, "t": 6, "d": [474], "a": 0.45 },
+						{ "px": [544,208], "src": [96,0], "f": 0, "t": 6, "d": [606], "a": 0.45 },
+						{ "px": [544,224], "src": [96,0], "f": 0, "t": 6, "d": [650], "a": 0.45 },
+						{ "px": [544,240], "src": [96,0], "f": 0, "t": 6, "d": [694], "a": 0.45 }
 					],
 					"entityInstances": []
 				}
