@@ -23,6 +23,7 @@ if ($All) {
         @{ Target = 'Collision';    Exe = 'collision.exe';     Flag = '--verify'; NeedsLiveReload = $false }
         @{ Target = 'AudioText';    Exe = 'audio_text.exe';    Flag = '--verify'; NeedsLiveReload = $true  }
         @{ Target = 'BrickBreaker'; Exe = 'brick_breaker.exe'; Flag = '--verify'; NeedsLiveReload = $false }
+        @{ Target = 'Platformer';   Exe = 'platformer.exe';    Flag = '--verify'; NeedsLiveReload = $false }
     )
 
     Push-Location -LiteralPath $ProjectRoot

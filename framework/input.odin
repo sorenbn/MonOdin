@@ -72,6 +72,20 @@ Pointer :: struct {
 	inside:   bool,
 }
 
+// Native drawable-pixel mouse state captured once per outer frame for debug UIs and
+// screen-space tooling (independent of game action bindings and logical viewport letterbox).
+Native_Mouse :: struct {
+	position:       [2]f32, // Drawable window pixels (matches .Native_Window screen pass).
+	inside:         bool,   // True when cursor is inside the focused window.
+	left_down:      bool,
+	left_pressed:   bool,   // Rising edge on this frame.
+	left_released:  bool,   // Falling edge on this frame.
+	right_down:     bool,
+	right_pressed:  bool,
+	right_released: bool,
+	wheel_y:        f32,    // Vertical scroll delta accumulated this frame.
+}
+
 // Borrowed for one update. Read action values through action_value,
 // action_pressed, and action_released.
 Input :: struct {
@@ -120,6 +134,7 @@ Input_State :: struct {
 	pending:          [dynamic]Action_Event,
 	pointer:          Pointer,
 	consumed_pointer: Pointer,
+	native_mouse:     Native_Mouse,
 }
 
 // Allocate action_count values and clone bindings into state using allocator.
@@ -227,6 +242,7 @@ input_clear :: proc(state: ^Input_State) {
 	input_discard_events(state)
 	state.pointer = {}
 	state.consumed_pointer = {}
+	state.native_mouse = {}
 }
 
 // Convert a signed stick sample to [-1, 1], with a center dead zone and

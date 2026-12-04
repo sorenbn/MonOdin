@@ -462,15 +462,19 @@ All post-M9 follow-up features are ordered below from **lowest to highest comple
 | 3 | Saving edited config | **Done** | Added validated `config_set`, `format_config_to_string` (preserving `[Slider(min, max)]` hints), Win32 atomic `write_file_atomic` (`MoveFileExW`), and `config_save`/`config_save_by_id` with `.Reject_External_Changes` / `.Force_Overwrite` conflict policies in `framework/config.odin`. |
 | 4 | Win32 live redraw during modal drag/resize | **Done** | Hooked `SDL_AddEventWatch` on `WINDOW_EXPOSED` in `framework/runtime.odin` + `framework/platform_sdl3.odin` with re-entrancy guard and wall-clock stall reset so window drags/resizes redraw live without simulation bursts. |
 
-### Tier 2 — Medium scope, high leverage (pure Odin, 1–2 focused sessions)
+### Tier 2 — Selected active scope *(Completed)*
 
-| # | Feature | Complexity | Boundary preserved now | Later work |
+| # | Feature | Complexity | Status | Implementation notes |
 | --- | --- | --- | --- | --- |
-| 5 | In-game config/entity inspector | Low–Medium (pure Odin) / High (Dear ImGui) | Config field metadata, `[Slider(min, max)]` ranges, validated field access, entity/config IDs | Pure-Odin immediate-mode debug UI on `draw_solid_rect` + `draw_text` (zero C++ deps, live sliders, toggles, entity selection, Save button) — or Dear ImGui integration for a richer desktop UI |
-| 6 | Tile-editor import | Medium | Data-driven world loading and batched `draw_sprite` | Import LDtk (`.ldtk`) or Tiled (`.tmj`) via Odin's stdlib `core:encoding/json` into tile layers, entity spawn markers, and merged collision AABBs |
-| 7 | More collision shapes | Medium | Shape union, narrow-phase math, and supported-query matrix in `collision.odin` (`sweep_circle_segment` already halfway to capsules) | Add `Capsule`, `OBB` (rotated boxes), and `Convex_Polygon` with SAT/GJK overlap and swept queries |
-| 8 | Replay support | Medium | Fixed 60 Hz ticks and explicit per-tick `Input` snapshots | Record initial RNG seed + per-tick action/pointer deltas, inject recorded inputs on playback, and validate same-machine determinism |
-| 9 | Platformer showcase | Medium | `Entity_Pool`, collision sweeps, cameras, animation clips | Build `examples/platformer/` with swept character controller (coyote time, jump buffer, slopes/one-way platforms), camera follow, and tilemap levels |
+| 5 | In-game config & entity inspector | Low–Medium (pure Odin) | **Done** | Added `DEV_TOOLS_ENABLED :: #config(MONODIN_DEV_TOOLS, ODIN_DEBUG)`, native-window mouse tracking (`Native_Mouse` + wheel delta), `set_draw_clip_rect`, untyped `config_apply_bytes`/`config_reset_defaults`, and pure-Odin `framework/inspector.odin` (`draw_inspector`, live `[Slider(min, max)]` drags, toggles, enum/vector steppers, atomic Save + conflict Force Save, Entity tab + world picking). Compiled out cleanly in pure Release; opt in with `build.ps1 -DevTools`. |
+| 6 | LDtk tilemap import | Medium | **Done** | Added zero-dependency `framework/ldtk.odin` parsing LDtk 1.5.x `.ldtk` & external `.ldtkl` files via `core:encoding/json` into bottom-to-top layers, deduplicated tileset textures, batched `draw_ldtk_layer`/`draw_ldtk_level`, typed entity custom fields (`Int`, `Float`, `Bool`, `String`, `Color`, `Point`), optional Debug file-change detection, and 2D greedy rectangle-merged collision AABBs (`ldtk_build_merged_aabbs` / `ldtk_append_colliders`). *Tiled (`.tmj`) deferred until needed.* |
+| 9 | Platformer showcase | Medium | **Done** | Built `examples/platformer/` (`world.ldtk` + `tileset.png`, tunable `player.cfg` & `camera.cfg`) combining LDtk loading (198 solid tiles merged into 12 AABBs), `Spatial_Grid_Provider`, swept AABB controller (coyote time, jump buffer, variable jump, one-way platforms + Down+Jump drop-through, ceiling corner nudge), damped camera follow, `F4` live inspector, and automated `--verify` + packaging support. |
+
+#### Deferred from Tier 2 *(skipped for now — revisit when a concrete game needs them)*
+
+- **Tiled (`.tmj`) tilemap import** — deferred in favor of LDtk first.
+- **#7 More collision shapes** (`Capsule`, `OBB`, `Convex_Polygon`) — skipped for now; `AABB`, `Circle`, and `Segment` already cover most 2D game types.
+- **#8 Replay support** — skipped for now as unnecessary for most projects.
 
 ### Tier 3 — Substantial systems (external codecs/libraries or deeper UX)
 

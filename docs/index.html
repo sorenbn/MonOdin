@@ -485,8 +485,14 @@ glyph 65: 9 11 5 8 0 0 5
 # -&gt; dist\monodin-game-windows-x64\game.exe</code></pre>
         <p>Packaged executables compile with <code>-o:speed -subsystem:windows</code> so Explorer launches open cleanly without a stray terminal window, and bundle <code>SDL3.dll</code>, precompiled <code>shaders/*.dxil</code>, runtime assets/configs, <code>THIRD_PARTY_NOTICES.md</code>, and <code>licenses/</code>.</p>
         <div class="callout tip">
-          <strong>Clean Release Builds by Default:</strong> Live-reload file watching, dependency scanning, and per-frame reload polling across shaders, textures/atlases, configs, and WAV audio are controlled by <code>LIVE_RELOAD_ENABLED :: #config(MONODIN_LIVE_RELOAD, ODIN_DEBUG)</code>. Debug builds enable it automatically; Release builds compile it out completely for zero polling overhead and zero watcher allocations. If you ever want live reload in an optimized Release build, pass <code>-LiveReload</code> to <code>build.ps1</code> (or <code>-define:MONODIN_LIVE_RELOAD=true</code> to <code>odin build</code>).
+          <strong>Clean Release Builds by Default:</strong> Live-reload watchers/polling (<code>LIVE_RELOAD_ENABLED :: #config(MONODIN_LIVE_RELOAD, ODIN_DEBUG)</code>) and the pure-Odin in-game inspector (<code>DEV_TOOLS_ENABLED :: #config(MONODIN_DEV_TOOLS, ODIN_DEBUG)</code>) are enabled automatically in Debug and compiled out completely in Release for zero overhead. Pass <code>-LiveReload</code> and/or <code>-DevTools</code> to <code>build.ps1</code> (or <code>-define:MONODIN_LIVE_RELOAD=true</code> / <code>-define:MONODIN_DEV_TOOLS=true</code> to <code>odin build</code>) to opt in for a Release build.
         </div>
+
+        <h2>In-Game Config &amp; Entity Inspector + LDtk Tilemaps</h2>
+        <ul>
+          <li><strong>Pure-Odin Inspector (<code>F4</code>):</strong> Call <code>framework.draw_inspector(target, host, hooks)</code> at the end of <code>draw()</code> for live <code>[Slider(min, max)]</code> drags, toggles, enum/vector steppers, atomic <strong>Save</strong> (with external-edit conflict detection), and live entity browsing with zero external C++ dependencies. Check <code>framework.inspector_wants_mouse(host)</code> before acting on world mouse clicks.</li>
+          <li><strong>LDtk 1.5.x Importer:</strong> Call <code>framework.load_ldtk_map(host, "assets/levels/world.ldtk")</code> to load embedded or external (<code>.ldtkl</code>) levels, deduplicated tileset textures, batched <code>draw_ldtk_level</code> rendering, typed entity custom fields, and greedy rectangle-merged collision AABBs via <code>ldtk_build_merged_aabbs</code> / <code>ldtk_append_colliders</code>. See <code>examples/platformer/</code> for a complete playable showcase.</li>
+        </ul>
 
         <h2>Toolchain Resilience</h2>
         <p><code>scripts/common.ps1</code> auto-discovers Windows SDK servicing builds of <code>dxc.exe</code> (requiring companion <code>dxil.dll</code>) and warns instead of brittle-failing on minor Windows SDK servicing hash updates. Set <code>$env:MONODIN_SKIP_TOOLCHAIN_CHECK = '1'</code> when intentionally testing newer Odin releases.</p>

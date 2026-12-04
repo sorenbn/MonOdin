@@ -35,6 +35,7 @@ Action :: enum {
 	Toggle_Integer_Scale,
 	Toggle_Fullscreen,
 	Toggle_Diagnostics,
+	Toggle_Inspector,
 	Reload_Assets,
 	Quit,
 }
@@ -702,6 +703,10 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 		state.show_diagnostics = !state.show_diagnostics
 	}
 
+	if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Inspector)) {
+		_ = framework.inspector_toggle(host)
+	}
+
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Reload_Assets)) {
 		framework.reload_assets_now(host)
 		framework.reload_configs_now(host)
@@ -764,7 +769,8 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 	left := framework.action_value(tick.input, framework.Action_Id(Action.Left))
 	move_axis := right - left
 
-	mouse_drag := framework.action_value(tick.input, framework.Action_Id(Action.Pointer)) > 0
+	inspector_busy := framework.inspector_wants_mouse(host)
+	mouse_drag := framework.action_value(tick.input, framework.Action_Id(Action.Pointer)) > 0 && !inspector_busy
 	pointer_world, pointer_inside := framework.pointer_world_position(tick.input, world.camera)
 	has_pointer_target := mouse_drag && pointer_inside
 
@@ -781,7 +787,7 @@ update :: proc(state: ^Game_State, host: ^framework.Host, tick: framework.Tick) 
 	)
 
 	// Serve ball on Space, Gamepad South, or fresh left-click inside the arena while in .Ready.
-	click_launch := framework.action_pressed(tick.input, framework.Action_Id(Action.Pointer)) && pointer_inside
+	click_launch := framework.action_pressed(tick.input, framework.Action_Id(Action.Pointer)) && pointer_inside && !inspector_busy
 	if world.play_state == .Ready && (framework.action_pressed(tick.input, framework.Action_Id(Action.Launch)) || click_launch) {
 		launch_ball(world, host, state.audio, ball_cfg)
 	}
@@ -935,7 +941,7 @@ draw :: proc(
 	fog_label := "Fog:On" if (state.fog.available && state.fog.enabled) else "Fog:Off"
 	score_str := fmt.tprintf("SCORE %05d", world.score)
 	lives_str := fmt.tprintf("LIVES %d", world.lives)
-	status_str := fmt.tprintf("%s (%s) | %s | F:Fog M:Mode I:Scale F3:Stats F5:Reload F11:FS", mode_label, scale_label, fog_label)
+	status_str := fmt.tprintf("%s (%s) | %s | F:Fog M:Mode I:Scale F3:Stats F4:Inspect F5:Reload F11:FS", mode_label, scale_label, fog_label)
 	controls_str := "Move: Arrows/AD/Pad/Mouse | Space/Click: Launch | P: Pause | R: Reset | Esc: Quit"
 
 	if !framework.draw_line(target, {ARENA_MARGIN_X, 50}, {f32(GAME_WIDTH) - ARENA_MARGIN_X, 50}, accent) ||
@@ -996,10 +1002,84 @@ draw :: proc(
 	}
 
 	if state.show_diagnostics {
-		return framework.draw_diagnostics_overlay(target, host)
+		if !framework.draw_diagnostics_overlay(target, host) {
+			return false
+		}
 	}
 
-	return true
+	hooks := framework.Inspector_Entity_Hooks{
+		user_data     = world,
+		list_entities = brick_breaker_list_entities,
+		inspect_rows  = brick_breaker_inspect_entity,
+	}
+	return framework.draw_inspector(target, host, hooks)
+}
+
+// Expose live Brick Breaker entities to the framework's in-game Entity inspector tab.
+brick_breaker_list_entities :: proc(user_data: rawptr, out: ^[dynamic]framework.Inspector_Entity_Entry) {
+	world := (^World_State)(user_data)
+	if world == nil {
+		return
+	}
+	for e in framework.entity_dense_slice(&world.entities) {
+		name := "Entity"
+		tag := "other"
+		sz := [2]f32{16, 16}
+		switch k in e.kind {
+		case Paddle_Data:
+			name = "Paddle"
+			tag = "player"
+			sz = {k.width, k.height}
+		case Ball_Data:
+			name = "Ball"
+			tag = "ball"
+			sz = {k.radius * 2, k.radius * 2}
+		case Brick_Data:
+			name = fmt.tprintf("Brick[%d,%d]", k.row, k.col)
+			tag = "brick"
+			sz = {BRICK_WIDTH, BRICK_HEIGHT}
+		case Effect_Data:
+			name = "Spark"
+			tag = "fx"
+			sz = k.start_size
+		}
+		append(out, framework.Inspector_Entity_Entry{
+			id       = e.id,
+			name     = name,
+			tag      = tag,
+			position = e.position,
+			size     = sz,
+			active   = .Active in e.flags,
+		})
+	}
+}
+
+// Supply detailed per-entity rows for the selected entity in the in-game Entity inspector tab.
+brick_breaker_inspect_entity :: proc(user_data: rawptr, id: framework.Entity_Id, out: ^[dynamic]framework.Inspector_Row) {
+	world := (^World_State)(user_data)
+	if world == nil {
+		return
+	}
+	e := framework.entity_get(&world.entities, id)
+	if e == nil {
+		return
+	}
+	append(out, framework.Inspector_Row{
+		label = "vel",
+		value = fmt.tprintf("(%.1f, %.1f)", e.velocity[0], e.velocity[1]),
+	})
+	switch k in e.kind {
+	case Paddle_Data:
+		append(out, framework.Inspector_Row{label = "size", value = fmt.tprintf("%.0f x %.0f", k.width, k.height)})
+	case Ball_Data:
+		append(out, framework.Inspector_Row{label = "radius", value = fmt.tprintf("%.1f", k.radius)})
+		append(out, framework.Inspector_Row{label = "launched", value = fmt.tprintf("%v", k.launched)})
+	case Brick_Data:
+		append(out, framework.Inspector_Row{label = "hp", value = fmt.tprintf("%d / %d", k.hp, k.max_hp)})
+		append(out, framework.Inspector_Row{label = "points", value = fmt.tprintf("%d", k.points)})
+	case Effect_Data:
+		append(out, framework.Inspector_Row{label = "life", value = fmt.tprintf("%.2f / %.2f s", k.age, k.lifetime)})
+	}
 }
 
 // Release game-owned GPU atlases, fog resources, fonts, audio, and world state before shutdown.

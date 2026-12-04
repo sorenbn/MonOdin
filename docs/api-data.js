@@ -12,11 +12,20 @@
                                             "file":  "runtime.odin"
                                         },
                                         {
+                                            "body":  "",
+                                            "name":  "DEV_TOOLS_ENABLED",
+                                            "signature":  "DEV_TOOLS_ENABLED :: #config(MONODIN_DEV_TOOLS, ODIN_DEBUG)",
+                                            "doc":  "Compile-time switch controlling in-game developer tooling such as the config/entity inspector.\nEnabled by default in Debug builds (ODIN_DEBUG) and compiled out in Release builds.\nOpt in for a Release build with `-define:MONODIN_DEV_TOOLS=true` (or `build.ps1 -DevTools`).",
+                                            "line":  18,
+                                            "kind":  "const",
+                                            "file":  "runtime.odin"
+                                        },
+                                        {
                                             "body":  "Game :: struct($State: typeid) {\n\tinit:     proc(state: ^State, host: ^Host) -\u003e bool,\n\tupdate:   proc(state: ^State, host: ^Host, tick: Tick) -\u003e bool,\n\tdraw:     proc(state: ^State, host: ^Host, draw: ^Draw, frame: Frame) -\u003e bool,\n\tshutdown: proc(state: ^State, host: ^Host),\n}",
                                             "name":  "Game",
                                             "signature":  "Game :: struct($State: typeid) {",
                                             "doc":  "Lifecycle callbacks for a game that defines State.\nEach callback receives a borrowed ^Host handle for engine services.",
-                                            "line":  17,
+                                            "line":  22,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -25,7 +34,7 @@
                                             "name":  "Window_Mode",
                                             "signature":  "Window_Mode :: enum {",
                                             "doc":  "",
-                                            "line":  24,
+                                            "line":  29,
                                             "kind":  "enum",
                                             "file":  "runtime.odin"
                                         },
@@ -34,7 +43,7 @@
                                             "name":  "Render_Mode",
                                             "signature":  "Render_Mode :: enum {",
                                             "doc":  "",
-                                            "line":  30,
+                                            "line":  35,
                                             "kind":  "enum",
                                             "file":  "runtime.odin"
                                         },
@@ -43,7 +52,7 @@
                                             "name":  "Run_Config",
                                             "signature":  "Run_Config :: struct {",
                                             "doc":  "",
-                                            "line":  40,
+                                            "line":  45,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -52,7 +61,7 @@
                                             "name":  "Tick",
                                             "signature":  "Tick :: struct {",
                                             "doc":  "",
-                                            "line":  59,
+                                            "line":  64,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -61,16 +70,16 @@
                                             "name":  "Frame",
                                             "signature":  "Frame :: struct {",
                                             "doc":  "",
-                                            "line":  64,
+                                            "line":  69,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
                                         {
-                                            "body":  "Host :: struct {\n\tallocators:     Game_Allocators,\n\tworld_arena:    ^mem_virtual.Arena,\n\ttracking:       ^mem.Tracking_Allocator,\n\tplatform:       Platform,\n\ttextures:       Texture_Store,\n\tfonts:          Font_Store,\n\taudio:          Audio_Store,\n\tassets:         Asset_Store,\n\tconfigs:        Config_Store,\n\tmaterials:      Material_Store,\n\tclock:          Tick_Clock,\n\tinput:          Input_State,\n\tdiagnostics:    Diagnostics_State,\n\tlast_frame_ns:  u64,\n\tshow_current:        bool,\n\tquit_requested:      bool,\n\tdraw_active:         bool,\n\tmodal_redraw_active: bool,\n}",
+                                            "body":  "Host :: struct {\n\tallocators:     Game_Allocators,\n\tworld_arena:    ^mem_virtual.Arena,\n\ttracking:       ^mem.Tracking_Allocator,\n\tplatform:       Platform,\n\ttextures:       Texture_Store,\n\tfonts:          Font_Store,\n\taudio:          Audio_Store,\n\tassets:         Asset_Store,\n\tconfigs:        Config_Store,\n\tmaterials:      Material_Store,\n\tclock:          Tick_Clock,\n\tinput:          Input_State,\n\tdiagnostics:    Diagnostics_State,\n\tinspector:      Inspector_State,\n\tlast_frame_ns:  u64,\n\tshow_current:        bool,\n\tquit_requested:      bool,\n\tdraw_active:         bool,\n\tmodal_redraw_active: bool,\n}",
                                             "name":  "Host",
                                             "signature":  "Host :: struct {",
                                             "doc":  "Host owns the platform window, renderer, input, clocks, allocators, and GPU resources.\nBorrowed by game callbacks; do not store pointers to Host past shutdown.",
-                                            "line":  72,
+                                            "line":  77,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -79,7 +88,7 @@
                                             "name":  "Modal_Draw_Thunk",
                                             "signature":  "Modal_Draw_Thunk :: #type proc(fn: rawptr, state: rawptr, host: ^Host, draw: ^Draw, frame: Frame) -\u003e bool",
                                             "doc":  "",
-                                            "line":  93,
+                                            "line":  99,
                                             "kind":  "const",
                                             "file":  "runtime.odin"
                                         },
@@ -88,7 +97,7 @@
                                             "name":  "Modal_Redraw_Context",
                                             "signature":  "Modal_Redraw_Context :: struct {",
                                             "doc":  "",
-                                            "line":  95,
+                                            "line":  101,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -97,7 +106,7 @@
                                             "name":  "modal_resize_event_watch",
                                             "signature":  "modal_resize_event_watch :: proc \"c\" (userdata: rawptr, event: ^sdl.Event) -\u003e bool",
                                             "doc":  "SDL event watcher that redraws the current frame (without advancing simulation) on\nWINDOW_EXPOSED events delivered during Win32\u0027s modal drag/resize loop.",
-                                            "line":  105,
+                                            "line":  111,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -106,7 +115,7 @@
                                             "name":  "request_quit",
                                             "signature":  "request_quit :: proc(host: ^Host)",
                                             "doc":  "Request a clean exit from host\u0027s active run loop.\nThe current game callback continues until it returns.",
-                                            "line":  157,
+                                            "line":  163,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -115,7 +124,7 @@
                                             "name":  "host_allocators",
                                             "signature":  "host_allocators :: proc(host: ^Host) -\u003e ^Game_Allocators",
                                             "doc":  "Return the persistent and world allocators owned by host.",
-                                            "line":  164,
+                                            "line":  170,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -124,7 +133,7 @@
                                             "name":  "host_viewport",
                                             "signature":  "host_viewport :: proc(host: ^Host) -\u003e Presentation_Viewport",
                                             "doc":  "Return the current presentation viewport in drawable window pixels.",
-                                            "line":  169,
+                                            "line":  175,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -133,7 +142,7 @@
                                             "name":  "host_logical_size",
                                             "signature":  "host_logical_size :: proc(host: ^Host) -\u003e [2]i32",
                                             "doc":  "Return the active logical coordinate dimensions {width, height}.",
-                                            "line":  174,
+                                            "line":  180,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -142,7 +151,16 @@
                                             "name":  "host_window_pixels",
                                             "signature":  "host_window_pixels :: proc(host: ^Host) -\u003e [2]i32",
                                             "doc":  "Return the current window drawable size in physical pixels.",
-                                            "line":  179,
+                                            "line":  185,
+                                            "kind":  "proc",
+                                            "file":  "runtime.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "host_native_mouse",
+                                            "signature":  "host_native_mouse :: proc(host: ^Host) -\u003e Native_Mouse",
+                                            "doc":  "Return the current frame\u0027s native drawable-pixel mouse state (position, left/right\nbutton edges, and vertical wheel delta) matching .Native_Pixels screen passes.",
+                                            "line":  191,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -151,7 +169,7 @@
                                             "name":  "host_render_mode",
                                             "signature":  "host_render_mode :: proc(host: ^Host) -\u003e Render_Mode",
                                             "doc":  "Return the currently configured render mode (.Direct or .Canvas).",
-                                            "line":  184,
+                                            "line":  196,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -160,7 +178,7 @@
                                             "name":  "host_integer_scale",
                                             "signature":  "host_integer_scale :: proc(host: ^Host) -\u003e bool",
                                             "doc":  "Return whether integer scaling is currently enabled on host.",
-                                            "line":  189,
+                                            "line":  201,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -169,7 +187,7 @@
                                             "name":  "host_base_path",
                                             "signature":  "host_base_path :: proc(host: ^Host) -\u003e string",
                                             "doc":  "Return the directory containing the running executable (with a trailing separator),\nuseful for locating packaged shaders or assets regardless of the working directory.",
-                                            "line":  195,
+                                            "line":  207,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -178,7 +196,7 @@
                                             "name":  "host_window_mode",
                                             "signature":  "host_window_mode :: proc(host: ^Host) -\u003e Window_Mode",
                                             "doc":  "Return the currently configured window mode.",
-                                            "line":  201,
+                                            "line":  213,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -187,7 +205,7 @@
                                             "name":  "set_render_mode",
                                             "signature":  "set_render_mode :: proc(host: ^Host, mode: Render_Mode) -\u003e bool",
                                             "doc":  "Switch host\u0027s render mode (.Direct or .Canvas) outside an active draw callback.\nReturns false if called during draw or if the canvas texture cannot be created.",
-                                            "line":  207,
+                                            "line":  219,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -196,7 +214,7 @@
                                             "name":  "set_integer_scale",
                                             "signature":  "set_integer_scale :: proc(host: ^Host, enabled: bool)",
                                             "doc":  "Enable or disable integer-scale presentation on host and refresh the viewport.",
-                                            "line":  217,
+                                            "line":  229,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -205,7 +223,7 @@
                                             "name":  "set_canvas_filter",
                                             "signature":  "set_canvas_filter :: proc(host: ^Host, filter: Texture_Filter) -\u003e bool",
                                             "doc":  "Set the canvas blit filter override on host (.Default, .Nearest, or .Linear).\nReturns false if updating the active canvas texture fails.",
-                                            "line":  223,
+                                            "line":  235,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -214,7 +232,7 @@
                                             "name":  "set_window_mode",
                                             "signature":  "set_window_mode :: proc(host: ^Host, mode: Window_Mode) -\u003e bool",
                                             "doc":  "Switch host\u0027s window mode (.Windowed, .Fullscreen, or .Borderless_Fullscreen).\nReturns false if SDL rejects the display mode transition.",
-                                            "line":  229,
+                                            "line":  241,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -223,7 +241,7 @@
                                             "name":  "Frame_Result",
                                             "signature":  "Frame_Result :: enum {",
                                             "doc":  "",
-                                            "line":  233,
+                                            "line":  245,
                                             "kind":  "enum",
                                             "file":  "runtime.odin"
                                         },
@@ -232,7 +250,7 @@
                                             "name":  "run",
                                             "signature":  "run :: proc(game: Game($State), config: Run_Config) -\u003e bool",
                                             "doc":  "Run game on the main thread with config until the window closes or the game requests quit.\nThe framework allocates a zeroed State and passes it to each callback alongside ^Host.\nOnce init is called, shutdown runs even if init fails. Returns success on a clean exit.\nIn debug builds, returns false if any persistent allocation is leaked or freed invalidly.",
-                                            "line":  243,
+                                            "line":  255,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -241,7 +259,7 @@
                                             "name":  "validate_run",
                                             "signature":  "validate_run :: proc(game: Game($State), config: Run_Config) -\u003e bool",
                                             "doc":  "Check game callbacks plus config dimensions, timing,\nand action indices. Returns false and reports the first invalid setting.",
-                                            "line":  290,
+                                            "line":  302,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -250,7 +268,7 @@
                                             "name":  "run_game",
                                             "signature":  "run_game :: proc(\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tallocator: mem.Allocator,\n\ttracking: ^mem.Tracking_Allocator,\n) -\u003e bool",
                                             "doc":  "Run the validated game with allocator as the default for persistent storage.\nHost owns the platform, texture store, input state, and active world arena.\nReturns false if startup or any frame fails.",
-                                            "line":  324,
+                                            "line":  336,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -259,7 +277,7 @@
                                             "name":  "run_frame",
                                             "signature":  "run_frame :: proc(\n\thost: ^Host,\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tstate: ^State,\n) -\u003e Frame_Result",
                                             "doc":  "Poll host input, advance the game\u0027s fixed updates, and present one frame.\nFrame scratch in context.temp_allocator is reset on return, including when\ndrawing is skipped. Returns whether the main loop should continue, quit, or fail.",
-                                            "line":  446,
+                                            "line":  458,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -268,7 +286,7 @@
                                             "name":  "advance_game",
                                             "signature":  "advance_game :: proc(\n\thost: ^Host,\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tstate: ^State,\n\telapsed: u64,\n\tfocus_changed: bool,\n\tmodal_stall: bool,\n) -\u003e (\n\tFrame,\n\tint,\n\tbool,\n)",
                                             "doc":  "Advance game using the measured elapsed time and host interruption flags.\nResets accumulated wall time on host suspension, focus transitions, or modal\nOS stalls without firing catch-up bursts or recording false dropped time.\nReturns draw interpolation data, executed tick count, and whether updates succeeded.",
-                                            "line":  554,
+                                            "line":  566,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -357,11 +375,20 @@
                                             "file":  "input.odin"
                                         },
                                         {
+                                            "body":  "Native_Mouse :: struct {\n\tposition:       [2]f32, // Drawable window pixels (matches .Native_Window screen pass).\n\tinside:         bool,   // True when cursor is inside the focused window.\n\tleft_down:      bool,\n\tleft_pressed:   bool,   // Rising edge on this frame.\n\tleft_released:  bool,   // Falling edge on this frame.\n\tright_down:     bool,\n\tright_pressed:  bool,\n\tright_released: bool,\n\twheel_y:        f32,    // Vertical scroll delta accumulated this frame.\n}",
+                                            "name":  "Native_Mouse",
+                                            "signature":  "Native_Mouse :: struct {",
+                                            "doc":  "Native drawable-pixel mouse state captured once per outer frame for debug UIs and\nscreen-space tooling (independent of game action bindings and logical viewport letterbox).",
+                                            "line":  77,
+                                            "kind":  "struct",
+                                            "file":  "input.odin"
+                                        },
+                                        {
                                             "body":  "Input :: struct {\n\tevents:  []Action_Event,\n\tpointer: Pointer,\n\tvalues:  []f32,\n}",
                                             "name":  "Input",
                                             "signature":  "Input :: struct {",
                                             "doc":  "Borrowed for one update. Read action values through action_value,\naction_pressed, and action_released.",
-                                            "line":  77,
+                                            "line":  91,
                                             "kind":  "struct",
                                             "file":  "input.odin"
                                         },
@@ -370,7 +397,7 @@
                                             "name":  "action_value",
                                             "signature":  "action_value :: proc(input: Input, action: Action_Id) -\u003e f32",
                                             "doc":  "Return the current strength of action in input, from 0 to 1.\nReturns 0 if action is out of range.",
-                                            "line":  85,
+                                            "line":  99,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -379,7 +406,7 @@
                                             "name":  "action_pressed",
                                             "signature":  "action_pressed :: proc(input: Input, action: Action_Id) -\u003e bool",
                                             "doc":  "Return whether action has a press event in this update\u0027s input.",
-                                            "line":  95,
+                                            "line":  109,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -388,16 +415,16 @@
                                             "name":  "action_released",
                                             "signature":  "action_released :: proc(input: Input, action: Action_Id) -\u003e bool",
                                             "doc":  "Return whether action has a release event in this update\u0027s input.",
-                                            "line":  106,
+                                            "line":  120,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
                                         {
-                                            "body":  "Input_State :: struct {\n\tcontrols:         [Control]f32,\n\tbindings:         []Action_Binding,\n\tvalues:           []f32,\n\tpending:          [dynamic]Action_Event,\n\tpointer:          Pointer,\n\tconsumed_pointer: Pointer,\n}",
+                                            "body":  "Input_State :: struct {\n\tcontrols:         [Control]f32,\n\tbindings:         []Action_Binding,\n\tvalues:           []f32,\n\tpending:          [dynamic]Action_Event,\n\tpointer:          Pointer,\n\tconsumed_pointer: Pointer,\n\tnative_mouse:     Native_Mouse,\n}",
                                             "name":  "Input_State",
                                             "signature":  "Input_State :: struct {",
                                             "doc":  "",
-                                            "line":  116,
+                                            "line":  130,
                                             "kind":  "struct",
                                             "file":  "input.odin"
                                         },
@@ -406,7 +433,7 @@
                                             "name":  "input_init",
                                             "signature":  "input_init :: proc(\n\tstate: ^Input_State,\n\taction_count: int,\n\tbindings: []Action_Binding,\n\tallocator: mem.Allocator,\n) -\u003e bool",
                                             "doc":  "Allocate action_count values and clone bindings into state using allocator.\nReturns false if allocation fails. The caller must release state with input_destroy.",
-                                            "line":  127,
+                                            "line":  142,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -415,7 +442,7 @@
                                             "name":  "input_destroy",
                                             "signature":  "input_destroy :: proc(state: ^Input_State, allocator: mem.Allocator)",
                                             "doc":  "Release the action values, copied bindings, and event buffer owned by state.",
-                                            "line":  151,
+                                            "line":  166,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -424,7 +451,7 @@
                                             "name":  "input_set_control",
                                             "signature":  "input_set_control :: proc(state: ^Input_State, control: Control, strength: f32)",
                                             "doc":  "Record control strength and queue action edges. Alternate bindings for the\nsame action combine by taking the strongest active control.",
-                                            "line":  160,
+                                            "line":  175,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -433,7 +460,7 @@
                                             "name":  "input_snapshot",
                                             "signature":  "input_snapshot :: proc(state: ^Input_State) -\u003e Input",
                                             "doc":  "Borrow the current values and ordered transitions from state for one update.",
-                                            "line":  192,
+                                            "line":  207,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -442,7 +469,7 @@
                                             "name":  "input_snapshot_for_tick",
                                             "signature":  "input_snapshot_for_tick :: proc(state: ^Input_State, pointer: Pointer) -\u003e Input",
                                             "doc":  "Borrow the current values and ordered transitions from state with an explicit\nper-tick pointer sample (used to subdivide pointer motion across catch-up ticks).",
-                                            "line":  198,
+                                            "line":  213,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -451,7 +478,7 @@
                                             "name":  "input_pointer_for_tick",
                                             "signature":  "input_pointer_for_tick :: proc(state: ^Input_State, tick_index, tick_count: int) -\u003e Pointer",
                                             "doc":  "Compute the pointer sample for tick_index (0-based) within a batch of tick_count\ncatch-up updates so continuous pointer motion does not collapse onto one tick.",
-                                            "line":  204,
+                                            "line":  219,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -460,7 +487,7 @@
                                             "name":  "input_discard_events",
                                             "signature":  "input_discard_events :: proc(state: ^Input_State)",
                                             "doc":  "Clear action edges after a tick or while gameplay input is suspended.",
-                                            "line":  216,
+                                            "line":  231,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -469,7 +496,7 @@
                                             "name":  "input_clear",
                                             "signature":  "input_clear :: proc(state: ^Input_State)",
                                             "doc":  "Forget held controls, queued edges, and pointer focus when the window loses focus.",
-                                            "line":  221,
+                                            "line":  236,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -478,7 +505,7 @@
                                             "name":  "stick_strength",
                                             "signature":  "stick_strength :: proc(sample: i16) -\u003e f32",
                                             "doc":  "Convert a signed stick sample to [-1, 1], with a center dead zone and\nproportional travel outside it.",
-                                            "line":  234,
+                                            "line":  250,
                                             "kind":  "proc",
                                             "file":  "input.odin"
                                         },
@@ -703,7 +730,7 @@
                                             "name":  "platform_set_focus",
                                             "signature":  "platform_set_focus :: proc(platform: ^Platform, input: ^Input_State, focused: bool)",
                                             "doc":  "Set platform\u0027s focus state. Clear the held controls and queued edges in input\nwhen the window loses focus.",
-                                            "line":  510,
+                                            "line":  550,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -712,7 +739,7 @@
                                             "name":  "platform_update_pointer",
                                             "signature":  "platform_update_pointer :: proc(platform: ^Platform, input: ^Input_State)",
                                             "doc":  "Map the current mouse position to platform\u0027s logical viewport coordinates using\nexplicit Odin viewport math (independent of SDL\u0027s transient render-pass state).",
-                                            "line":  519,
+                                            "line":  559,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -721,7 +748,7 @@
                                             "name":  "platform_open_gamepad",
                                             "signature":  "platform_open_gamepad :: proc(platform: ^Platform, instance: sdl.JoystickID)",
                                             "doc":  "Open instance on platform if it has no active gamepad.",
-                                            "line":  536,
+                                            "line":  588,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -730,7 +757,7 @@
                                             "name":  "platform_find_gamepad",
                                             "signature":  "platform_find_gamepad :: proc(platform: ^Platform)",
                                             "doc":  "Select the first available gamepad when platform has an empty slot.",
-                                            "line":  551,
+                                            "line":  603,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -739,7 +766,7 @@
                                             "name":  "Gamepad_Axis_Controls",
                                             "signature":  "Gamepad_Axis_Controls :: struct {",
                                             "doc":  "",
-                                            "line":  601,
+                                            "line":  653,
                                             "kind":  "struct",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -748,7 +775,7 @@
                                             "name":  "clear_gamepad_input",
                                             "signature":  "clear_gamepad_input :: proc(input: ^Input_State)",
                                             "doc":  "Release every mapped gamepad control in input while keeping keyboard and mouse state.",
-                                            "line":  619,
+                                            "line":  671,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -757,7 +784,7 @@
                                             "name":  "apply_gamepad_axis_sample",
                                             "signature":  "apply_gamepad_axis_sample :: proc(input: ^Input_State, axis: sdl.GamepadAxis, sample: i16)",
                                             "doc":  "Apply an SDL axis sample to input. Sticks use a dead zone and release the\nopposite direction first. Triggers map their unsigned travel to [0, 1].",
-                                            "line":  638,
+                                            "line":  690,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -766,7 +793,7 @@
                                             "name":  "pad_control",
                                             "signature":  "pad_control :: proc(button: sdl.GamepadButton) -\u003e (Control, bool)",
                                             "doc":  "Map an SDL gamepad button to its framework control. The second result reports a match.",
-                                            "line":  666,
+                                            "line":  718,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -775,7 +802,7 @@
                                             "name":  "key_control",
                                             "signature":  "key_control :: proc(key: sdl.Scancode) -\u003e (Control, bool)",
                                             "doc":  "Map an SDL physical key position to its framework control. The second result reports a match.",
-                                            "line":  792,
+                                            "line":  844,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -784,7 +811,7 @@
                                             "name":  "mouse_control",
                                             "signature":  "mouse_control :: proc(button: u8) -\u003e (Control, bool)",
                                             "doc":  "Return the framework control for a supported SDL mouse button.",
-                                            "line":  802,
+                                            "line":  854,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         }
@@ -1044,10 +1071,19 @@
                                         },
                                         {
                                             "body":  "",
+                                            "name":  "set_draw_clip_rect",
+                                            "signature":  "set_draw_clip_rect :: proc(draw: ^Draw, clip: Maybe(Rect)) -\u003e bool",
+                                            "doc":  "Update the clip rectangle on the currently active render pass (in target pixel\ncoordinates), or clear clipping when clip is nil.",
+                                            "line":  560,
+                                            "kind":  "proc",
+                                            "file":  "draw.odin"
+                                        },
+                                        {
+                                            "body":  "",
                                             "name":  "begin_target_pass",
                                             "signature":  "begin_target_pass :: proc(\n\tdraw: ^Draw,\n\ttarget: Texture_Handle,\n\tclear_color: Maybe(Color) = nil,\n\tcamera: Camera =",
                                             "doc":  "Begin rendering into an offscreen render-target texture handle.\nMay be called either at top level or nested inside an active world, screen, or\nouter target pass; end_target_pass restores the previously active backing target.\nFails if target is invalid, not a render target, already active on the pass stack,\nor if MAX_PASS_DEPTH would be exceeded.",
-                                            "line":  563,
+                                            "line":  591,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1056,7 +1092,7 @@
                                             "name":  "end_target_pass",
                                             "signature":  "end_target_pass :: proc(draw: ^Draw) -\u003e bool",
                                             "doc":  "End the active offscreen target pass and restore the previously active backing\ntarget (such as the logical canvas in .Canvas mode, the window backbuffer, or an\nenclosing offscreen target) along with its viewport and clip rectangle.",
-                                            "line":  630,
+                                            "line":  658,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1065,7 +1101,7 @@
                                             "name":  "clear_pass",
                                             "signature":  "clear_pass :: proc(draw: ^Draw, color: Color) -\u003e bool",
                                             "doc":  "Clear the currently active render pass to color. Respects playable viewport\nbounds in a .Direct world pass so letterbox bars stay intact.",
-                                            "line":  664,
+                                            "line":  692,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1074,7 +1110,7 @@
                                             "name":  "pass_to_logical",
                                             "signature":  "pass_to_logical :: proc(pass: ^Render_Pass, pos: [2]f32) -\u003e [2]f32",
                                             "doc":  "Map a point from pass/world space into logical pass coordinates (before viewport offset/scale).",
-                                            "line":  697,
+                                            "line":  725,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1083,7 +1119,7 @@
                                             "name":  "logical_to_target_pixel",
                                             "signature":  "logical_to_target_pixel :: proc(pass: ^Render_Pass, logical_pos: [2]f32) -\u003e [2]f32",
                                             "doc":  "Map a logical pass coordinate into target pixel coordinates.",
-                                            "line":  706,
+                                            "line":  734,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1092,7 +1128,7 @@
                                             "name":  "color_to_sdl_fcolor",
                                             "signature":  "color_to_sdl_fcolor :: proc(color: Color, blend: Blend_Mode) -\u003e sdl.FColor",
                                             "doc":  "Convert RGBA u8 color to normalized SDL FColor, premultiplying RGB by alpha when\ncompositing with .Premultiplied_Alpha so tinted render targets stay halo-free.",
-                                            "line":  712,
+                                            "line":  740,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1101,7 +1137,7 @@
                                             "name":  "prepare_texture_state",
                                             "signature":  "prepare_texture_state :: proc(\n\tstore: ^Texture_Store,\n\tslot: ^Texture_Slot,\n\tfilter_override: Texture_Filter,\n\tblend_override: Maybe(Blend_Mode),\n) -\u003e (\n\teffective_blend: Blend_Mode,\n\tok: bool,\n)",
                                             "doc":  "Apply cached texture scale and blend modes to slot only when they actually change.",
-                                            "line":  728,
+                                            "line":  756,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1110,7 +1146,7 @@
                                             "name":  "draw_sprite",
                                             "signature":  "draw_sprite :: proc(draw: ^Draw, sprite: Sprite_Draw) -\u003e bool",
                                             "doc":  "Draw a textured sprite quad inside the active render pass using SDL\u0027s batched\ngeometry path. Adjacent sprites sharing a texture, filter, and blend mode merge\ninto one GPU draw call even when their source regions, transforms, or tints differ.\nFails if no pass is active, the texture handle is invalid, or the texture is\ncurrently bound as an active render target.",
-                                            "line":  763,
+                                            "line":  791,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1119,7 +1155,7 @@
                                             "name":  "draw_solid_rect",
                                             "signature":  "draw_solid_rect :: proc(\n\tdraw: ^Draw,\n\trect: Rect,\n\tcolor: Color,\n\twhite_region: Sprite_Region =",
                                             "doc":  "Draw a solid colored quad using the textured sprite pipeline so it can batch\nalongside surrounding sprites. Pass a 1x1 white Sprite_Region inside your sprite\natlas to merge directly into that atlas\u0027s batch, or omit white_region to use the\nhost\u0027s built-in 1x1 white texture. pivot is in rect-local units relative to top-left.",
-                                            "line":  910,
+                                            "line":  938,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1128,7 +1164,7 @@
                                             "name":  "draw_rect",
                                             "signature":  "draw_rect :: proc(draw: ^Draw, rect: Rect, color: Color) -\u003e bool",
                                             "doc":  "Fill rect in the active pass\u0027s coordinate space using SDL\u0027s untextured solid path.\nNote: untextured rectangles bind SDL\u0027s solid pipeline and split adjacent sprite\nbatches; use draw_solid_rect with an atlas white region when batching with sprites.",
-                                            "line":  965,
+                                            "line":  993,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1137,7 +1173,7 @@
                                             "name":  "draw_rect_outline",
                                             "signature":  "draw_rect_outline :: proc(draw: ^Draw, rect: Rect, color: Color) -\u003e bool",
                                             "doc":  "Draw a 1-pixel wireframe outline around rect in the active pass\u0027s coordinate space.\nUntextured line draws split adjacent sprite batches.",
-                                            "line":  1061,
+                                            "line":  1089,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1146,7 +1182,7 @@
                                             "name":  "draw_line",
                                             "signature":  "draw_line :: proc(draw: ^Draw, start, end: [2]f32, color: Color) -\u003e bool",
                                             "doc":  "Draw a line segment from start to end in the active pass\u0027s coordinate space.\nNote: untextured lines bind SDL\u0027s solid pipeline and split adjacent sprite batches.",
-                                            "line":  1077,
+                                            "line":  1105,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1155,7 +1191,7 @@
                                             "name":  "draw_debug_text",
                                             "signature":  "draw_debug_text :: proc(draw: ^Draw, position: [2]f32, text: string, color: Color) -\u003e bool",
                                             "doc":  "Draw small diagnostic bitmap text at position in the active pass\u0027s coordinate space.\nScales crisp 8px debug characters by the active pass scale when larger than 1x.",
-                                            "line":  1122,
+                                            "line":  1150,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -1164,7 +1200,7 @@
                                             "name":  "capture_backbuffer_rgba",
                                             "signature":  "capture_backbuffer_rgba :: proc(\n\tdraw: ^Draw,\n\tallocator: mem.Allocator,\n) -\u003e (\n\tpixels: []Color,\n\twidth, height: i32,\n\tok: bool,\n)",
                                             "doc":  "Read back the window backbuffer\u0027s rendered pixels as RGBA32 into a newly allocated\nslice (owned by caller, freed with allocator). Must be called inside game.draw\nafter closing all passes (pass_depth == 0) and before presentation.",
-                                            "line":  1216,
+                                            "line":  1244,
                                             "kind":  "proc",
                                             "file":  "draw.odin"
                                         },
@@ -3249,10 +3285,37 @@
                                         },
                                         {
                                             "body":  "",
+                                            "name":  "config_apply_bytes",
+                                            "signature":  "config_apply_bytes :: proc(host: ^Host, id: Config_Id, cand_bytes: []u8) -\u003e (err_msg: string, ok: bool)",
+                                            "doc":  "Validate an untyped candidate byte buffer for config id against all registered\nconstraints and semantic validators, intern any string fields, publish into live\nstorage, and increment revision. Keeps existing live values untouched on failure.",
+                                            "line":  540,
+                                            "kind":  "proc",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "",
                                             "name":  "config_set",
                                             "signature":  "config_set :: proc(host: ^Host, handle: Config_Handle($T), value: T) -\u003e (err_msg: string, ok: bool)",
                                             "doc":  "Validate an in-memory config value against all registered constraints and semantic\nvalidators, intern any string fields, publish into live storage, and increment revision.\nKeeps existing live values untouched on validation failure.",
-                                            "line":  540,
+                                            "line":  596,
+                                            "kind":  "proc",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "config_reset_defaults",
+                                            "signature":  "config_reset_defaults :: proc(host: ^Host, id: Config_Id) -\u003e bool",
+                                            "doc":  "Reset the live values of config id back to its registered defaults and increment revision.",
+                                            "line":  607,
+                                            "kind":  "proc",
+                                            "file":  "config.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "config_field_constraint",
+                                            "signature":  "config_field_constraint :: proc(host: ^Host, id: Config_Id, field_name: string) -\u003e (Config_Constraint, bool)",
+                                            "doc":  "Return optional min/max constraint bounds registered for field_name on config id.",
+                                            "line":  623,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3261,7 +3324,7 @@
                                             "name":  "write_config_field_value",
                                             "signature":  "write_config_field_value :: proc(b: ^strings.Builder, ptr: rawptr, f: Config_Field_Meta)",
                                             "doc":  "Format a single typed scalar/array/enum/string config field value into builder b.",
-                                            "line":  595,
+                                            "line":  637,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3270,7 +3333,7 @@
                                             "name":  "format_config_to_string",
                                             "signature":  "format_config_to_string :: proc(host: ^Host, id: Config_Id, allocator: mem.Allocator) -\u003e (string, bool)",
                                             "doc":  "Serialize a registered config record (including its [Slider(min, max)] UI hints) into\nMonOdin\u0027s line-based .cfg text format allocated with allocator.",
-                                            "line":  730,
+                                            "line":  772,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3279,7 +3342,7 @@
                                             "name":  "write_file_atomic",
                                             "signature":  "write_file_atomic :: proc(path: string, data: []u8) -\u003e bool",
                                             "doc":  "Atomically write data to path by writing a sibling temp file and replacing path via\nWin32 MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH).",
-                                            "line":  758,
+                                            "line":  800,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3288,7 +3351,7 @@
                                             "name":  "config_save_by_id",
                                             "signature":  "config_save_by_id :: proc(\n\thost: ^Host,\n\tid: Config_Id,\n\tconflict: Config_Save_Conflict = .Reject_External_Changes,\n) -\u003e Config_Save_Status",
                                             "doc":  "Save the live values and UI hints of config id back to its source .cfg file atomically.\nChecks for external on-disk modifications when conflict == .Reject_External_Changes, and\nupdates the tracked File_Stamp on success so saving does not trigger a spurious reload.",
-                                            "line":  780,
+                                            "line":  822,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3297,7 +3360,7 @@
                                             "name":  "config_save",
                                             "signature":  "config_save :: proc(\n\thost: ^Host,\n\thandle: Config_Handle($T),\n\tconflict: Config_Save_Conflict = .Reject_External_Changes,\n) -\u003e Config_Save_Status",
                                             "doc":  "Save the live values and UI hints of typed config handle back to its source .cfg file\natomically. See config_save_by_id for conflict-handling semantics.",
-                                            "line":  816,
+                                            "line":  858,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3306,7 +3369,7 @@
                                             "name":  "reload_configs_now",
                                             "signature":  "reload_configs_now :: proc(host: ^Host)",
                                             "doc":  "Mark all watched configs dirty so they reload on the next pre-update boundary\nwithout waiting for the debounce window.\nNo-op when LIVE_RELOAD_ENABLED is false (default in Release builds).",
-                                            "line":  827,
+                                            "line":  869,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3315,7 +3378,7 @@
                                             "name":  "host_config_reload_errors",
                                             "signature":  "host_config_reload_errors :: proc(host: ^Host) -\u003e int",
                                             "doc":  "Count registered configs currently holding a reload diagnostic error.",
-                                            "line":  842,
+                                            "line":  884,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3324,7 +3387,7 @@
                                             "name":  "reload_config_slot",
                                             "signature":  "reload_config_slot :: proc(store: ^Config_Store, slot: ^Config_Slot, now_ns: u64)",
                                             "doc":  "Attempt to reload one config slot atomically, keeping previous live values AND\nprevious UI hints untouched if reading, parsing, constraints, or semantic validation fail.",
-                                            "line":  854,
+                                            "line":  896,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -3333,7 +3396,7 @@
                                             "name":  "config_store_poll_reloads",
                                             "signature":  "config_store_poll_reloads :: proc(host: ^Host, now_ns: u64)",
                                             "doc":  "Pre-update boundary service: poll watched config files with debouncing and\npublish validated updates before any simulation ticks run for the frame.",
-                                            "line":  932,
+                                            "line":  974,
                                             "kind":  "proc",
                                             "file":  "config.odin"
                                         },
@@ -5304,17 +5367,595 @@
                                             "line":  627,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
+                                        },
+                                        {
+                                            "body":  "Inspector_Tab :: enum {\n\tConfigs,\n\tEntities,\n}",
+                                            "name":  "Inspector_Tab",
+                                            "signature":  "Inspector_Tab :: enum {",
+                                            "doc":  "Active tab shown by the built-in pure-Odin in-game inspector.",
+                                            "line":  11,
+                                            "kind":  "enum",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "Inspector_Row :: struct {\n\tlabel: string,\n\tvalue: string,\n\tcolor: Color, // Zero color uses default light foreground.\n}",
+                                            "name":  "Inspector_Row",
+                                            "signature":  "Inspector_Row :: struct {",
+                                            "doc":  "One key-value detail row supplied by game code for a selected entity in draw_inspector.",
+                                            "line":  17,
+                                            "kind":  "struct",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "Inspector_Entity_Entry :: struct {\n\tid:       Entity_Id,\n\tname:     string,\n\ttag:      string,\n\tposition: [2]f32,\n\tsize:     [2]f32,\n\tactive:   bool,\n}",
+                                            "name":  "Inspector_Entity_Entry",
+                                            "signature":  "Inspector_Entity_Entry :: struct {",
+                                            "doc":  "Summary entry describing one live entity for the Entity tab of draw_inspector.",
+                                            "line":  24,
+                                            "kind":  "struct",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "Inspector_Entity_Hooks :: struct {\n\tuser_data:     rawptr,\n\tlist_entities: proc(user_data: rawptr, out: ^[dynamic]Inspector_Entity_Entry),\n\tinspect_rows:  proc(user_data: rawptr, id: Entity_Id, out: ^[dynamic]Inspector_Row),\n}",
+                                            "name":  "Inspector_Entity_Hooks",
+                                            "signature":  "Inspector_Entity_Hooks :: struct {",
+                                            "doc":  "Optional callbacks letting any game expose its entities and custom fields to the\nEntity tab of draw_inspector. Leave zeroed for Config-only inspection.",
+                                            "line":  35,
+                                            "kind":  "struct",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "Inspector_State :: struct {\n\topen:             bool,\n\ttab:              Inspector_Tab,\n\tpanel_rect:       Rect,\n\tcustom_pos:       bool,\n\tdragging_panel:   bool,\n\tdrag_offset:      [2]f32,\n\tselected_config:  int,\n\tselected_entity:  Entity_Id,\n\tscroll_y:         f32,\n\tscroll_content_h: f32,\n\tactive_slider_id: u64,\n\twants_mouse:      bool,\n\tstatus_buf:       [160]u8,\n\tstatus_len:       int,\n\tstatus_is_error:  bool,\n\tstatus_conflict:  bool,\n\tstatus_until_ns:  u64,\n}",
+                                            "name":  "Inspector_State",
+                                            "signature":  "Inspector_State :: struct {",
+                                            "doc":  "Host-owned state for the pure-Odin immediate-mode config/entity inspector.\nZero per-frame heap allocations; all transient UI formatting uses context.temp_allocator.",
+                                            "line":  43,
+                                            "kind":  "struct",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_set_open",
+                                            "signature":  "inspector_set_open :: proc(host: ^Host, open: bool)",
+                                            "doc":  "Open or close the in-game inspector panel. No-op when DEV_TOOLS_ENABLED is false.",
+                                            "line":  64,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_toggle",
+                                            "signature":  "inspector_toggle :: proc(host: ^Host) -\u003e bool",
+                                            "doc":  "Toggle the in-game inspector open/closed and return the new open state.\nAlways returns false when DEV_TOOLS_ENABLED is false.",
+                                            "line":  83,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_is_open",
+                                            "signature":  "inspector_is_open :: proc(host: ^Host) -\u003e bool",
+                                            "doc":  "Return whether the in-game inspector is currently open.\nAlways returns false when DEV_TOOLS_ENABLED is false.",
+                                            "line":  98,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_wants_mouse",
+                                            "signature":  "inspector_wants_mouse :: proc(host: ^Host) -\u003e bool",
+                                            "doc":  "Return whether the inspector currently owns pointer hover or an active drag/slider.\nGame code can check this to avoid triggering world clicks while interacting with the panel.",
+                                            "line":  109,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_select_entity",
+                                            "signature":  "inspector_select_entity :: proc(host: ^Host, id: Entity_Id)",
+                                            "doc":  "Programmatically select an entity in the inspector\u0027s Entity tab.",
+                                            "line":  119,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_selected_entity",
+                                            "signature":  "inspector_selected_entity :: proc(host: ^Host) -\u003e Entity_Id",
+                                            "doc":  "Return the currently selected Entity_Id in the inspector (zero if none).",
+                                            "line":  131,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_pick_entity_at",
+                                            "signature":  "inspector_pick_entity_at :: proc(\n\thost: ^Host,\n\tworld_pos: [2]f32,\n\thooks: Inspector_Entity_Hooks,\n) -\u003e (\n\tEntity_Id,\n\tbool,\n)",
+                                            "doc":  "Pick the topmost entity whose {position, size} AABB contains world_pos (using hooks.list_entities),\nselect it in the inspector, and switch to the Entities tab if found.",
+                                            "line":  145,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_set_status",
+                                            "signature":  "inspector_set_status :: proc(\n\tst: ^Inspector_State,\n\tmsg: string,\n\tis_error: bool,\n\tconflict: bool,\n\tduration_ns: u64 = 4_000_000_000,\n)",
+                                            "doc":  "Internal helper: store a short status toast message inside Inspector_State without heap allocation.",
+                                            "line":  184,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_pt_in_rect",
+                                            "signature":  "inspector_pt_in_rect :: proc(pt: [2]f32, r: Rect) -\u003e bool",
+                                            "doc":  "Internal helper: return whether point lies inside rect.",
+                                            "line":  202,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_widget_id",
+                                            "signature":  "inspector_widget_id :: proc(config_idx, field_idx, sub_idx: int) -\u003e u64",
+                                            "doc":  "Internal helper: build a stable widget ID from config index, field index, and sub-element index.",
+                                            "line":  207,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_write_scalar_f64",
+                                            "signature":  "inspector_write_scalar_f64 :: proc(ptr: rawptr, kind: Config_Field_Kind, size: int, val: f64) -\u003e bool",
+                                            "doc":  "Internal helper: write a scalar numeric value back into a candidate config field pointer.",
+                                            "line":  212,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_read_array_elem_f64",
+                                            "signature":  "inspector_read_array_elem_f64 :: proc(ptr: rawptr, f: Config_Field_Meta, comp_idx: int) -\u003e f64",
+                                            "doc":  "Internal helper: read a single numeric array component at index comp_idx as f64.",
+                                            "line":  261,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_write_array_elem_f64",
+                                            "signature":  "inspector_write_array_elem_f64 :: proc(ptr: rawptr, f: Config_Field_Meta, comp_idx: int, val: f64)",
+                                            "doc":  "Internal helper: write a single numeric array component at index comp_idx.",
+                                            "line":  295,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_button",
+                                            "signature":  "inspector_button :: proc(\n\tdraw: ^Draw,\n\tfont: Font_Handle,\n\trect: Rect,\n\tlabel: string,\n\tmouse: Native_Mouse,\n\tscale: f32,\n\tclip: Maybe(Rect),\n\tbg: Color,\n\tbg_hover: Color,\n\tborder: Color,\n\tfg: Color,\n) -\u003e (\n\tclicked: bool,\n\tok: bool,\n)",
+                                            "doc":  "Internal helper: draw a compact clickable button in native window pixels and return true on click.",
+                                            "line":  314,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_commit_candidate",
+                                            "signature":  "inspector_commit_candidate :: proc(host: ^Host, id: Config_Id, cand: []u8)",
+                                            "doc":  "Internal helper: apply a mutated candidate buffer through config_apply_bytes and surface any error.",
+                                            "line":  351,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_step_enum",
+                                            "signature":  "inspector_step_enum :: proc(ptr: rawptr, f: Config_Field_Meta, delta: int) -\u003e bool",
+                                            "doc":  "Internal helper: step an enum field forward or backward by delta (+1 or -1).",
+                                            "line":  359,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_policy_label",
+                                            "signature":  "inspector_policy_label :: proc(policy: Config_Reload_Policy) -\u003e string",
+                                            "doc":  "Internal helper: return display label for one Config_Reload_Policy.",
+                                            "line":  405,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_default_step",
+                                            "signature":  "inspector_default_step :: proc(kind: Config_Field_Kind, cur: f64) -\u003e f64",
+                                            "doc":  "Internal helper: pick a comfortable stepper increment for a numeric field without slider bounds.",
+                                            "line":  418,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "draw_inspector",
+                                            "signature":  "draw_inspector :: proc(\n\tdraw: ^Draw,\n\thost: ^Host,\n\tentities: Inspector_Entity_Hooks =",
+                                            "doc":  "Draw and update the built-in pure-Odin in-game Config \u0026 Entity Inspector panel in crisp\nnative window pixels. Compiles out to a zero-cost no-op when DEV_TOOLS_ENABLED is false\n(default in Release builds; opt in with `-define:MONODIN_DEV_TOOLS=true` / `-DevTools`).\n\nSafe to call at the end of draw() after gameplay and HUD passes. Suppresses draw stats\nautomatically so dev UI never skews gameplay batch or submission counters.",
+                                            "line":  438,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_draw_configs_tab",
+                                            "signature":  "inspector_draw_configs_tab :: proc(\n\tdraw: ^Draw,\n\thost: ^Host,\n\tfont: Font_Handle,\n\tmouse: Native_Mouse,\n\tui_scale, pad, row_h, inner_x, inner_w, start_y: f32,\n\tclip: Rect,\n\tc_btn, c_btn_hover, c_border, c_accent, c_accent_dim: Color,\n\tc_green, c_green_bg, c_green_hover, c_red, c_red_bg, c_red_hover, c_gold, c_text, c_muted: Color,\n) -\u003e (\n\tnext_y: f32,\n\tok: bool,\n)",
+                                            "doc":  "Internal helper: draw and handle interaction for the Configs tab inside draw_inspector.",
+                                            "line":  796,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_draw_entities_tab",
+                                            "signature":  "inspector_draw_entities_tab :: proc(\n\tdraw: ^Draw,\n\thost: ^Host,\n\tfont: Font_Handle,\n\tmouse: Native_Mouse,\n\thooks: Inspector_Entity_Hooks,\n\tui_scale, pad, row_h, inner_x, inner_w, start_y: f32,\n\tclip: Rect,\n\tc_btn, c_btn_hover, c_border, c_accent, c_accent_dim, c_gold, c_text, c_muted: Color,\n) -\u003e (\n\tnext_y: f32,\n\tok: bool,\n)",
+                                            "doc":  "Internal helper: draw and handle interaction for the Entities tab inside draw_inspector.",
+                                            "line":  1270,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
                                         }
                                     ],
-                        "title":  "Diagnostics \u0026 Profiler",
+                        "title":  "Diagnostics, Profiler \u0026 Inspector",
                         "files":  [
-                                      "diagnostics.odin"
+                                      "diagnostics.odin",
+                                      "inspector.odin"
                                   ],
                         "id":  "diagnostics",
-                        "desc":  "Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, F3 overlay, and reload-error banners."
+                        "desc":  "Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, F3 overlay, reload-error banners, and the pure-Odin F4 config/entity inspector."
+                    },
+                    {
+                        "symbols":  [
+                                        {
+                                            "body":  "Ldtk_Layer_Kind :: enum {\n\tInt_Grid,\n\tTiles,\n\tAuto_Layer,\n\tEntities,\n}",
+                                            "name":  "Ldtk_Layer_Kind",
+                                            "signature":  "Ldtk_Layer_Kind :: enum {",
+                                            "doc":  "Kind of LDtk layer imported from a .ldtk project or external .ldtkl level.",
+                                            "line":  13,
+                                            "kind":  "enum",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "Ldtk_Field_Kind :: enum {\n\tNull,\n\tInt,\n\tFloat,\n\tBool,\n\tString,\n\tColor,\n\tPoint,\n}",
+                                            "name":  "Ldtk_Field_Kind",
+                                            "signature":  "Ldtk_Field_Kind :: enum {",
+                                            "doc":  "Runtime value kind carried by one LDtk entity field instance.",
+                                            "line":  21,
+                                            "kind":  "enum",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "Ldtk_Field :: struct {\n\tname:       string,\n\ttype_name:  string,\n\tkind:       Ldtk_Field_Kind,\n\tint_val:    i64,\n\tfloat_val:  f64,\n\tbool_val:   bool,\n\tstring_val: string,\n\tcolor_val:  Color,\n\tpoint_val:  [2]i32, // Grid coordinates {cx, cy} for LDtk Point fields.\n}",
+                                            "name":  "Ldtk_Field",
+                                            "signature":  "Ldtk_Field :: struct {",
+                                            "doc":  "One typed custom field attached to an imported LDtk entity instance.",
+                                            "line":  32,
+                                            "kind":  "struct",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "Ldtk_Entity :: struct {\n\tidentifier: string,\n\tiid:        string,\n\tposition:   [2]f32, // Top-left pixel position in level space (adjusted by -pivot * size).\n\traw_px:     [2]f32, // Raw LDtk pivot pixel position inside the level.\n\tpivot:      [2]f32, // Normalized pivot in [0..1].\n\tsize:       [2]f32,\n\tfields:     []Ldtk_Field,\n}",
+                                            "name":  "Ldtk_Entity",
+                                            "signature":  "Ldtk_Entity :: struct {",
+                                            "doc":  "One entity spawn marker imported from an LDtk Entities layer.",
+                                            "line":  45,
+                                            "kind":  "struct",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "Ldtk_Tile :: struct {\n\tpos:     [2]f32, // Top-left pixel position in level space.\n\tsrc:     Rect,   // Source rectangle in tileset texture pixels.\n\tflip:    Flip,   // Horizontal and/or vertical UV flip decoded from LDtk\u0027s bitmask `f`.\n\talpha:   f32,    // Per-tile opacity in [0..1].\n\ttile_id: int,\n}",
+                                            "name":  "Ldtk_Tile",
+                                            "signature":  "Ldtk_Tile :: struct {",
+                                            "doc":  "One renderable tile imported from an LDtk Tiles, AutoLayer, or auto-tiled IntGrid layer.",
+                                            "line":  56,
+                                            "kind":  "struct",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "Ldtk_Layer :: struct {\n\tidentifier:      string,\n\tkind:            Ldtk_Layer_Kind,\n\tgrid_size:       int,\n\tcols:            int,\n\trows:            int,\n\toffset:          [2]f32,\n\topacity:         f32,\n\tvisible:         bool,\n\ttileset_uid:     int,\n\ttileset_texture: Texture_Handle,\n\tint_grid:        []i32,\n\ttiles:           []Ldtk_Tile,\n\tentities:        []Ldtk_Entity,\n}",
+                                            "name":  "Ldtk_Layer",
+                                            "signature":  "Ldtk_Layer :: struct {",
+                                            "doc":  "One imported LDtk layer instance. Layers in Ldtk_Level.layers are stored bottom-to-top\nso iterating forward draws in the exact visual order shown in LDtk.",
+                                            "line":  66,
+                                            "kind":  "struct",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "Ldtk_Level :: struct {\n\tuid:        int,\n\tidentifier: string,\n\tiid:        string,\n\tworld_pos:  [2]f32,\n\tsize:       [2]f32,\n\tbg_color:   Color,\n\tlayers:     []Ldtk_Layer, // Ordered bottom-to-top for natural back-to-front drawing.\n}",
+                                            "name":  "Ldtk_Level",
+                                            "signature":  "Ldtk_Level :: struct {",
+                                            "doc":  "One imported LDtk level (either embedded inside .ldtk or loaded from an external .ldtkl file).",
+                                            "line":  83,
+                                            "kind":  "struct",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "Ldtk_Tileset :: struct {\n\tuid:            int,\n\tidentifier:     string,\n\trel_path:       string,\n\tresolved_path:  string,\n\ttile_grid_size: int,\n\tpixel_size:     [2]i32,\n\ttexture:        Texture_Handle,\n}",
+                                            "name":  "Ldtk_Tileset",
+                                            "signature":  "Ldtk_Tileset :: struct {",
+                                            "doc":  "One tileset definition from an LDtk project and its deduplicated GPU texture handle.",
+                                            "line":  94,
+                                            "kind":  "struct",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "Ldtk_Map :: struct {\n\tallocator:  mem.Allocator,\n\tpath:       string,\n\tbg_color:   Color,\n\ttilesets:   []Ldtk_Tileset,\n\tlevels:     []Ldtk_Level,\n\tscope:      Asset_Scope,\n\tfile_stamp: File_Stamp,\n}",
+                                            "name":  "Ldtk_Map",
+                                            "signature":  "Ldtk_Map :: struct {",
+                                            "doc":  "Loaded LDtk project containing deduplicated tileset textures and imported levels.\nRelease CPU memory and owned GPU textures with destroy_ldtk_map.",
+                                            "line":  106,
+                                            "kind":  "struct",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "Ldtk_Load_Desc :: struct {\n\tscope:         Asset_Scope,    // Lifetime scope for loaded tileset textures (defaults to .World).\n\tfilter:        Texture_Filter, // Sampling filter for tileset textures (.Default uses .Nearest for crisp tiles).\n\tskip_textures: bool,           // Set true to parse map data without loading GPU textures (e.g., headless data checks).\n\tlevel_filter:  string,         // Optional level identifier; empty loads all levels in the project.\n}",
+                                            "name":  "Ldtk_Load_Desc",
+                                            "signature":  "Ldtk_Load_Desc :: struct {",
+                                            "doc":  "Options passed to load_ldtk_map.",
+                                            "line":  117,
+                                            "kind":  "struct",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_parse_hex_color",
+                                            "signature":  "ldtk_parse_hex_color :: proc(hex: string, fallback: Color =",
+                                            "doc":  "Parse a \"#RRGGBB\" or \"#RRGGBBAA\" hex color string into a framework Color.",
+                                            "line":  125,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_json_int",
+                                            "signature":  "ldtk_json_int :: proc(obj: json.Object, key: string, fallback: int = 0) -\u003e int",
+                                            "doc":  "Internal JSON helper: read an integer field from a JSON object with fallback.",
+                                            "line":  152,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_json_f32",
+                                            "signature":  "ldtk_json_f32 :: proc(obj: json.Object, key: string, fallback: f32 = 0) -\u003e f32",
+                                            "doc":  "Internal JSON helper: read a float field from a JSON object with fallback.",
+                                            "line":  167,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_json_bool",
+                                            "signature":  "ldtk_json_bool :: proc(obj: json.Object, key: string, fallback: bool = false) -\u003e bool",
+                                            "doc":  "Internal JSON helper: read a bool field from a JSON object with fallback.",
+                                            "line":  182,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_json_string",
+                                            "signature":  "ldtk_json_string :: proc(obj: json.Object, key: string) -\u003e string",
+                                            "doc":  "Internal JSON helper: read a string field from a JSON object (returns \"\" if missing or null).",
+                                            "line":  194,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_json_vec2",
+                                            "signature":  "ldtk_json_vec2 :: proc(obj: json.Object, key: string, fallback: [2]f32 =",
+                                            "doc":  "Internal JSON helper: read a 2-element numeric array as [2]f32.",
+                                            "line":  206,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_lookup_tileset",
+                                            "signature":  "ldtk_lookup_tileset :: proc(tilesets: []Ldtk_Tileset, uid: int) -\u003e (Texture_Handle, int, bool)",
+                                            "doc":  "Internal helper: find a loaded tileset\u0027s texture handle and tile grid size by UID.",
+                                            "line":  228,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_parse_tiles",
+                                            "signature":  "ldtk_parse_tiles :: proc(\n\tarr: json.Array,\n\tgrid_size: int,\n\tallocator: mem.Allocator,\n) -\u003e []Ldtk_Tile",
+                                            "doc":  "Internal helper: parse one LDtk tile array (gridTiles or autoLayerTiles) into dst.",
+                                            "line":  238,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_parse_fields",
+                                            "signature":  "ldtk_parse_fields :: proc(arr: json.Array, allocator: mem.Allocator) -\u003e []Ldtk_Field",
+                                            "doc":  "Internal helper: parse one LDtk entity fieldInstances array.",
+                                            "line":  287,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_parse_layers",
+                                            "signature":  "ldtk_parse_layers :: proc(\n\tarr: json.Array,\n\ttilesets: []Ldtk_Tileset,\n\tallocator: mem.Allocator,\n) -\u003e []Ldtk_Layer",
+                                            "doc":  "Internal helper: parse one LDtk layerInstances array into bottom-to-top Ldtk_Layer slices.",
+                                            "line":  360,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "load_ldtk_map",
+                                            "signature":  "load_ldtk_map :: proc(\n\thost: ^Host,\n\tpath: string,\n\tdesc: Ldtk_Load_Desc =",
+                                            "doc":  "Load an LDtk (.ldtk) project file (including optional external .ldtkl level files) using\nOdin\u0027s stdlib core:encoding/json. When host != nil and !desc.skip_textures, automatically\nloads and deduplicates each tileset PNG through load_texture_png.\nRelease CPU memory and owned GPU textures with destroy_ldtk_map.",
+                                            "line":  491,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "destroy_ldtk_map",
+                                            "signature":  "destroy_ldtk_map :: proc(host: ^Host, ldtk_map: ^Ldtk_Map)",
+                                            "doc":  "Release all CPU memory and GPU tileset textures owned by ldtk_map.\nSafe to call on a zeroed or already-destroyed Ldtk_Map.",
+                                            "line":  677,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_map_has_changed",
+                                            "signature":  "ldtk_map_has_changed :: proc(ldtk_map: ^Ldtk_Map) -\u003e bool",
+                                            "doc":  "Check whether the source .ldtk file on disk has changed since load_ldtk_map (and update\nthe stored stamp when changed). Always returns false when LIVE_RELOAD_ENABLED is false.",
+                                            "line":  730,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_find_level",
+                                            "signature":  "ldtk_find_level :: proc(ldtk_map: ^Ldtk_Map, identifier: string) -\u003e (^Ldtk_Level, bool)",
+                                            "doc":  "Find a loaded LDtk level by its identifier string.",
+                                            "line":  748,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_find_layer",
+                                            "signature":  "ldtk_find_layer :: proc(level: ^Ldtk_Level, identifier: string) -\u003e (^Ldtk_Layer, bool)",
+                                            "doc":  "Find a layer inside level by its identifier string.",
+                                            "line":  761,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_entity_field",
+                                            "signature":  "ldtk_entity_field :: proc(entity: ^Ldtk_Entity, name: string) -\u003e (Ldtk_Field, bool)",
+                                            "doc":  "Look up a custom field on entity by name.",
+                                            "line":  774,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_field_int",
+                                            "signature":  "ldtk_field_int :: proc(entity: ^Ldtk_Entity, name: string, fallback: i64 = 0) -\u003e i64",
+                                            "doc":  "Read an integer custom field from entity, returning fallback if missing or a different kind.",
+                                            "line":  787,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_field_float",
+                                            "signature":  "ldtk_field_float :: proc(entity: ^Ldtk_Entity, name: string, fallback: f32 = 0) -\u003e f32",
+                                            "doc":  "Read a float custom field from entity, returning fallback if missing or a different kind.",
+                                            "line":  800,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_field_bool",
+                                            "signature":  "ldtk_field_bool :: proc(entity: ^Ldtk_Entity, name: string, fallback: bool = false) -\u003e bool",
+                                            "doc":  "Read a boolean custom field from entity, returning fallback if missing or a different kind.",
+                                            "line":  813,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_field_string",
+                                            "signature":  "ldtk_field_string :: proc(entity: ^Ldtk_Entity, name: string, fallback: string = \"\") -\u003e string",
+                                            "doc":  "Read a string (or enum) custom field from entity, returning fallback if missing.",
+                                            "line":  821,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_field_color",
+                                            "signature":  "ldtk_field_color :: proc(entity: ^Ldtk_Entity, name: string, fallback: Color = WHITE) -\u003e Color",
+                                            "doc":  "Read a Color custom field from entity, returning fallback if missing.",
+                                            "line":  829,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_field_point",
+                                            "signature":  "ldtk_field_point :: proc(entity: ^Ldtk_Entity, name: string, fallback: [2]i32 =",
+                                            "doc":  "Read a grid Point ({cx, cy}) custom field from entity, returning fallback if missing.",
+                                            "line":  837,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_cell_matches",
+                                            "signature":  "ldtk_cell_matches :: proc(cell_val: i32, match_values: []i32) -\u003e bool",
+                                            "doc":  "Internal helper: return whether cell_val matches any value in match_values (or \u003e 0 if match_values is empty).",
+                                            "line":  845,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_build_merged_aabbs",
+                                            "signature":  "ldtk_build_merged_aabbs :: proc(\n\tlayer: ^Ldtk_Layer,\n\tmatch_values: []i32,\n\tallocator: mem.Allocator,\n\tworld_offset: [2]f32 =",
+                                            "doc":  "Build 2D greedy rectangle-merged collision AABBs from layer.int_grid for all cells matching\nmatch_values (or any non-zero cell when match_values is empty). Merging contiguous tile\nruns into minimal rectangles eliminates internal tile-seam snags and shrinks broad-phase counts.",
+                                            "line":  860,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "ldtk_append_colliders",
+                                            "signature":  "ldtk_append_colliders :: proc(\n\tout: ^[dynamic]Collider,\n\tlayer: ^Ldtk_Layer,\n\tmatch_values: []i32,\n\tcategory: Collision_Mask,\n\tbase_entity_index: u32 = 0xFFFF_0000,\n\tworld_offset: [2]f32 =",
+                                            "doc":  "Build greedy rectangle-merged AABBs from layer.int_grid and append them directly as\nactive framework Collider entries into out (ready for Spatial_Grid_Provider or sweeps).\nReturns the number of merged colliders appended.",
+                                            "line":  930,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "draw_ldtk_layer",
+                                            "signature":  "draw_ldtk_layer :: proc(\n\tdraw: ^Draw,\n\tlayer: ^Ldtk_Layer,\n\torigin: [2]f32 =",
+                                            "doc":  "Draw all tiles in one LDtk layer via batched draw_sprite submissions inside an active\nworld or target pass. Returns true immediately if the layer is hidden or has no tiles.",
+                                            "line":  952,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "draw_ldtk_level",
+                                            "signature":  "draw_ldtk_level :: proc(\n\tdraw: ^Draw,\n\tlevel: ^Ldtk_Level,\n\torigin: [2]f32 =",
+                                            "doc":  "Draw all visible tile and auto-layers in level in bottom-to-top order inside an active\nworld or target pass.",
+                                            "line":  994,
+                                            "kind":  "proc",
+                                            "file":  "ldtk.odin"
+                                        }
+                                    ],
+                        "title":  "LDtk Tilemap Importer",
+                        "files":  [
+                                      "ldtk.odin"
+                                  ],
+                        "id":  "ldtk",
+                        "desc":  "Zero-dependency LDtk 1.5.x (.ldtk / external .ldtkl) JSON loader with deduplicated tileset textures, batched layer drawing, typed entity custom fields, and greedy rectangle-merged collision AABBs."
                     }
                 ],
-    "generatedAt":  "2026-12-04 09:43 UTC",
-    "totalSymbols":  578
+    "generatedAt":  "2026-12-04 10:23 UTC",
+    "totalSymbols":  648
 };
 

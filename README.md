@@ -46,6 +46,9 @@ From the repository root in PowerShell:
 
 # Play the complete Brick Breaker showcase game (examples/brick_breaker/)
 .\scripts\run.ps1 -Target BrickBreaker
+
+# Play the LDtk + Swept AABB Platformer showcase (examples/platformer/)
+.\scripts\run.ps1 -Target Platformer
 ```
 
 Starter template controls (`game/`):
@@ -60,17 +63,25 @@ Brick Breaker showcase controls (`-Target BrickBreaker`):
 - `F`: toggle the optional custom-material fog decoration (`fog.hlsl` + `effects.cfg`).
 - `M` / `I` / `F11`: toggle `.Direct`/`.Canvas` render mode, integer scaling, and borderless fullscreen.
 - `F3`: toggle the live diagnostics overlay (FPS, CPU/update/draw/present timings, submissions vs estimated batches, RAM/arena/temp usage, audio voice counts, entity/collision counters, and reload errors).
+- `F4`: toggle the pure-Odin in-game Config & Entity Inspector (live sliders, toggles, atomic **Save**, entity browser; enabled by default in Debug, compiled out in pure Release unless built with `-DevTools`).
 - `F5`: trigger an immediate live reload of watched textures, atlases, shaders, configs, and sounds in Debug builds (or Release builds compiled with `-LiveReload`; pure Release builds strip all file watching and reload polling).
 - `Escape`: quit.
+
+Platformer showcase controls (`-Target Platformer`):
+- Move: `A`/`D`, arrow keys, or gamepad D-pad/left stick.
+- Jump: `Space`, `Z`, `W`, `Up`, or gamepad South (variable height on release, coyote time, jump buffer).
+- Drop through one-way wooden platforms: hold `Down`/`S` + `Jump`.
+- `R`: reset level | `M` / `I`: toggle render mode & integer scale | `F3`: diagnostics | `F4`: live physics/camera inspector | `F5`: reload configs & `.ldtk` map | `Escape`: quit.
 
 ## Build, verify, and package
 
 ```powershell
 # Build any target in Debug or pure Release (always compiles with -vet -strict-style)
-# Release strips live-reload watchers/polling by default; pass -LiveReload (or -define:MONODIN_LIVE_RELOAD=true) to opt in
+# Release strips live-reload watchers/polling and dev tools by default; pass -LiveReload and/or -DevTools to opt in
 .\scripts\build.ps1 -Configuration Release -Target Game
 .\scripts\build.ps1 -Configuration Release -Target BrickBreaker
-.\scripts\build.ps1 -Configuration Release -Target BrickBreaker -LiveReload
+.\scripts\build.ps1 -Configuration Release -Target Platformer
+.\scripts\build.ps1 -Configuration Release -Target BrickBreaker -LiveReload -DevTools
 
 # Run a specific focused example interactively
 .\scripts\run.ps1 -Target Collision
@@ -88,6 +99,7 @@ Brick Breaker showcase controls (`-Target BrickBreaker`):
 
 # Package a standalone Windows GUI build (-subsystem:windows, zero console window, precompiled .dxil)
 .\scripts\package.ps1 -Target BrickBreaker   # -> dist/monodin-brick-breaker-windows-x64/
+.\scripts\package.ps1 -Target Platformer     # -> dist/monodin-platformer-windows-x64/
 .\scripts\package.ps1 -Target Game           # -> dist/monodin-game-windows-x64/
 .\scripts\package.ps1 -Target Renderer       # -> dist/monodin-renderer-windows-x64/
 

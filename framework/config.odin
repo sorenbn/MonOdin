@@ -534,18 +534,17 @@ config_read_scalar_f64 :: proc(ptr: rawptr, kind: Config_Field_Kind, size: int) 
 	return 0, false
 }
 
-// Validate an in-memory config value against all registered constraints and semantic
-// validators, intern any string fields, publish into live storage, and increment revision.
-// Keeps existing live values untouched on validation failure.
-config_set :: proc(host: ^Host, handle: Config_Handle($T), value: T) -> (err_msg: string, ok: bool) {
+// Validate an untyped candidate byte buffer for config id against all registered
+// constraints and semantic validators, intern any string fields, publish into live
+// storage, and increment revision. Keeps existing live values untouched on failure.
+config_apply_bytes :: proc(host: ^Host, id: Config_Id, cand_bytes: []u8) -> (err_msg: string, ok: bool) {
 	store := &host.configs
-	slot := config_store_resolve(store, handle.id)
-	if slot == nil || slot.type_id != typeid_of(T) {
-		return "invalid config handle", false
+	slot := config_store_resolve(store, id)
+	if slot == nil || len(cand_bytes) != slot.struct_size {
+		return "invalid config handle or candidate size", false
 	}
 
-	cand := value
-	cand_ptr := rawptr(&cand)
+	cand_ptr := raw_data(cand_bytes)
 
 	// Check numeric min/max constraints.
 	for c in slot.constraints {
@@ -582,13 +581,56 @@ config_set :: proc(host: ^Host, handle: Config_Handle($T), value: T) -> (err_msg
 	// Intern all string fields in the append-only persistent pool so slices never dangle.
 	intern_struct_strings(store, cand_ptr, slot.fields[:])
 
-	changed := mem.compare(slot.live_buf, ([^]u8)(cand_ptr)[:slot.struct_size]) != 0
+	changed := mem.compare(slot.live_buf, cand_bytes) != 0
 	mem.copy(raw_data(slot.live_buf), cand_ptr, slot.struct_size)
 	config_slot_set_error(store, slot, "")
 	if changed {
 		slot.revision += 1
 	}
 	return "", true
+}
+
+// Validate an in-memory config value against all registered constraints and semantic
+// validators, intern any string fields, publish into live storage, and increment revision.
+// Keeps existing live values untouched on validation failure.
+config_set :: proc(host: ^Host, handle: Config_Handle($T), value: T) -> (err_msg: string, ok: bool) {
+	slot := config_store_resolve(&host.configs, handle.id)
+	if slot == nil || slot.type_id != typeid_of(T) {
+		return "invalid config handle", false
+	}
+
+	cand := value
+	return config_apply_bytes(host, handle.id, ([^]u8)(&cand)[:size_of(T)])
+}
+
+// Reset the live values of config id back to its registered defaults and increment revision.
+config_reset_defaults :: proc(host: ^Host, id: Config_Id) -> bool {
+	slot := config_store_resolve(&host.configs, id)
+	if slot == nil || len(slot.defaults_buf) != slot.struct_size {
+		return false
+	}
+
+	cand, err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
+	if err != nil {
+		return false
+	}
+	mem.copy(raw_data(cand), raw_data(slot.defaults_buf), slot.struct_size)
+	_, ok := config_apply_bytes(host, id, cand)
+	return ok
+}
+
+// Return optional min/max constraint bounds registered for field_name on config id.
+config_field_constraint :: proc(host: ^Host, id: Config_Id, field_name: string) -> (Config_Constraint, bool) {
+	slot := config_store_resolve(&host.configs, id)
+	if slot == nil {
+		return {}, false
+	}
+	for c in slot.constraints {
+		if c.field == field_name {
+			return c, true
+		}
+	}
+	return {}, false
 }
 
 // Format a single typed scalar/array/enum/string config field value into builder b.

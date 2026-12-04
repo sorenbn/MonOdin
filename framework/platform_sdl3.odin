@@ -420,6 +420,13 @@ platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Eve
 	platform.modal_redraw_occurred = false
 	defer platform.in_poll = false
 
+	// Reset per-frame mouse edges and wheel delta before draining SDL events.
+	input.native_mouse.left_pressed = false
+	input.native_mouse.left_released = false
+	input.native_mouse.right_pressed = false
+	input.native_mouse.right_released = false
+	input.native_mouse.wheel_y = 0
+
 	event: sdl.Event
 	for sdl.PollEvent(&event) {
 		#partial switch event.type {
@@ -460,7 +467,40 @@ platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Eve
 			if platform.focused && event.button.windowID == window_id {
 				if control, known := mouse_control(event.button.button); known {
 					input_set_control(input, control, 1 if event.button.down else 0)
+					if control == .Mouse_Left {
+						if event.button.down {
+							if !input.native_mouse.left_down {
+								input.native_mouse.left_pressed = true
+							}
+							input.native_mouse.left_down = true
+						} else {
+							if input.native_mouse.left_down {
+								input.native_mouse.left_released = true
+							}
+							input.native_mouse.left_down = false
+						}
+					} else if control == .Mouse_Right {
+						if event.button.down {
+							if !input.native_mouse.right_down {
+								input.native_mouse.right_pressed = true
+							}
+							input.native_mouse.right_down = true
+						} else {
+							if input.native_mouse.right_down {
+								input.native_mouse.right_released = true
+							}
+							input.native_mouse.right_down = false
+						}
+					}
 				}
+			}
+		case .MOUSE_WHEEL:
+			if platform.focused && event.wheel.windowID == window_id {
+				delta_y := event.wheel.y
+				if event.wheel.direction == .FLIPPED {
+					delta_y = -delta_y
+				}
+				input.native_mouse.wheel_y += delta_y
 			}
 
 		case .GAMEPAD_ADDED:
@@ -518,15 +558,27 @@ platform_set_focus :: proc(platform: ^Platform, input: ^Input_State, focused: bo
 // explicit Odin viewport math (independent of SDL's transient render-pass state).
 platform_update_pointer :: proc(platform: ^Platform, input: ^Input_State) {
 	input.pointer = {}
+	input.native_mouse.inside = false
 	if !platform.focused ||
 	   sdl.GetMouseFocus() != platform.window ||
 	   platform.window_pixels[0] <= 0 ||
-	   platform.window_pixels[1] <= 0 {
+	   platform.window_pixels[1] <= 0 ||
+	   platform.window_size[0] <= 0 ||
+	   platform.window_size[1] <= 0 {
 		return
 	}
 
 	x, y: f32
 	_ = sdl.GetMouseState(&x, &y)
+
+	dpi_x := f32(platform.window_pixels[0]) / f32(platform.window_size[0])
+	dpi_y := f32(platform.window_pixels[1]) / f32(platform.window_size[1])
+	input.native_mouse.position = {x * dpi_x, y * dpi_y}
+	input.native_mouse.inside =
+		input.native_mouse.position[0] >= 0 &&
+		input.native_mouse.position[1] >= 0 &&
+		input.native_mouse.position[0] < f32(platform.window_pixels[0]) &&
+		input.native_mouse.position[1] < f32(platform.window_pixels[1])
 
 	position, inside := window_to_logical({x, y}, platform.window_size, platform.viewport)
 	input.pointer = {position, inside}

@@ -57,6 +57,7 @@ Action :: enum {
 	Reload_Now,
 	Reset_World,
 	Toggle_Diagnostics,
+	Toggle_Inspector,
 	Quit,
 }
 
@@ -373,6 +374,8 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 		// Save a copied string slice from Paddle_Config before any live reloads!
 		initial_paddle, _, _ := framework.config_get(host, state.paddle_cfg)
 		state.saved_old_label = initial_paddle.label
+	} else {
+		framework.inspector_set_open(host, true)
 	}
 
 	return reset_world(state, host)
@@ -395,6 +398,9 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		}
 		if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Diagnostics)) {
 			state.show_diagnostics = !state.show_diagnostics
+		}
+		if framework.action_pressed(tick.input, framework.Action_Id(Action.Toggle_Inspector)) {
+			_ = framework.inspector_toggle(host)
 		}
 
 		// Bounce ball gently inside arena bounds in interactive mode.
@@ -770,10 +776,68 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 				return false
 			}
 		}
+
+		if !framework.draw_inspector(target, host) {
+			return false
+		}
 	}
 
 	if state.verify_mode {
-		return advance_verify_draw(state, host, target)
+		ok := advance_verify_draw(state, host, target)
+		if ok && state.step == .Done {
+			// Verify in-game inspector draw, mouse capture, entity picking, and reset path.
+			when framework.DEV_TOOLS_ENABLED {
+				framework.inspector_set_open(host, true)
+				if !framework.inspector_is_open(host) {
+					fmt.eprintln("FAIL: inspector_set_open(true) did not open inspector.")
+					state.verify_passed = false
+					return false
+				}
+				mock_list :: proc(ud: rawptr, out: ^[dynamic]framework.Inspector_Entity_Entry) {
+					_ = ud
+					append(out, framework.Inspector_Entity_Entry{
+						id       = {index = 7, generation = 1},
+						name     = "MockPaddle",
+						tag      = "player",
+						position = {100, 200},
+						size     = {64, 16},
+						active   = true,
+					})
+				}
+				hooks := framework.Inspector_Entity_Hooks{list_entities = mock_list}
+				picked, picked_ok := framework.inspector_pick_entity_at(host, {120, 208}, hooks)
+				if !picked_ok || picked.index != 7 {
+					fmt.eprintln("FAIL: inspector_pick_entity_at did not pick mock entity.")
+					state.verify_passed = false
+					return false
+				}
+				// Render Entities tab and Configs tab cleanly without errors.
+				if !framework.draw_inspector(target, host, hooks) {
+					fmt.eprintln("FAIL: draw_inspector(Entities) returned false.")
+					state.verify_passed = false
+					return false
+				}
+				host.inspector.tab = .Configs
+				host.input.native_mouse = {
+					position = {host.inspector.panel_rect.x + 12, host.inspector.panel_rect.y + 12},
+					inside   = true,
+				}
+				if !framework.draw_inspector(target, host, hooks) || !framework.inspector_wants_mouse(host) {
+					fmt.eprintln("FAIL: draw_inspector(Configs) or inspector_wants_mouse failed.")
+					state.verify_passed = false
+					return false
+				}
+				framework.inspector_set_open(host, false)
+			} else {
+				framework.inspector_set_open(host, true)
+				if framework.inspector_is_open(host) || framework.inspector_wants_mouse(host) {
+					fmt.eprintln("FAIL: inspector should be compiled out when DEV_TOOLS_ENABLED is false.")
+					state.verify_passed = false
+					return false
+				}
+			}
+		}
+		return ok
 	}
 
 	return true
@@ -805,6 +869,7 @@ main :: proc() {
 		{framework.Action_Id(Action.Reload_Now), .Key_F5},
 		{framework.Action_Id(Action.Reset_World), .Key_R},
 		{framework.Action_Id(Action.Toggle_Diagnostics), .Key_F3},
+		{framework.Action_Id(Action.Toggle_Inspector), .Key_F4},
 		{framework.Action_Id(Action.Quit), .Key_Escape},
 	}
 

@@ -1,7 +1,7 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [switch]$NoBuild,
-    [ValidateSet('Game', 'BrickBreaker', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game'
+    [ValidateSet('Game', 'BrickBreaker', 'Platformer', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game'
 )
 
 . "$PSScriptRoot/common.ps1"
@@ -12,6 +12,7 @@ if (-not $NoBuild) {
 
 $executable = switch ($Target) {
     'BrickBreaker' { 'brick_breaker.exe' }
+    'Platformer' { 'platformer.exe' }
     'Renderer' { 'rendering.exe' }
     'Presentation' { 'presentation.exe' }
     'Materials' { 'materials.exe' }

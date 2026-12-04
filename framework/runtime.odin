@@ -12,6 +12,11 @@ import sdl "vendor:sdl3"
 // Opt in for a Release build with `-define:MONODIN_LIVE_RELOAD=true` (or `build.ps1 -LiveReload`).
 LIVE_RELOAD_ENABLED :: #config(MONODIN_LIVE_RELOAD, ODIN_DEBUG)
 
+// Compile-time switch controlling in-game developer tooling such as the config/entity inspector.
+// Enabled by default in Debug builds (ODIN_DEBUG) and compiled out in Release builds.
+// Opt in for a Release build with `-define:MONODIN_DEV_TOOLS=true` (or `build.ps1 -DevTools`).
+DEV_TOOLS_ENABLED :: #config(MONODIN_DEV_TOOLS, ODIN_DEBUG)
+
 // Lifecycle callbacks for a game that defines State.
 // Each callback receives a borrowed ^Host handle for engine services.
 Game :: struct($State: typeid) {
@@ -83,6 +88,7 @@ Host :: struct {
 	clock:          Tick_Clock,
 	input:          Input_State,
 	diagnostics:    Diagnostics_State,
+	inspector:      Inspector_State,
 	last_frame_ns:  u64,
 	show_current:        bool,
 	quit_requested:      bool,
@@ -178,6 +184,12 @@ host_logical_size :: proc(host: ^Host) -> [2]i32 {
 // Return the current window drawable size in physical pixels.
 host_window_pixels :: proc(host: ^Host) -> [2]i32 {
 	return host.platform.window_pixels
+}
+
+// Return the current frame's native drawable-pixel mouse state (position, left/right
+// button edges, and vertical wheel delta) matching .Native_Pixels screen passes.
+host_native_mouse :: proc(host: ^Host) -> Native_Mouse {
+	return host.input.native_mouse
 }
 
 // Return the currently configured render mode (.Direct or .Canvas).

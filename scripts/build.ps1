@@ -1,9 +1,10 @@
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
-    [ValidateSet('Game', 'BrickBreaker', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game',
+    [ValidateSet('Game', 'BrickBreaker', 'Platformer', 'Renderer', 'Presentation', 'Materials', 'Assets', 'Config', 'Collision', 'AudioText')][string]$Target = 'Game',
     [switch]$Play,
     [switch]$WindowedSubsystem,
-    [switch]$LiveReload
+    [switch]$LiveReload,
+    [switch]$DevTools
 )
 
 . "$PSScriptRoot/common.ps1"
@@ -23,6 +24,10 @@ switch ($Target) {
     'BrickBreaker' {
         $source = 'examples/brick_breaker'
         $executable = 'brick_breaker.exe'
+    }
+    'Platformer' {
+        $source = 'examples/platformer'
+        $executable = 'platformer.exe'
     }
     'Renderer' {
         & "$PSScriptRoot/shader-build.ps1" -Configuration $Configuration
@@ -85,6 +90,10 @@ if ($WindowedSubsystem) {
 
 if ($LiveReload) {
     $arguments += '-define:MONODIN_LIVE_RELOAD=true'
+}
+
+if ($DevTools) {
+    $arguments += '-define:MONODIN_DEV_TOOLS=true'
 }
 
 Invoke-Checked $compiler $arguments

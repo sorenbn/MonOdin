@@ -555,6 +555,34 @@ end_screen_pass :: proc(draw: ^Draw) -> bool {
 	return sdl_check(sdl.SetRenderClipRect(draw.host.platform.renderer, nil), "Clear screen clip rect")
 }
 
+// Update the clip rectangle on the currently active render pass (in target pixel
+// coordinates), or clear clipping when clip is nil.
+set_draw_clip_rect :: proc(draw: ^Draw, clip: Maybe(Rect)) -> bool {
+	pass := draw_current_pass(draw)
+	if pass == nil {
+		return false
+	}
+
+	pass.clip_rect = clip
+	renderer := draw.host.platform.renderer
+	if rect, has_clip := clip.?; has_clip {
+		sdl_clip := sdl.Rect{
+			x = i32(math.floor(rect.x)),
+			y = i32(math.floor(rect.y)),
+			w = max(i32(math.ceil(rect.w)), 0),
+			h = max(i32(math.ceil(rect.h)), 0),
+		}
+		if !sdl_check(sdl.SetRenderClipRect(renderer, &sdl_clip), "Set draw clip rect") {
+			return false
+		}
+	} else if !sdl_check(sdl.SetRenderClipRect(renderer, nil), "Clear draw clip rect") {
+		return false
+	}
+
+	draw_break_batch(draw)
+	return true
+}
+
 // Begin rendering into an offscreen render-target texture handle.
 // May be called either at top level or nested inside an active world, screen, or
 // outer target pass; end_target_pass restores the previously active backing target.

@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('BrickBreaker', 'Game', 'Renderer')][string]$Target = 'BrickBreaker'
+    [ValidateSet('BrickBreaker', 'Platformer', 'Game', 'Renderer')][string]$Target = 'BrickBreaker'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,6 +40,30 @@ switch ($Target) {
         Copy-Item -LiteralPath (Join-Path $tools.Root 'vendor/sdl3/LICENSE.txt') -Destination (Join-Path $licenses 'SDL3.txt') -Force
 
         Write-Host "Package ready at $package. Run brick_breaker.exe from that folder (no DXC or console window required)."
+    }
+
+    'Platformer' {
+        & "$PSScriptRoot/build.ps1" -Configuration Release -Target Platformer -WindowedSubsystem
+
+        $package = Join-Path $ProjectRoot 'dist/monodin-platformer-windows-x64'
+        if (Test-Path -LiteralPath $package) {
+            Remove-Item -LiteralPath $package -Recurse -Force
+        }
+
+        $assets = Join-Path $package 'assets'
+        $config = Join-Path $package 'config'
+        $licenses = Join-Path $package 'licenses'
+        New-Item -ItemType Directory -Force -Path $package, $assets, $config, $licenses | Out-Null
+
+        Copy-Item -LiteralPath (Join-Path $build 'platformer.exe'), (Join-Path $build 'SDL3.dll') -Destination $package -Force
+        Copy-Item -LiteralPath (Join-Path $ProjectRoot 'examples/platformer/assets/levels') -Destination $assets -Recurse -Force
+        Copy-Item -Path (Join-Path $ProjectRoot 'examples/platformer/config/*.cfg') -Destination $config -Force
+
+        Copy-Item -LiteralPath (Join-Path $ProjectRoot 'THIRD_PARTY_NOTICES.md') -Destination $package -Force
+        Copy-Item -LiteralPath (Join-Path $tools.Root 'LICENSE') -Destination (Join-Path $licenses 'Odin.txt') -Force
+        Copy-Item -LiteralPath (Join-Path $tools.Root 'vendor/sdl3/LICENSE.txt') -Destination (Join-Path $licenses 'SDL3.txt') -Force
+
+        Write-Host "Package ready at $package. Run platformer.exe from that folder (no DXC or console window required)."
     }
 
     'Game' {

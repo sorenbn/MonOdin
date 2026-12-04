@@ -65,9 +65,15 @@ $ModuleDefs = @(
     }
     @{
         id    = 'diagnostics'
-        title = 'Diagnostics & Profiler'
-        desc  = 'Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, F3 overlay, and reload-error banners.'
-        files = @('diagnostics.odin')
+        title = 'Diagnostics, Profiler & Inspector'
+        desc  = 'Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, F3 overlay, reload-error banners, and the pure-Odin F4 config/entity inspector.'
+        files = @('diagnostics.odin', 'inspector.odin')
+    }
+    @{
+        id    = 'ldtk'
+        title = 'LDtk Tilemap Importer'
+        desc  = 'Zero-dependency LDtk 1.5.x (.ldtk / external .ldtkl) JSON loader with deduplicated tileset textures, batched layer drawing, typed entity custom fields, and greedy rectangle-merged collision AABBs.'
+        files = @('ldtk.odin')
     }
 )
 
