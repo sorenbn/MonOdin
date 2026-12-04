@@ -874,12 +874,38 @@ draw_sprite :: proc(draw: ^Draw, sprite: Sprite_Draw) -> bool {
 		}
 	}
 
-	inv_w := 1.0 / f32(slot.width)
-	inv_h := 1.0 / f32(slot.height)
-	u0 := src.x * inv_w
-	v0 := src.y * inv_h
-	u1 := (src.x + src.w) * inv_w
-	v1 := (src.y + src.h) * inv_h
+	tex_w := f32(slot.width)
+	tex_h := f32(slot.height)
+	src_x0 := src.x
+	src_y0 := src.y
+	src_x1 := src.x + src.w
+	src_y1 := src.y + src.h
+
+	if slot.active_scale_mode == .NEAREST {
+		// Inset interior atlas edges by a tiny sub-texel epsilon so D3D12 point
+		// sampling cannot round across exact texel boundaries into neighbor tiles.
+		eps_x := min(f32(0.005), src.w * 0.25)
+		eps_y := min(f32(0.005), src.h * 0.25)
+		if src_x0 > 0 {
+			src_x0 += eps_x
+		}
+		if src_x1 < tex_w {
+			src_x1 -= eps_x
+		}
+		if src_y0 > 0 {
+			src_y0 += eps_y
+		}
+		if src_y1 < tex_h {
+			src_y1 -= eps_y
+		}
+	}
+
+	inv_w := 1.0 / tex_w
+	inv_h := 1.0 / tex_h
+	u0 := src_x0 * inv_w
+	v0 := src_y0 * inv_h
+	u1 := src_x1 * inv_w
+	v1 := src_y1 * inv_h
 
 	if .Horizontal in sprite.flip {
 		u0, u1 = u1, u0

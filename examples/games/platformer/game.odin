@@ -50,6 +50,7 @@ Camera_Config :: struct {
 	look_ahead_x:    f32,
 	vertical_offset: f32,
 	clamp_to_level:  bool,
+	snap_pixel:      bool,
 }
 
 Player_State :: struct {
@@ -95,6 +96,7 @@ World_Entity :: struct {
 
 World_State :: struct {
 	camera:             framework.Camera,
+	prev_camera_pos:    [2]f32,
 	entities:           framework.Entity_Pool(World_Entity),
 	colliders:          [dynamic]framework.Collider,
 	spatial_grid:       framework.Spatial_Grid_Provider,
@@ -154,7 +156,7 @@ reset_world :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 	framework.reset_world_memory(allocs)
 
 	world := new(World_State, allocs.world_allocator)
-	world.camera = framework.camera_centered({VIEW_W, VIEW_H}, snap_pixel = true)
+	world.camera = framework.camera_centered({VIEW_W, VIEW_H}, snap_pixel = false)
 	world.colliders.allocator = allocs.world_allocator
 	world.spawn_pos = {48, 48}
 	world.win_banner = "LEVEL CLEAR!"
@@ -269,6 +271,7 @@ reset_world :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 
 	respawn_player(world)
 	world.camera.position = clamp_camera_to_level(world.player.position, world.level_size)
+	world.prev_camera_pos = world.camera.position
 	state.world = world
 	return true
 }
@@ -600,6 +603,7 @@ init :: proc(state: ^Platformer_State, host: ^framework.Host) -> bool {
 				look_ahead_x    = 26,
 				vertical_offset = 12,
 				clamp_to_level  = true,
+				snap_pixel      = false,
 			},
 			policy = .Immediate,
 			watch  = true,
@@ -673,9 +677,14 @@ update :: proc(state: ^Platformer_State, host: ^framework.Host, tick: framework.
 		jump_released := framework.action_released(tick.input, framework.Action_Id(Action.Jump))
 
 		step_player_controller(world, p_cfg, move_x, down_held, jump_pressed, jump_held, jump_released, tick.dt)
+	} else {
+		world.player.prev_position = world.player.position
 	}
 
-	// Smooth damped camera follow with look-ahead and level-bounds clamping.
+	// Smooth damped camera follow with look-ahead, level-bounds clamping, and
+	// previous-tick capture so draw() interpolates camera and player with the same frame.alpha.
+	world.prev_camera_pos = world.camera.position
+	world.camera.snap_pixel = c_cfg.snap_pixel
 	look := c_cfg.look_ahead_x if world.player.facing_right else -c_cfg.look_ahead_x
 	desired := [2]f32{
 		world.player.position[0] + PLAYER_BOX_W * 0.5 + look,
@@ -685,6 +694,9 @@ update :: proc(state: ^Platformer_State, host: ^framework.Host, tick: framework.
 		desired = clamp_camera_to_level(desired, world.level_size)
 	}
 	world.camera.position = framework.damp(world.camera.position, desired, max(c_cfg.follow_speed, f32(0.5)), tick.dt)
+	if c_cfg.clamp_to_level {
+		world.camera.position = clamp_camera_to_level(world.camera.position, world.level_size)
+	}
 
 	framework.host_set_world_diagnostics(host, framework.entity_count(&world.entities) + 1, world.collision_counters)
 	return true
@@ -700,7 +712,10 @@ draw :: proc(
 	world := state.world
 	bg := state.ldtk_map.bg_color
 
-	if !framework.begin_world_pass(target, world.camera, bg) {
+	render_cam := world.camera
+	render_cam.position = framework.vec2_lerp(world.prev_camera_pos, world.camera.position, frame.alpha)
+
+	if !framework.begin_world_pass(target, render_cam, bg) {
 		return false
 	}
 
