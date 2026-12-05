@@ -65,9 +65,9 @@ $ModuleDefs = @(
     }
     @{
         id    = 'diagnostics'
-        title = 'Diagnostics, Profiler & Inspector'
-        desc  = 'Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, Host-owned F3 overlay & reload banners, and the pure-Odin F4 config/entity inspector.'
-        files = @('diagnostics.odin', 'inspector.odin')
+        title = 'Diagnostics, Profiler & ImGui Inspector'
+        desc  = 'Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, Host-owned F3 overlay & reload banners, and the Dear ImGui F4 inspector & dev-tool backend.'
+        files = @('diagnostics.odin', 'inspector.odin', 'imgui_backend.odin')
     }
     @{
         id    = 'colors'

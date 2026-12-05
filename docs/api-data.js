@@ -75,7 +75,7 @@
                                             "file":  "runtime.odin"
                                         },
                                         {
-                                            "body":  "Host :: struct {\n\tallocators:     Game_Allocators,\n\tworld_arena:    ^mem_virtual.Arena,\n\ttracking:       ^mem.Tracking_Allocator,\n\tplatform:       Platform,\n\ttextures:       Texture_Store,\n\tfonts:          Font_Store,\n\taudio:          Audio_Store,\n\tassets:         Asset_Store,\n\tconfigs:        Config_Store,\n\tmaterials:      Material_Store,\n\tclock:          Tick_Clock,\n\tinput:          Input_State,\n\tdiagnostics:         Diagnostics_State,\n\tinspector:           Inspector_State,\n\tinspector_hooks:     Inspector_Entity_Hooks,\n\toverlays_enabled:    bool,\n\tdiagnostics_visible: bool,\n\tdiagnostics_anchor:  [2]f32,\n\tdiagnostics_hotkey:  Control,\n\tinspector_hotkey:    Control,\n\tlast_frame_ns:       u64,\n\tshow_current:        bool,\n\tquit_requested:      bool,\n\tdraw_active:         bool,\n\tmodal_redraw_active: bool,\n}",
+                                            "body":  "Host :: struct {\n\tallocators:     Game_Allocators,\n\tworld_arena:    ^mem_virtual.Arena,\n\ttracking:       ^mem.Tracking_Allocator,\n\tplatform:       Platform,\n\ttextures:       Texture_Store,\n\tfonts:          Font_Store,\n\taudio:          Audio_Store,\n\tassets:         Asset_Store,\n\tconfigs:        Config_Store,\n\tmaterials:      Material_Store,\n\tclock:          Tick_Clock,\n\tinput:          Input_State,\n\tdiagnostics:         Diagnostics_State,\n\tinspector:           Inspector_State,\n\tinspector_hooks:     Inspector_Entity_Hooks,\n\timgui:               ImGui_State,\n\toverlays_enabled:    bool,\n\tdiagnostics_visible: bool,\n\tdiagnostics_anchor:  [2]f32,\n\tdiagnostics_hotkey:  Control,\n\tinspector_hotkey:    Control,\n\tlast_frame_ns:       u64,\n\tshow_current:        bool,\n\tquit_requested:      bool,\n\tdraw_active:         bool,\n\tmodal_redraw_active: bool,\n}",
                                             "name":  "Host",
                                             "signature":  "Host :: struct {",
                                             "doc":  "Host owns the platform window, renderer, input, clocks, allocators, and GPU resources.\nBorrowed by game callbacks; do not store pointers to Host past shutdown.",
@@ -88,7 +88,7 @@
                                             "name":  "Modal_Draw_Thunk",
                                             "signature":  "Modal_Draw_Thunk :: #type proc(fn: rawptr, state: rawptr, host: ^Host, draw: ^Draw, frame: Frame) -\u003e bool",
                                             "doc":  "",
-                                            "line":  109,
+                                            "line":  110,
                                             "kind":  "const",
                                             "file":  "runtime.odin"
                                         },
@@ -97,7 +97,7 @@
                                             "name":  "Modal_Redraw_Context",
                                             "signature":  "Modal_Redraw_Context :: struct {",
                                             "doc":  "",
-                                            "line":  111,
+                                            "line":  112,
                                             "kind":  "struct",
                                             "file":  "runtime.odin"
                                         },
@@ -106,7 +106,7 @@
                                             "name":  "modal_resize_event_watch",
                                             "signature":  "modal_resize_event_watch :: proc \"c\" (userdata: rawptr, event: ^sdl.Event) -\u003e bool",
                                             "doc":  "SDL event watcher that redraws the current frame (without advancing simulation) on\nWINDOW_EXPOSED events delivered during Win32\u0027s modal drag/resize loop.",
-                                            "line":  121,
+                                            "line":  122,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -115,7 +115,7 @@
                                             "name":  "request_quit",
                                             "signature":  "request_quit :: proc(host: ^Host)",
                                             "doc":  "Request a clean exit from host\u0027s active run loop.\nThe current game callback continues until it returns.",
-                                            "line":  176,
+                                            "line":  177,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -124,7 +124,7 @@
                                             "name":  "host_allocators",
                                             "signature":  "host_allocators :: proc(host: ^Host) -\u003e ^Game_Allocators",
                                             "doc":  "Return the persistent and world allocators owned by host.",
-                                            "line":  183,
+                                            "line":  184,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -133,7 +133,7 @@
                                             "name":  "host_viewport",
                                             "signature":  "host_viewport :: proc(host: ^Host) -\u003e Presentation_Viewport",
                                             "doc":  "Return the current presentation viewport in drawable window pixels.",
-                                            "line":  188,
+                                            "line":  189,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -142,7 +142,7 @@
                                             "name":  "host_logical_size",
                                             "signature":  "host_logical_size :: proc(host: ^Host) -\u003e [2]i32",
                                             "doc":  "Return the active logical coordinate dimensions {width, height}.",
-                                            "line":  193,
+                                            "line":  194,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -151,7 +151,7 @@
                                             "name":  "host_window_pixels",
                                             "signature":  "host_window_pixels :: proc(host: ^Host) -\u003e [2]i32",
                                             "doc":  "Return the current window drawable size in physical pixels.",
-                                            "line":  198,
+                                            "line":  199,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -160,7 +160,7 @@
                                             "name":  "host_native_mouse",
                                             "signature":  "host_native_mouse :: proc(host: ^Host) -\u003e Native_Mouse",
                                             "doc":  "Return the current frame\u0027s native drawable-pixel mouse state (position, left/right\nbutton edges, and vertical wheel delta) matching .Native_Pixels screen passes.",
-                                            "line":  204,
+                                            "line":  205,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -169,7 +169,7 @@
                                             "name":  "host_render_mode",
                                             "signature":  "host_render_mode :: proc(host: ^Host) -\u003e Render_Mode",
                                             "doc":  "Return the currently configured render mode (.Direct or .Canvas).",
-                                            "line":  209,
+                                            "line":  210,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -178,7 +178,7 @@
                                             "name":  "host_integer_scale",
                                             "signature":  "host_integer_scale :: proc(host: ^Host) -\u003e bool",
                                             "doc":  "Return whether integer scaling is currently enabled on host.",
-                                            "line":  214,
+                                            "line":  215,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -187,7 +187,7 @@
                                             "name":  "host_base_path",
                                             "signature":  "host_base_path :: proc(host: ^Host) -\u003e string",
                                             "doc":  "Return the directory containing the running executable (with a trailing separator),\nuseful for locating packaged shaders or assets regardless of the working directory.",
-                                            "line":  220,
+                                            "line":  221,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -196,7 +196,7 @@
                                             "name":  "host_window_mode",
                                             "signature":  "host_window_mode :: proc(host: ^Host) -\u003e Window_Mode",
                                             "doc":  "Return the currently configured window mode.",
-                                            "line":  226,
+                                            "line":  227,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -205,7 +205,7 @@
                                             "name":  "set_render_mode",
                                             "signature":  "set_render_mode :: proc(host: ^Host, mode: Render_Mode) -\u003e bool",
                                             "doc":  "Switch host\u0027s render mode (.Direct or .Canvas) outside an active draw callback.\nReturns false if called during draw or if the canvas texture cannot be created.",
-                                            "line":  232,
+                                            "line":  233,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -214,7 +214,7 @@
                                             "name":  "set_integer_scale",
                                             "signature":  "set_integer_scale :: proc(host: ^Host, enabled: bool)",
                                             "doc":  "Enable or disable integer-scale presentation on host and refresh the viewport.",
-                                            "line":  242,
+                                            "line":  243,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -223,7 +223,7 @@
                                             "name":  "set_canvas_filter",
                                             "signature":  "set_canvas_filter :: proc(host: ^Host, filter: Texture_Filter) -\u003e bool",
                                             "doc":  "Set the canvas blit filter override on host (.Default, .Nearest, or .Linear).\nReturns false if updating the active canvas texture fails.",
-                                            "line":  248,
+                                            "line":  249,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -232,7 +232,7 @@
                                             "name":  "set_window_mode",
                                             "signature":  "set_window_mode :: proc(host: ^Host, mode: Window_Mode) -\u003e bool",
                                             "doc":  "Switch host\u0027s window mode (.Windowed, .Fullscreen, or .Borderless_Fullscreen).\nReturns false if SDL rejects the display mode transition.",
-                                            "line":  254,
+                                            "line":  255,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -241,7 +241,7 @@
                                             "name":  "Frame_Result",
                                             "signature":  "Frame_Result :: enum {",
                                             "doc":  "",
-                                            "line":  258,
+                                            "line":  259,
                                             "kind":  "enum",
                                             "file":  "runtime.odin"
                                         },
@@ -250,7 +250,7 @@
                                             "name":  "run",
                                             "signature":  "run :: proc(game: Game($State), config: Run_Config) -\u003e bool",
                                             "doc":  "Run game on the main thread with config until the window closes or the game requests quit.\nThe framework allocates a zeroed State and passes it to each callback alongside ^Host.\nOnce init is called, shutdown runs even if init fails. Returns success on a clean exit.\nIn debug builds, returns false if any persistent allocation is leaked or freed invalidly.",
-                                            "line":  268,
+                                            "line":  269,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -259,7 +259,7 @@
                                             "name":  "validate_run",
                                             "signature":  "validate_run :: proc(game: Game($State), config: Run_Config) -\u003e bool",
                                             "doc":  "Check game callbacks plus config dimensions, timing,\nand action indices. Returns false and reports the first invalid setting.",
-                                            "line":  315,
+                                            "line":  316,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -268,7 +268,7 @@
                                             "name":  "run_game",
                                             "signature":  "run_game :: proc(\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tallocator: mem.Allocator,\n\ttracking: ^mem.Tracking_Allocator,\n) -\u003e bool",
                                             "doc":  "Run the validated game with allocator as the default for persistent storage.\nHost owns the platform, texture store, input state, and active world arena.\nReturns false if startup or any frame fails.",
-                                            "line":  349,
+                                            "line":  350,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -277,7 +277,7 @@
                                             "name":  "run_frame",
                                             "signature":  "run_frame :: proc(\n\thost: ^Host,\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tstate: ^State,\n) -\u003e Frame_Result",
                                             "doc":  "Poll host input, advance the game\u0027s fixed updates, and present one frame.\nFrame scratch in context.temp_allocator is reset on return, including when\ndrawing is skipped. Returns whether the main loop should continue, quit, or fail.",
-                                            "line":  475,
+                                            "line":  482,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -286,7 +286,7 @@
                                             "name":  "advance_game",
                                             "signature":  "advance_game :: proc(\n\thost: ^Host,\n\tgame: Game($State),\n\tconfig: Run_Config,\n\tstate: ^State,\n\telapsed: u64,\n\tfocus_changed: bool,\n\tmodal_stall: bool,\n) -\u003e (\n\tFrame,\n\tint,\n\tbool,\n)",
                                             "doc":  "Advance game using the measured elapsed time and host interruption flags.\nResets accumulated wall time on host suspension, focus transitions, or modal\nOS stalls without firing catch-up bursts or recording false dropped time.\nReturns draw interpolation data, executed tick count, and whether updates succeeded.",
-                                            "line":  597,
+                                            "line":  605,
                                             "kind":  "proc",
                                             "file":  "runtime.odin"
                                         },
@@ -719,7 +719,7 @@
                                         {
                                             "body":  "",
                                             "name":  "platform_poll",
-                                            "signature":  "platform_poll :: proc(platform: ^Platform, input: ^Input_State) -\u003e (Platform_Events, bool)",
+                                            "signature":  "platform_poll :: proc(platform: ^Platform, input: ^Input_State, im: ^ImGui_State = nil) -\u003e (Platform_Events, bool)",
                                             "doc":  "Poll platform events in order and apply them to input. Detects Win32 modal\nmove/resize/menu stalls inside PollEvent and keeps viewport and pointer state\nsynchronized with the current window size and DPI.",
                                             "line":  412,
                                             "kind":  "proc",
@@ -730,7 +730,7 @@
                                             "name":  "platform_set_focus",
                                             "signature":  "platform_set_focus :: proc(platform: ^Platform, input: ^Input_State, focused: bool)",
                                             "doc":  "Set platform\u0027s focus state. Clear the held controls and queued edges in input\nwhen the window loses focus.",
-                                            "line":  551,
+                                            "line":  565,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -739,7 +739,7 @@
                                             "name":  "platform_update_pointer",
                                             "signature":  "platform_update_pointer :: proc(platform: ^Platform, input: ^Input_State)",
                                             "doc":  "Map the current mouse position to platform\u0027s logical viewport coordinates using\nexplicit Odin viewport math (independent of SDL\u0027s transient render-pass state).",
-                                            "line":  560,
+                                            "line":  574,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -748,7 +748,7 @@
                                             "name":  "platform_open_gamepad",
                                             "signature":  "platform_open_gamepad :: proc(platform: ^Platform, instance: sdl.JoystickID)",
                                             "doc":  "Open instance on platform if it has no active gamepad.",
-                                            "line":  589,
+                                            "line":  603,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -757,7 +757,7 @@
                                             "name":  "platform_find_gamepad",
                                             "signature":  "platform_find_gamepad :: proc(platform: ^Platform)",
                                             "doc":  "Select the first available gamepad when platform has an empty slot.",
-                                            "line":  604,
+                                            "line":  618,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -766,7 +766,7 @@
                                             "name":  "Gamepad_Axis_Controls",
                                             "signature":  "Gamepad_Axis_Controls :: struct {",
                                             "doc":  "",
-                                            "line":  654,
+                                            "line":  668,
                                             "kind":  "struct",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -775,7 +775,7 @@
                                             "name":  "clear_gamepad_input",
                                             "signature":  "clear_gamepad_input :: proc(input: ^Input_State)",
                                             "doc":  "Release every mapped gamepad control in input while keeping keyboard and mouse state.",
-                                            "line":  672,
+                                            "line":  686,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -784,7 +784,7 @@
                                             "name":  "apply_gamepad_axis_sample",
                                             "signature":  "apply_gamepad_axis_sample :: proc(input: ^Input_State, axis: sdl.GamepadAxis, sample: i16)",
                                             "doc":  "Apply an SDL axis sample to input. Sticks use a dead zone and release the\nopposite direction first. Triggers map their unsigned travel to [0, 1].",
-                                            "line":  691,
+                                            "line":  705,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -793,7 +793,7 @@
                                             "name":  "pad_control",
                                             "signature":  "pad_control :: proc(button: sdl.GamepadButton) -\u003e (Control, bool)",
                                             "doc":  "Map an SDL gamepad button to its framework control. The second result reports a match.",
-                                            "line":  719,
+                                            "line":  733,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -802,7 +802,7 @@
                                             "name":  "key_control",
                                             "signature":  "key_control :: proc(key: sdl.Scancode) -\u003e (Control, bool)",
                                             "doc":  "Map an SDL physical key position to its framework control. The second result reports a match.",
-                                            "line":  845,
+                                            "line":  859,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         },
@@ -811,7 +811,7 @@
                                             "name":  "mouse_control",
                                             "signature":  "mouse_control :: proc(button: u8) -\u003e (Control, bool)",
                                             "doc":  "Return the framework control for a supported SDL mouse button.",
-                                            "line":  855,
+                                            "line":  869,
                                             "kind":  "proc",
                                             "file":  "platform_sdl3.odin"
                                         }
@@ -5743,16 +5743,16 @@
                                             "name":  "draw_reload_error_banner",
                                             "signature":  "draw_reload_error_banner :: proc(draw: ^Draw, host: ^Host) -\u003e bool",
                                             "doc":  "Render a compact bottom-of-screen reload-error banner whenever any shader, asset, or\nconfig reload has failed so errors are visible without opening F3 or a debugger.\nDoes nothing when there are no active reload errors and does not alter game draw stats.",
-                                            "line":  689,
+                                            "line":  681,
                                             "kind":  "proc",
                                             "file":  "diagnostics.odin"
                                         },
                                         {
-                                            "body":  "Inspector_Tab :: enum {\n\tConfigs,\n\tEntities,\n}",
+                                            "body":  "Inspector_Tab :: enum {\n\tConfigs,\n\tEntities,\n\tPerf,\n}",
                                             "name":  "Inspector_Tab",
                                             "signature":  "Inspector_Tab :: enum {",
-                                            "doc":  "Active tab shown by the built-in pure-Odin in-game inspector.",
-                                            "line":  11,
+                                            "doc":  "Active tab shown by the built-in Dear ImGui F4 inspector.",
+                                            "line":  21,
                                             "kind":  "enum",
                                             "file":  "inspector.odin"
                                         },
@@ -5760,8 +5760,8 @@
                                             "body":  "Inspector_Row :: struct {\n\tlabel: string,\n\tvalue: string,\n\tcolor: Color, // Zero color uses default light foreground.\n}",
                                             "name":  "Inspector_Row",
                                             "signature":  "Inspector_Row :: struct {",
-                                            "doc":  "One key-value detail row supplied by game code for a selected entity in draw_inspector.",
-                                            "line":  17,
+                                            "doc":  "One key-value detail row supplied by game code for a selected entity in the F4 inspector.",
+                                            "line":  28,
                                             "kind":  "struct",
                                             "file":  "inspector.odin"
                                         },
@@ -5769,8 +5769,8 @@
                                             "body":  "Inspector_Entity_Entry :: struct {\n\tid:       Entity_Id,\n\tname:     string,\n\ttag:      string,\n\tposition: [2]f32,\n\tsize:     [2]f32,\n\tactive:   bool,\n}",
                                             "name":  "Inspector_Entity_Entry",
                                             "signature":  "Inspector_Entity_Entry :: struct {",
-                                            "doc":  "Summary entry describing one live entity for the Entity tab of draw_inspector.",
-                                            "line":  24,
+                                            "doc":  "Summary entry describing one live entity for the Entity tab of the F4 inspector.",
+                                            "line":  35,
                                             "kind":  "struct",
                                             "file":  "inspector.odin"
                                         },
@@ -5778,17 +5778,17 @@
                                             "body":  "Inspector_Entity_Hooks :: struct {\n\tuser_data:     rawptr,\n\tlist_entities: proc(user_data: rawptr, out: ^[dynamic]Inspector_Entity_Entry),\n\tinspect_rows:  proc(user_data: rawptr, id: Entity_Id, out: ^[dynamic]Inspector_Row),\n}",
                                             "name":  "Inspector_Entity_Hooks",
                                             "signature":  "Inspector_Entity_Hooks :: struct {",
-                                            "doc":  "Optional callbacks letting any game expose its entities and custom fields to the\nEntity tab of draw_inspector. Leave zeroed for Config-only inspection.",
-                                            "line":  35,
+                                            "doc":  "Optional callbacks letting any game expose its entities and custom fields to the\nEntity tab of the F4 inspector. Leave zeroed for Config-only inspection.",
+                                            "line":  46,
                                             "kind":  "struct",
                                             "file":  "inspector.odin"
                                         },
                                         {
-                                            "body":  "Inspector_State :: struct {\n\topen:             bool,\n\ttab:              Inspector_Tab,\n\tpanel_rect:       Rect,\n\tcustom_pos:       bool,\n\tdragging_panel:   bool,\n\tdrag_offset:      [2]f32,\n\tselected_config:  int,\n\tselected_entity:  Entity_Id,\n\tscroll_y:         f32,\n\tscroll_content_h: f32,\n\tactive_slider_id: u64,\n\twants_mouse:      bool,\n\tstatus_buf:       [160]u8,\n\tstatus_len:       int,\n\tstatus_is_error:  bool,\n\tstatus_conflict:  bool,\n\tstatus_until_ns:  u64,\n}",
+                                            "body":  "Inspector_State :: struct {\n\topen:               bool,\n\ttab:                Inspector_Tab,\n\tselected_config:    int,\n\tselected_entity:    Entity_Id,\n\tstatus_buf:         [160]u8,\n\tstatus_len:         int,\n\tstatus_is_error:    bool,\n\tstatus_conflict:    bool,\n\tstatus_until_ns:    u64,\n\tframe_history:      [120]f32,\n\tframe_history_idx:  int,\n\tframe_history_fill: int,\n}",
                                             "name":  "Inspector_State",
                                             "signature":  "Inspector_State :: struct {",
-                                            "doc":  "Host-owned state for the pure-Odin immediate-mode config/entity inspector.\nZero per-frame heap allocations; all transient UI formatting uses context.temp_allocator.",
-                                            "line":  43,
+                                            "doc":  "Host-owned state for the Dear ImGui Config, Entity, and Perf inspector.",
+                                            "line":  53,
                                             "kind":  "struct",
                                             "file":  "inspector.odin"
                                         },
@@ -5797,7 +5797,7 @@
                                             "name":  "set_inspector_entity_hooks",
                                             "signature":  "set_inspector_entity_hooks :: proc(host: ^Host, hooks: Inspector_Entity_Hooks)",
                                             "doc":  "Register optional entity listing and row callbacks used by the Host-owned F4 inspector.\nCall once in init (or pass zeroed hooks to detach). No-op when DEV_TOOLS_ENABLED is false.",
-                                            "line":  65,
+                                            "line":  70,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5805,8 +5805,8 @@
                                             "body":  "",
                                             "name":  "inspector_set_open",
                                             "signature":  "inspector_set_open :: proc(host: ^Host, open: bool)",
-                                            "doc":  "Open or close the in-game inspector panel. No-op when DEV_TOOLS_ENABLED is false.",
-                                            "line":  77,
+                                            "doc":  "Open or close the in-game F4 inspector panel. No-op when DEV_TOOLS_ENABLED is false.",
+                                            "line":  82,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5814,8 +5814,8 @@
                                             "body":  "",
                                             "name":  "inspector_toggle",
                                             "signature":  "inspector_toggle :: proc(host: ^Host) -\u003e bool",
-                                            "doc":  "Toggle the in-game inspector open/closed and return the new open state.\nAlways returns false when DEV_TOOLS_ENABLED is false.",
-                                            "line":  96,
+                                            "doc":  "Toggle the in-game F4 inspector open/closed and return the new open state.\nAlways returns false when DEV_TOOLS_ENABLED is false.",
+                                            "line":  95,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5823,8 +5823,8 @@
                                             "body":  "",
                                             "name":  "inspector_is_open",
                                             "signature":  "inspector_is_open :: proc(host: ^Host) -\u003e bool",
-                                            "doc":  "Return whether the in-game inspector is currently open.\nAlways returns false when DEV_TOOLS_ENABLED is false.",
-                                            "line":  111,
+                                            "doc":  "Return whether the in-game F4 inspector is currently open.\nAlways returns false when DEV_TOOLS_ENABLED is false.",
+                                            "line":  110,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5832,8 +5832,8 @@
                                             "body":  "",
                                             "name":  "inspector_wants_mouse",
                                             "signature":  "inspector_wants_mouse :: proc(host: ^Host) -\u003e bool",
-                                            "doc":  "Return whether the inspector currently owns pointer hover or an active drag/slider.\nGame code can check this to avoid triggering world clicks while interacting with the panel.",
-                                            "line":  122,
+                                            "doc":  "Return whether Dear ImGui dev tools currently own pointer hover or an active drag/widget.\nGame code can check this to avoid triggering world clicks while interacting with dev UI.",
+                                            "line":  121,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5842,7 +5842,7 @@
                                             "name":  "inspector_select_entity",
                                             "signature":  "inspector_select_entity :: proc(host: ^Host, id: Entity_Id)",
                                             "doc":  "Programmatically select an entity in the inspector\u0027s Entity tab.",
-                                            "line":  132,
+                                            "line":  126,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5851,7 +5851,7 @@
                                             "name":  "inspector_selected_entity",
                                             "signature":  "inspector_selected_entity :: proc(host: ^Host) -\u003e Entity_Id",
                                             "doc":  "Return the currently selected Entity_Id in the inspector (zero if none).",
-                                            "line":  144,
+                                            "line":  138,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5860,7 +5860,16 @@
                                             "name":  "inspector_pick_entity_at",
                                             "signature":  "inspector_pick_entity_at :: proc(\n\thost: ^Host,\n\tworld_pos: [2]f32,\n\thooks: Inspector_Entity_Hooks,\n) -\u003e (\n\tEntity_Id,\n\tbool,\n)",
                                             "doc":  "Pick the topmost entity whose {position, size} AABB contains world_pos (using hooks.list_entities),\nselect it in the inspector, and switch to the Entities tab if found.",
-                                            "line":  158,
+                                            "line":  152,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "draw_inspector",
+                                            "signature":  "draw_inspector :: proc(draw: ^Draw, host: ^Host, hooks: Inspector_Entity_Hooks =",
+                                            "doc":  "Compatibility stub: Host now automatically renders the Dear ImGui F4 inspector after game.draw.\nKept so existing code calling draw_inspector continues to compile cleanly.",
+                                            "line":  192,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5869,25 +5878,7 @@
                                             "name":  "inspector_set_status",
                                             "signature":  "inspector_set_status :: proc(\n\tst: ^Inspector_State,\n\tmsg: string,\n\tis_error: bool,\n\tconflict: bool,\n\tduration_ns: u64 = 4_000_000_000,\n)",
                                             "doc":  "Internal helper: store a short status toast message inside Inspector_State without heap allocation.",
-                                            "line":  197,
-                                            "kind":  "proc",
-                                            "file":  "inspector.odin"
-                                        },
-                                        {
-                                            "body":  "",
-                                            "name":  "inspector_pt_in_rect",
-                                            "signature":  "inspector_pt_in_rect :: proc(pt: [2]f32, r: Rect) -\u003e bool",
-                                            "doc":  "Internal helper: return whether point lies inside rect.",
-                                            "line":  215,
-                                            "kind":  "proc",
-                                            "file":  "inspector.odin"
-                                        },
-                                        {
-                                            "body":  "",
-                                            "name":  "inspector_widget_id",
-                                            "signature":  "inspector_widget_id :: proc(config_idx, field_idx, sub_idx: int) -\u003e u64",
-                                            "doc":  "Internal helper: build a stable widget ID from config index, field index, and sub-element index.",
-                                            "line":  220,
+                                            "line":  201,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5896,7 +5887,7 @@
                                             "name":  "inspector_write_scalar_f64",
                                             "signature":  "inspector_write_scalar_f64 :: proc(ptr: rawptr, kind: Config_Field_Kind, size: int, val: f64) -\u003e bool",
                                             "doc":  "Internal helper: write a scalar numeric value back into a candidate config field pointer.",
-                                            "line":  225,
+                                            "line":  219,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5905,7 +5896,7 @@
                                             "name":  "inspector_read_array_elem_f64",
                                             "signature":  "inspector_read_array_elem_f64 :: proc(ptr: rawptr, f: Config_Field_Meta, comp_idx: int) -\u003e f64",
                                             "doc":  "Internal helper: read a single numeric array component at index comp_idx as f64.",
-                                            "line":  274,
+                                            "line":  268,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5914,16 +5905,25 @@
                                             "name":  "inspector_write_array_elem_f64",
                                             "signature":  "inspector_write_array_elem_f64 :: proc(ptr: rawptr, f: Config_Field_Meta, comp_idx: int, val: f64)",
                                             "doc":  "Internal helper: write a single numeric array component at index comp_idx.",
-                                            "line":  308,
+                                            "line":  302,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
                                         {
                                             "body":  "",
-                                            "name":  "inspector_button",
-                                            "signature":  "inspector_button :: proc(\n\tdraw: ^Draw,\n\tfont: Font_Handle,\n\trect: Rect,\n\tlabel: string,\n\tmouse: Native_Mouse,\n\tscale: f32,\n\tclip: Maybe(Rect),\n\tbg: Color,\n\tbg_hover: Color,\n\tborder: Color,\n\tfg: Color,\n) -\u003e (\n\tclicked: bool,\n\tok: bool,\n)",
-                                            "doc":  "Internal helper: draw a compact clickable button in native window pixels and return true on click.",
-                                            "line":  327,
+                                            "name":  "inspector_read_enum_i64",
+                                            "signature":  "inspector_read_enum_i64 :: proc(ptr: rawptr, size: int) -\u003e i64",
+                                            "doc":  "Internal helper: read an enum field\u0027s current signed value.",
+                                            "line":  321,
+                                            "kind":  "proc",
+                                            "file":  "inspector.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "inspector_write_enum_i64",
+                                            "signature":  "inspector_write_enum_i64 :: proc(ptr: rawptr, size: int, val: i64)",
+                                            "doc":  "Internal helper: write an enum field\u0027s integer value.",
+                                            "line":  336,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
@@ -5931,73 +5931,155 @@
                                             "body":  "",
                                             "name":  "inspector_commit_candidate",
                                             "signature":  "inspector_commit_candidate :: proc(host: ^Host, id: Config_Id, cand: []u8)",
-                                            "doc":  "Internal helper: apply a mutated candidate buffer through config_apply_bytes and surface any error.",
-                                            "line":  364,
+                                            "doc":  "Internal helper: validate and publish a candidate config buffer via config_apply_bytes.",
+                                            "line":  350,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
                                         {
                                             "body":  "",
-                                            "name":  "inspector_step_enum",
-                                            "signature":  "inspector_step_enum :: proc(ptr: rawptr, f: Config_Field_Meta, delta: int) -\u003e bool",
-                                            "doc":  "Internal helper: step an enum field forward or backward by delta (+1 or -1).",
-                                            "line":  372,
+                                            "name":  "inspector_draw_config_fields_imgui",
+                                            "signature":  "inspector_draw_config_fields_imgui :: proc(host: ^Host, id: Config_Id)",
+                                            "doc":  "Render reflected Dear ImGui widgets for every field of registered config id.\nReusable by custom ImGui tools in addition to the built-in F4 Inspector.",
+                                            "line":  359,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
                                         {
                                             "body":  "",
-                                            "name":  "inspector_policy_label",
-                                            "signature":  "inspector_policy_label :: proc(policy: Config_Reload_Policy) -\u003e string",
-                                            "doc":  "Internal helper: return display label for one Config_Reload_Policy.",
-                                            "line":  418,
+                                            "name":  "inspector_draw_imgui",
+                                            "signature":  "inspector_draw_imgui :: proc(host: ^Host)",
+                                            "doc":  "Render the built-in Dear ImGui F4 Inspector window (Configs, Entities, and Perf tabs).\nCalled automatically by imgui_backend_render_frame when host.inspector.open is true.",
+                                            "line":  625,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
                                         {
                                             "body":  "",
-                                            "name":  "inspector_default_step",
-                                            "signature":  "inspector_default_step :: proc(kind: Config_Field_Kind, cur: f64) -\u003e f64",
-                                            "doc":  "Internal helper: pick a comfortable stepper increment for a numeric field without slider bounds.",
-                                            "line":  431,
+                                            "name":  "inspector_draw_configs_tab_imgui",
+                                            "signature":  "inspector_draw_configs_tab_imgui :: proc(host: ^Host)",
+                                            "doc":  "Internal helper: draw the Configs tab inside the Dear ImGui F4 inspector.",
+                                            "line":  677,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
                                         {
                                             "body":  "",
-                                            "name":  "draw_inspector",
-                                            "signature":  "draw_inspector :: proc(\n\tdraw: ^Draw,\n\thost: ^Host,\n\tentities: Inspector_Entity_Hooks =",
-                                            "doc":  "Draw and update the built-in pure-Odin in-game Config \u0026 Entity Inspector panel in crisp\nnative window pixels. Compiles out to a zero-cost no-op when DEV_TOOLS_ENABLED is false\n(default in Release builds; opt in with `-define:MONODIN_DEV_TOOLS=true` / `-DevTools`).\n\nSafe to call at the end of draw() after gameplay and HUD passes. Suppresses draw stats\nautomatically so dev UI never skews gameplay batch or submission counters.",
-                                            "line":  451,
+                                            "name":  "inspector_draw_entities_tab_imgui",
+                                            "signature":  "inspector_draw_entities_tab_imgui :: proc(host: ^Host, hooks: Inspector_Entity_Hooks)",
+                                            "doc":  "Internal helper: draw the Entities tab inside the Dear ImGui F4 inspector.",
+                                            "line":  767,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
                                         {
                                             "body":  "",
-                                            "name":  "inspector_draw_configs_tab",
-                                            "signature":  "inspector_draw_configs_tab :: proc(\n\tdraw: ^Draw,\n\thost: ^Host,\n\tfont: Font_Handle,\n\tmouse: Native_Mouse,\n\tui_scale, pad, row_h, inner_x, inner_w, start_y: f32,\n\tclip: Rect,\n\tc_btn, c_btn_hover, c_border, c_accent, c_accent_dim: Color,\n\tc_green, c_green_bg, c_green_hover, c_red, c_red_bg, c_red_hover, c_gold, c_text, c_muted: Color,\n) -\u003e (\n\tnext_y: f32,\n\tok: bool,\n)",
-                                            "doc":  "Internal helper: draw and handle interaction for the Configs tab inside draw_inspector.",
-                                            "line":  809,
+                                            "name":  "inspector_draw_perf_tab_imgui",
+                                            "signature":  "inspector_draw_perf_tab_imgui :: proc(host: ^Host, diag: Diagnostics)",
+                                            "doc":  "Internal helper: draw the Perf tab inside the Dear ImGui F4 inspector.",
+                                            "line":  828,
                                             "kind":  "proc",
                                             "file":  "inspector.odin"
                                         },
                                         {
                                             "body":  "",
-                                            "name":  "inspector_draw_entities_tab",
-                                            "signature":  "inspector_draw_entities_tab :: proc(\n\tdraw: ^Draw,\n\thost: ^Host,\n\tfont: Font_Handle,\n\tmouse: Native_Mouse,\n\thooks: Inspector_Entity_Hooks,\n\tui_scale, pad, row_h, inner_x, inner_w, start_y: f32,\n\tclip: Rect,\n\tc_btn, c_btn_hover, c_border, c_accent, c_accent_dim, c_gold, c_text, c_muted: Color,\n) -\u003e (\n\tnext_y: f32,\n\tok: bool,\n)",
-                                            "doc":  "Internal helper: draw and handle interaction for the Entities tab inside draw_inspector.",
-                                            "line":  1335,
+                                            "name":  "ImGui_Draw_Proc",
+                                            "signature":  "ImGui_Draw_Proc :: #type proc(user_data: rawptr, host: ^Host)",
+                                            "doc":  "Callback invoked once per frame inside Host\u0027s active Dear ImGui frame when DEV_TOOLS_ENABLED is true.",
+                                            "line":  15,
+                                            "kind":  "const",
+                                            "file":  "imgui_backend.odin"
+                                        },
+                                        {
+                                            "body":  "ImGui_State :: struct {\n\tinitialized:      bool,\n\twants_mouse:      bool,\n\twants_keyboard:   bool,\n\twants_text_input: bool,\n\tdraw_user_data:   rawptr,\n\tdraw_cb:          ImGui_Draw_Proc,\n}",
+                                            "name":  "ImGui_State",
+                                            "signature":  "ImGui_State :: struct {",
+                                            "doc":  "Host-owned Dear ImGui backend state (active only when DEV_TOOLS_ENABLED is true).",
+                                            "line":  18,
+                                            "kind":  "struct",
+                                            "file":  "imgui_backend.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "set_imgui_draw_callback",
+                                            "signature":  "set_imgui_draw_callback :: proc(host: ^Host, user_data: rawptr, cb: ImGui_Draw_Proc)",
+                                            "doc":  "Register an optional custom Dear ImGui draw callback invoked each frame inside Host\u0027s ImGui pass.\nPass nil to detach. No-op when DEV_TOOLS_ENABLED is false.",
+                                            "line":  29,
                                             "kind":  "proc",
-                                            "file":  "inspector.odin"
+                                            "file":  "imgui_backend.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "imgui_wants_mouse",
+                                            "signature":  "imgui_wants_mouse :: proc(host: ^Host) -\u003e bool",
+                                            "doc":  "Return whether Dear ImGui currently captures pointer input (hovering or dragging a dev window/widget).\nAlways returns false when DEV_TOOLS_ENABLED is false.",
+                                            "line":  44,
+                                            "kind":  "proc",
+                                            "file":  "imgui_backend.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "imgui_wants_keyboard",
+                                            "signature":  "imgui_wants_keyboard :: proc(host: ^Host) -\u003e bool",
+                                            "doc":  "Return whether Dear ImGui currently captures keyboard input (e.g. editing a numeric or text field).\nAlways returns false when DEV_TOOLS_ENABLED is false.",
+                                            "line":  55,
+                                            "kind":  "proc",
+                                            "file":  "imgui_backend.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "imgui_apply_monodin_style",
+                                            "signature":  "imgui_apply_monodin_style :: proc(scale: f32)",
+                                            "doc":  "Apply a clean dark Slate/Sky-Blue MonOdin visual style to the active ImGui context.",
+                                            "line":  65,
+                                            "kind":  "proc",
+                                            "file":  "imgui_backend.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "imgui_backend_init",
+                                            "signature":  "imgui_backend_init :: proc(host: ^Host, hidden: bool) -\u003e bool",
+                                            "doc":  "Initialize Dear ImGui with SDL3 + SDL_Renderer3 on host when DEV_TOOLS_ENABLED is true.\nSkips initialization for hidden headless verification windows to avoid unnecessary overhead.",
+                                            "line":  115,
+                                            "kind":  "proc",
+                                            "file":  "imgui_backend.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "imgui_backend_shutdown",
+                                            "signature":  "imgui_backend_shutdown :: proc(host: ^Host)",
+                                            "doc":  "Shut down Dear ImGui and release its SDL3 / SDL_Renderer3 backend resources cleanly.",
+                                            "line":  157,
+                                            "kind":  "proc",
+                                            "file":  "imgui_backend.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "imgui_backend_process_event",
+                                            "signature":  "imgui_backend_process_event :: proc(im: ^ImGui_State, event: ^sdl.Event)",
+                                            "doc":  "Forward one polled SDL3 event into Dear ImGui and refresh input capture flags.",
+                                            "line":  172,
+                                            "kind":  "proc",
+                                            "file":  "imgui_backend.odin"
+                                        },
+                                        {
+                                            "body":  "",
+                                            "name":  "imgui_backend_render_frame",
+                                            "signature":  "imgui_backend_render_frame :: proc(host: ^Host)",
+                                            "doc":  "Run one Dear ImGui frame (drawing the F4 Inspector and any registered custom dev UI)\nand render directly onto Host\u0027s SDL_Renderer backbuffer.",
+                                            "line":  190,
+                                            "kind":  "proc",
+                                            "file":  "imgui_backend.odin"
                                         }
                                     ],
-                        "title":  "Diagnostics, Profiler \u0026 Inspector",
+                        "title":  "Diagnostics, Profiler \u0026 ImGui Inspector",
                         "files":  [
                                       "diagnostics.odin",
-                                      "inspector.odin"
+                                      "inspector.odin",
+                                      "imgui_backend.odin"
                                   ],
                         "id":  "diagnostics",
-                        "desc":  "Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, Host-owned F3 overlay \u0026 reload banners, and the pure-Odin F4 config/entity inspector."
+                        "desc":  "Rolling FPS/CPU/update/draw/present timings, submission vs estimated-batch counters, memory stats, Host-owned F3 overlay \u0026 reload banners, and the Dear ImGui F4 inspector \u0026 dev-tool backend."
                     },
                     {
                         "symbols":  [
@@ -9209,7 +9291,7 @@
                         "desc":  "Fixed-capacity batched Particle_System, World \u0026 Local space continuous emitters, one-shot bursts, built-in Square/Circle/Soft_Glow visuals, flipbook/random-frame sprites, and .cfg prefabs."
                     }
                 ],
-    "generatedAt":  "2026-12-04 22:04 UTC",
-    "totalSymbols":  1006
+    "generatedAt":  "2026-12-04 22:29 UTC",
+    "totalSymbols":  1015
 };
 

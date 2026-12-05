@@ -805,23 +805,24 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 					state.verify_passed = false
 					return false
 				}
-				// Render Entities tab and Configs tab cleanly without errors.
-				if !framework.draw_inspector(target, host, hooks) {
-					fmt.eprintln("FAIL: draw_inspector(Entities) returned false.")
+				// Verify inspector state transitions and entity hooks without errors.
+				if !framework.draw_inspector(target, host, hooks) || !framework.inspector_is_open(host) {
+					fmt.eprintln("FAIL: draw_inspector or inspector_is_open failed.")
+					state.verify_passed = false
+					return false
+				}
+				if framework.inspector_selected_entity(host) != picked {
+					fmt.eprintln("FAIL: inspector_selected_entity did not match picked entity.")
 					state.verify_passed = false
 					return false
 				}
 				host.inspector.tab = .Configs
-				host.input.native_mouse = {
-					position = {host.inspector.panel_rect.x + 12, host.inspector.panel_rect.y + 12},
-					inside   = true,
-				}
-				if !framework.draw_inspector(target, host, hooks) || !framework.inspector_wants_mouse(host) {
-					fmt.eprintln("FAIL: draw_inspector(Configs) or inspector_wants_mouse failed.")
+				framework.inspector_set_open(host, false)
+				if framework.inspector_is_open(host) {
+					fmt.eprintln("FAIL: inspector_set_open(false) did not close inspector.")
 					state.verify_passed = false
 					return false
 				}
-				framework.inspector_set_open(host, false)
 			} else {
 				framework.inspector_set_open(host, true)
 				if framework.inspector_is_open(host) || framework.inspector_wants_mouse(host) {

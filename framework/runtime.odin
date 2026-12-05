@@ -94,6 +94,7 @@ Host :: struct {
 	diagnostics:         Diagnostics_State,
 	inspector:           Inspector_State,
 	inspector_hooks:     Inspector_Entity_Hooks,
+	imgui:               ImGui_State,
 	overlays_enabled:    bool,
 	diagnostics_visible: bool,
 	diagnostics_anchor:  [2]f32,
@@ -373,6 +374,12 @@ run_game :: proc(
 		return false
 	}
 
+	defer imgui_backend_shutdown(&host)
+	if !imgui_backend_init(&host, config.hidden) {
+		fmt.eprintln("Could not initialize Dear ImGui backend.")
+		return false
+	}
+
 	defer texture_store_destroy(&host.textures)
 	if !texture_store_init(&host.textures, host.platform.renderer, config.default_filter, allocator) {
 		fmt.eprintln("Could not initialize texture store.")
@@ -481,7 +488,7 @@ run_frame :: proc(
 	defer free_all(context.temp_allocator)
 
 	frame_start := platform_time()
-	events, polled := platform_poll(&host.platform, &host.input)
+	events, polled := platform_poll(&host.platform, &host.input, &host.imgui)
 	if !polled {
 		return .Failed
 	}
@@ -560,6 +567,7 @@ run_frame :: proc(
 	if !draw_context_end(&draw_ctx) {
 		return .Failed
 	}
+	imgui_backend_render_frame(host)
 	draw_end := platform_time()
 	draw_ns := draw_end - draw_start
 	cpu_ns := draw_end - frame_start

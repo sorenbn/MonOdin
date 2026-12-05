@@ -1,15 +1,23 @@
 package main
 
 import "../../../framework"
+import imgui "../../../third_party/imgui"
 import "core:fmt"
 import "core:math"
 import "core:os"
 import "core:path/filepath"
+import "core:strings"
 
 // Particle Creator Studio
-// Live interactive workbench for designing MonOdin Particle_Config .cfg prefabs.
-// Opens with the built-in F4 inspector active so you can tweak every slider, enum,
-// and RGBA color swatch in real time and click Save to export reusable .cfg files.
+// Live interactive Dear ImGui workbench for designing MonOdin Particle_Config .cfg prefabs.
+// Edit every parameter with draggable/typeable sliders, HSV color wheels, and dropdowns,
+// test World vs Local space with mouse drag or auto-orbit, and Save / Export .cfg prefabs.
+
+when !framework.DEV_TOOLS_ENABLED {
+	_ :: imgui.Vec2
+	_ :: fmt.Info
+	_ :: strings.Builder
+}
 
 VIEW_W :: 640
 VIEW_H :: 360
@@ -38,17 +46,21 @@ Preset_Slot :: struct {
 }
 
 State :: struct {
-	camera:         framework.Camera,
-	particles:      framework.Particle_System,
-	emitter:        framework.Particle_Emitter_Handle,
-	flipbook_tex:   framework.Texture_Handle,
-	presets:        [PRESET_COUNT]Preset_Slot,
-	active_preset:  int,
-	emitter_origin: framework.Vec2,
-	orbit_enabled:  bool,
-	orbit_time:     f32,
-	force_flipbook: bool,
-	bg_index:       int,
+	camera:           framework.Camera,
+	particles:        framework.Particle_System,
+	emitter:          framework.Particle_Emitter_Handle,
+	flipbook_tex:     framework.Texture_Handle,
+	presets:          [PRESET_COUNT]Preset_Slot,
+	active_preset:    int,
+	emitter_origin:   framework.Vec2,
+	orbit_enabled:    bool,
+	orbit_time:       f32,
+	force_flipbook:   bool,
+	bg_index:         int,
+	save_as_buf:      [128]u8,
+	status_buf:       [160]u8,
+	status_len:       int,
+	status_is_error:  bool,
 }
 
 resolve_creator_file :: proc(host: ^framework.Host, rel_path: string) -> string {
@@ -62,6 +74,28 @@ resolve_creator_file :: proc(host: ^framework.Host, rel_path: string) -> string 
 		}
 	}
 	return rel_path
+}
+
+resolve_presets_dir :: proc(host: ^framework.Host) -> string {
+	if local, err := filepath.join({"examples", "tools", "particle_creator", "presets"}, context.temp_allocator); err == nil && os.is_dir(local) {
+		return local
+	}
+	base := framework.host_base_path(host)
+	if len(base) > 0 {
+		if dev, err := filepath.join({base, "..", "..", "examples", "tools", "particle_creator", "presets"}, context.temp_allocator); err == nil && os.is_dir(dev) {
+			return dev
+		}
+	}
+	return "presets"
+}
+
+set_creator_status :: proc(state: ^State, msg: string, is_error: bool) {
+	n := min(len(msg), len(state.status_buf))
+	if n > 0 {
+		copy(state.status_buf[:n], msg[:n])
+	}
+	state.status_len = n
+	state.status_is_error = is_error
 }
 
 // Create a 64x16 4-frame procedural sparkle flipbook texture for testing sprite-sheet presets.
@@ -126,11 +160,269 @@ select_preset :: proc(state: ^State, host: ^framework.Host, idx: int) {
 	framework.particles_restart_emitter(&state.particles, state.emitter)
 }
 
+// Generic Dear ImGui enum dropdown helper.
+imgui_enum_combo :: proc(label: cstring, val: ^$E) -> bool {
+	when framework.DEV_TOOLS_ENABLED {
+		preview := fmt.ctprintf("%v", val^)
+		changed := false
+		if imgui.BeginCombo(label, preview) {
+			for ev in E {
+				is_sel := ev == val^
+				item := fmt.ctprintf("%v", ev)
+				if imgui.Selectable(item, is_sel) && !is_sel {
+					val^ = ev
+					changed = true
+				}
+				if is_sel {
+					imgui.SetItemDefaultFocus()
+				}
+			}
+			imgui.EndCombo()
+		}
+		return changed
+	} else {
+		_ = label
+		_ = val
+		return false
+	}
+}
+
+// Dear ImGui HSV color wheel + alpha editor for framework.Color.
+imgui_color_wheel :: proc(label: cstring, col: ^framework.Color) -> bool {
+	when framework.DEV_TOOLS_ENABLED {
+		c4 := [4]f32{
+			f32(col[0]) / 255.0,
+			f32(col[1]) / 255.0,
+			f32(col[2]) / 255.0,
+			f32(col[3]) / 255.0,
+		}
+		flags := imgui.ColorEditFlags{.PickerHueWheel, .AlphaBar, .AlphaPreviewHalf, .Uint8}
+		if imgui.ColorEdit4(label, &c4, flags) {
+			col^ = {
+				u8(clamp(math.round(c4[0] * 255.0), 0, 255)),
+				u8(clamp(math.round(c4[1] * 255.0), 0, 255)),
+				u8(clamp(math.round(c4[2] * 255.0), 0, 255)),
+				u8(clamp(math.round(c4[3] * 255.0), 0, 255)),
+			}
+			return true
+		}
+		return false
+	} else {
+		_ = label
+		_ = col
+		return false
+	}
+}
+
+// Dedicated Dear ImGui Particle Creator Studio panel docked on the right side of the window.
+draw_creator_imgui :: proc(user_data: rawptr, host: ^framework.Host) {
+	when framework.DEV_TOOLS_ENABLED {
+		state := (^State)(user_data)
+		if state == nil {
+			return
+		}
+
+		win_sz := host.platform.window_size
+		panel_w := min(f32(430), f32(win_sz[0]) * 0.44)
+		panel_h := f32(win_sz[1]) - 24
+		imgui.SetNextWindowPos({f32(win_sz[0]) - panel_w - 12, 12}, .FirstUseEver)
+		imgui.SetNextWindowSize({panel_w, panel_h}, .FirstUseEver)
+
+		if !imgui.Begin("Particle Creator Studio") {
+			imgui.End()
+			return
+		}
+		defer imgui.End()
+
+		// Preset selector buttons
+		for i in 0 ..< PRESET_COUNT {
+			if i > 0 && i != 3 {
+				imgui.SameLine()
+			}
+			is_active := i == state.active_preset
+			if is_active {
+				imgui.PushStyleColorImVec4(.Button, {0.22, 0.45, 0.72, 1.0})
+			}
+			lbl := fmt.ctprintf("%d: %s", i + 1, state.presets[i].label)
+			if imgui.Button(lbl) {
+				select_preset(state, host, i)
+			}
+			if is_active {
+				imgui.PopStyleColor()
+			}
+		}
+
+		preset := state.presets[state.active_preset]
+		cfg, _, _ := framework.config_get(host, preset.handle)
+		dirty := false
+
+		imgui.Separator()
+
+		// Quick actions bar
+		if imgui.Button("Burst / Restart") {
+			em := framework.particles_resolve_emitter(&state.particles, state.emitter)
+			if em != nil && (!em.active || cfg.emit_rate <= 0) {
+				framework.particles_restart_emitter(&state.particles, state.emitter)
+			} else {
+				_ = framework.particles_emitter_burst(&state.particles, state.emitter)
+			}
+		}
+		imgui.SameLine()
+		if imgui.Button("Clear") {
+			framework.particles_clear(&state.particles)
+		}
+		imgui.SameLine()
+		_ = imgui.Checkbox("Orbit", &state.orbit_enabled)
+		imgui.SameLine()
+		_ = imgui.Checkbox("4f Sheet", &state.force_flipbook)
+
+		bg_names := [3]cstring{"Obsidian (Dark)", "Slate Dark", "Light Slate"}
+		if imgui.BeginCombo("Backdrop", bg_names[state.bg_index]) {
+			for b_lbl, bi in bg_names {
+				if imgui.Selectable(b_lbl, bi == state.bg_index) {
+					state.bg_index = bi
+				}
+			}
+			imgui.EndCombo()
+		}
+
+		// Save & Save As .cfg prefab bar
+		imgui.Separator()
+		if imgui.Button("Save Prefab") {
+			res := framework.config_save(host, preset.handle, .Force_Overwrite)
+			if res == .Saved {
+				set_creator_status(state, fmt.tprintf("Saved %s", preset.rel), false)
+			} else {
+				set_creator_status(state, "Failed to save preset file.", true)
+			}
+		}
+		imgui.SameLine()
+		if imgui.Button("Reload") {
+			framework.reload_configs_now(host)
+			set_creator_status(state, "Reloaded preset from disk.", false)
+		}
+		imgui.SameLine()
+		imgui.TextDisabled("%d / %d", i32(framework.particles_count(&state.particles)), i32(framework.particles_capacity(&state.particles)))
+
+		imgui.SetNextItemWidth(imgui.GetContentRegionAvail().x - 96)
+		_ = imgui.InputText("##SaveAsName", cstring(&state.save_as_buf[0]), len(state.save_as_buf))
+		imgui.SameLine()
+		if imgui.Button("Save As .cfg") {
+			raw_name := strings.trim_space(string(cstring(&state.save_as_buf[0])))
+			if len(raw_name) == 0 {
+				set_creator_status(state, "Enter a filename (e.g. explosion.cfg).", true)
+			} else {
+				fname := raw_name if strings.has_suffix(raw_name, ".cfg") else fmt.tprintf("%s.cfg", raw_name)
+				dir := resolve_presets_dir(host)
+				out_path, j_err := filepath.join({dir, fname}, context.temp_allocator)
+				if j_err != nil {
+					set_creator_status(state, "Invalid export path.", true)
+				} else if formatted, ok_fmt := framework.format_config_to_string(host, preset.handle.id, context.temp_allocator); ok_fmt {
+					if w_err := os.write_entire_file(out_path, transmute([]u8)formatted); w_err == nil {
+						set_creator_status(state, fmt.tprintf("Exported %s", out_path), false)
+					} else {
+						set_creator_status(state, fmt.tprintf("Write failed: %v", w_err), true)
+					}
+				}
+			}
+		}
+
+		if state.status_len > 0 {
+			msg := strings.clone_to_cstring(string(state.status_buf[:state.status_len]), context.temp_allocator)
+			col := imgui.Vec4{1.0, 0.45, 0.45, 1.0} if state.status_is_error else imgui.Vec4{0.42, 0.92, 0.62, 1.0}
+			imgui.TextColored(col, "%s", msg)
+		}
+
+		imgui.Separator()
+
+		// Grouped collapsible parameter editors
+		if imgui.BeginChild("ParticleParamsScroll", {0, 0}) {
+			if imgui.CollapsingHeader("Emission & Timing", {.DefaultOpen}) {
+				dirty = imgui_enum_combo("Shape", &cfg.shape) || dirty
+				dirty = imgui.DragFloat2("Shape Size", &cfg.shape_size, 0.5, 0, 300, "%.1f") || dirty
+				dirty = imgui_enum_combo("Space", &cfg.space) || dirty
+				dirty = imgui.SliderFloat("Emit Rate (/s)", &cfg.emit_rate, 0, 300, "%.1f") || dirty
+				bc := i32(cfg.burst_count)
+				if imgui.SliderInt("Burst Count", &bc, 0, 200) {
+					cfg.burst_count = int(bc)
+					dirty = true
+				}
+				dirty = imgui.SliderFloat("Duration (s)", &cfg.duration, 0, 10, "%.2f") || dirty
+				dirty = imgui.Checkbox("Loop", &cfg.loop) || dirty
+			}
+
+			if imgui.CollapsingHeader("Motion & Gravity", {.DefaultOpen}) {
+				dirty = imgui.SliderFloat("Lifetime Min", &cfg.lifetime_min, 0.05, 5.0, "%.2f s") || dirty
+				dirty = imgui.SliderFloat("Lifetime Max", &cfg.lifetime_max, 0.05, 5.0, "%.2f s") || dirty
+				dirty = imgui.SliderFloat("Speed Min", &cfg.speed_min, 0, 500, "%.1f") || dirty
+				dirty = imgui.SliderFloat("Speed Max", &cfg.speed_max, 0, 500, "%.1f") || dirty
+				dirty = imgui.SliderFloat("Angle Min", &cfg.angle_min_deg, 0, 360, "%.0f deg") || dirty
+				dirty = imgui.SliderFloat("Angle Max", &cfg.angle_max_deg, 0, 360, "%.0f deg") || dirty
+				dirty = imgui.DragFloat2("Gravity (X, Y)", &cfg.gravity, 2.0, -1000, 1000, "%.1f") || dirty
+				dirty = imgui.SliderFloat("Drag", &cfg.drag, 0, 12, "%.2f") || dirty
+				dirty = imgui.Checkbox("Align to Velocity", &cfg.align_to_velocity) || dirty
+				if !cfg.align_to_velocity {
+					dirty = imgui.SliderFloat("Rot Min", &cfg.rotation_min_deg, 0, 360, "%.0f deg") || dirty
+					dirty = imgui.SliderFloat("Rot Max", &cfg.rotation_max_deg, 0, 360, "%.0f deg") || dirty
+					dirty = imgui.SliderFloat("Ang Vel Min", &cfg.angular_vel_min_deg, -360, 360, "%.0f deg/s") || dirty
+					dirty = imgui.SliderFloat("Ang Vel Max", &cfg.angular_vel_max_deg, -360, 360, "%.0f deg/s") || dirty
+				}
+			}
+
+			if imgui.CollapsingHeader("Size & Color", {.DefaultOpen}) {
+				dirty = imgui.SliderFloat("Size Start Min", &cfg.size_start_min, 0.5, 96, "%.1f") || dirty
+				dirty = imgui.SliderFloat("Size Start Max", &cfg.size_start_max, 0.5, 96, "%.1f") || dirty
+				dirty = imgui.SliderFloat("Size End Min", &cfg.size_end_min, 0, 96, "%.1f") || dirty
+				dirty = imgui.SliderFloat("Size End Max", &cfg.size_end_max, 0, 96, "%.1f") || dirty
+				dirty = imgui_enum_combo("Size Ease", &cfg.size_ease) || dirty
+				dirty = imgui.SliderFloat("Aspect Ratio", &cfg.aspect, 0.1, 6.0, "%.2f") || dirty
+				dirty = imgui_color_wheel("Color Start", &cfg.color_start) || dirty
+				dirty = imgui_color_wheel("Color End", &cfg.color_end) || dirty
+				dirty = imgui_enum_combo("Color Ease", &cfg.color_ease) || dirty
+			}
+
+			if imgui.CollapsingHeader("Visuals & Flipbook") {
+				dirty = imgui_enum_combo("Built-in Visual", &cfg.visual) || dirty
+				dirty = imgui_enum_combo("Blend Mode", &cfg.blend) || dirty
+				dirty = imgui_enum_combo("Filter", &cfg.filter) || dirty
+				dirty = imgui.DragFloat4("Frame Rect", &cfg.frame_rect, 1, 0, 2048, "%.0f") || dirty
+				fc := i32(cfg.frame_count)
+				if imgui.SliderInt("Frame Count", &fc, 1, 16) {
+					cfg.frame_count = int(fc)
+					dirty = true
+				}
+				fcols := i32(cfg.frame_cols)
+				if imgui.SliderInt("Frame Cols", &fcols, 0, 16) {
+					cfg.frame_cols = int(fcols)
+					dirty = true
+				}
+				dirty = imgui.SliderFloat("Flipbook FPS", &cfg.frame_fps, 0, 60, "%.1f") || dirty
+				dirty = imgui.Checkbox("Animate Frames", &cfg.animate_frames) || dirty
+				dirty = imgui.Checkbox("Random Start Frame", &cfg.random_start_frame) || dirty
+			}
+		}
+		imgui.EndChild()
+
+		if dirty {
+			err_msg, ok := framework.config_set(host, preset.handle, cfg)
+			if !ok {
+				set_creator_status(state, err_msg, true)
+			}
+		}
+	} else {
+		_ = user_data
+		_ = host
+	}
+}
+
 init :: proc(state: ^State, host: ^framework.Host) -> bool {
 	alloc := framework.host_allocators(host).world_allocator
 	state.camera = framework.camera_bottom_left({VIEW_W, VIEW_H})
-	// Position emitter in the open left preview area so the right-docked F4 inspector never blocks it.
-	state.emitter_origin = {VIEW_W * 0.34, VIEW_H * 0.48}
+	// Position emitter in the open left preview area beside the right-docked studio panel.
+	state.emitter_origin = {VIEW_W * 0.32, VIEW_H * 0.48}
+
+	default_export := "my_particle.cfg"
+	copy(state.save_as_buf[:len(default_export)], default_export)
 
 	tex, ok_tex := create_demo_flipbook(host)
 	if !ok_tex {
@@ -144,9 +436,9 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 	}{
 		{"Fire", "presets/fire.cfg"},
 		{"Spark Burst", "presets/spark_burst.cfg"},
-		{"Magic Aura (Local)", "presets/magic_aura.cfg"},
+		{"Magic Aura", "presets/magic_aura.cfg"},
 		{"Smoke", "presets/smoke.cfg"},
-		{"Sprite Flipbook", "presets/sprite_flipbook.cfg"},
+		{"Flipbook", "presets/sprite_flipbook.cfg"},
 	}
 
 	for pd, i in preset_defs {
@@ -167,9 +459,8 @@ init :: proc(state: ^State, host: ^framework.Host) -> bool {
 	initial_cfg, _, _ := framework.config_get(host, state.presets[0].handle)
 	state.emitter = framework.particles_add_emitter(&state.particles, state.emitter_origin, initial_cfg)
 
-	// Open the F4 inspector immediately so the creator workbench is ready on launch.
-	framework.inspector_set_open(host, true)
-	host.inspector.selected_config = 0
+	// Register our dedicated ImGui studio panel (F4 generic inspector remains available on demand).
+	framework.set_imgui_draw_callback(host, state, draw_creator_imgui)
 	return true
 }
 
@@ -177,12 +468,6 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Quit)) {
 		framework.request_quit(host)
 		return true
-	}
-
-	// Sync active preset whenever the user clicks a different .cfg tab inside the F4 inspector.
-	if host.inspector.selected_config >= 0 && host.inspector.selected_config < PRESET_COUNT &&
-	   host.inspector.selected_config != state.active_preset {
-		select_preset(state, host, host.inspector.selected_config)
 	}
 
 	if framework.action_pressed(tick.input, framework.Action_Id(Action.Preset_1)) {
@@ -213,14 +498,14 @@ update :: proc(state: ^State, host: ^framework.Host, tick: framework.Tick) -> bo
 		framework.particles_clear(&state.particles)
 	}
 
-	// Always push live config from the F4 inspector / disk hot-reload into the preview emitter.
+	// Push live config from ImGui / disk hot-reload into the preview emitter.
 	cfg, _, _ := framework.config_get(host, state.presets[state.active_preset].handle)
 	framework.particles_set_emitter_config(&state.particles, state.emitter, cfg)
 	tex := state.flipbook_tex if (state.force_flipbook || cfg.frame_count > 1) else framework.Texture_Handle{}
 	framework.particles_set_emitter_texture(&state.particles, state.emitter, tex)
 
-	// Allow dragging the emitter around the preview viewport when the inspector doesn't own the mouse.
-	if !framework.inspector_wants_mouse(host) && framework.action_value(tick.input, framework.Action_Id(Action.Drag_Emitter)) > 0.5 {
+	// Allow dragging the emitter around the preview viewport when ImGui doesn't own the mouse.
+	if !framework.imgui_wants_mouse(host) && framework.action_value(tick.input, framework.Action_Id(Action.Drag_Emitter)) > 0.5 {
 		if world_ptr, inside := framework.pointer_world_position(tick.input, state.camera); inside {
 			state.emitter_origin = world_ptr
 		}
@@ -303,63 +588,12 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 		return false
 	}
 
-	preset := state.presets[state.active_preset]
-	cfg, _, _ := framework.config_get(host, preset.handle)
 	text_fg := framework.WHITE if state.bg_index < 2 else framework.BLACK
-	accent := framework.GOLD if state.bg_index < 2 else framework.NAVY
-
-	hud_x := f32(12)
 	_ = framework.draw_text(
 		target,
 		font,
-		{hud_x, 10},
-		fmt.tprintf("Particle Creator [%d]: %s", state.active_preset + 1, preset.label),
-		{color = accent},
-	)
-	_ = framework.draw_text(
-		target,
-		font,
-		{hud_x, 22},
-		fmt.tprintf(
-			"Active: %d/%d | %v | %s",
-			framework.particles_count(&state.particles),
-			framework.particles_capacity(&state.particles),
-			cfg.space,
-			"Flipbook 4f" if (state.force_flipbook || cfg.frame_count > 1) else fmt.tprintf("%v", cfg.visual),
-		),
-		{color = text_fg},
-	)
-	_ = framework.draw_text(
-		target,
-		font,
-		{hud_x, 34},
-		fmt.tprintf(
-			"Loop: %s | Dur: %.2fs | Orbit: %s",
-			"ON" if cfg.loop else "OFF",
-			cfg.duration,
-			"ON" if state.orbit_enabled else "OFF",
-		),
-		{color = text_fg},
-	)
-	_ = framework.draw_text(
-		target,
-		font,
-		{hud_x, VIEW_H - 40},
-		"Drag: Move Emitter | Space/RMB: Burst",
-		{color = text_fg},
-	)
-	_ = framework.draw_text(
-		target,
-		font,
-		{hud_x, VIEW_H - 28},
-		"1-5: Presets | M: Orbit | T: Flipbook",
-		{color = text_fg},
-	)
-	_ = framework.draw_text(
-		target,
-		font,
-		{hud_x, VIEW_H - 16},
-		"B: Bg | C: Clear | F4: Inspector (Save)",
+		{12, VIEW_H - 16},
+		"Drag: Move Emitter | Space/RMB: Burst | 1-5: Presets | M: Orbit",
 		{color = text_fg},
 	)
 
@@ -367,6 +601,7 @@ draw :: proc(state: ^State, host: ^framework.Host, target: ^framework.Draw, fram
 }
 
 shutdown :: proc(state: ^State, host: ^framework.Host) {
+	framework.set_imgui_draw_callback(host, nil, nil)
 	if framework.texture_handle_valid(state.flipbook_tex) {
 		_ = framework.destroy_texture(host, state.flipbook_tex)
 		state.flipbook_tex = {}

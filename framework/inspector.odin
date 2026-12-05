@@ -1,5 +1,6 @@
 package framework
 
+import imgui "../third_party/imgui"
 import "base:runtime"
 import "core:fmt"
 import "core:math"
@@ -7,20 +8,30 @@ import "core:mem"
 import "core:path/filepath"
 import "core:strings"
 
-// Active tab shown by the built-in pure-Odin in-game inspector.
+when !DEV_TOOLS_ENABLED {
+	_ :: imgui.Vec2
+	_ :: runtime.Type_Info
+	_ :: fmt.Info
+	_ :: mem.Allocator
+	_ :: filepath.SEPARATOR
+	_ :: strings.Builder
+}
+
+// Active tab shown by the built-in Dear ImGui F4 inspector.
 Inspector_Tab :: enum {
 	Configs,
 	Entities,
+	Perf,
 }
 
-// One key-value detail row supplied by game code for a selected entity in draw_inspector.
+// One key-value detail row supplied by game code for a selected entity in the F4 inspector.
 Inspector_Row :: struct {
 	label: string,
 	value: string,
 	color: Color, // Zero color uses default light foreground.
 }
 
-// Summary entry describing one live entity for the Entity tab of draw_inspector.
+// Summary entry describing one live entity for the Entity tab of the F4 inspector.
 Inspector_Entity_Entry :: struct {
 	id:       Entity_Id,
 	name:     string,
@@ -31,33 +42,27 @@ Inspector_Entity_Entry :: struct {
 }
 
 // Optional callbacks letting any game expose its entities and custom fields to the
-// Entity tab of draw_inspector. Leave zeroed for Config-only inspection.
+// Entity tab of the F4 inspector. Leave zeroed for Config-only inspection.
 Inspector_Entity_Hooks :: struct {
 	user_data:     rawptr,
 	list_entities: proc(user_data: rawptr, out: ^[dynamic]Inspector_Entity_Entry),
 	inspect_rows:  proc(user_data: rawptr, id: Entity_Id, out: ^[dynamic]Inspector_Row),
 }
 
-// Host-owned state for the pure-Odin immediate-mode config/entity inspector.
-// Zero per-frame heap allocations; all transient UI formatting uses context.temp_allocator.
+// Host-owned state for the Dear ImGui Config, Entity, and Perf inspector.
 Inspector_State :: struct {
-	open:             bool,
-	tab:              Inspector_Tab,
-	panel_rect:       Rect,
-	custom_pos:       bool,
-	dragging_panel:   bool,
-	drag_offset:      [2]f32,
-	selected_config:  int,
-	selected_entity:  Entity_Id,
-	scroll_y:         f32,
-	scroll_content_h: f32,
-	active_slider_id: u64,
-	wants_mouse:      bool,
-	status_buf:       [160]u8,
-	status_len:       int,
-	status_is_error:  bool,
-	status_conflict:  bool,
-	status_until_ns:  u64,
+	open:               bool,
+	tab:                Inspector_Tab,
+	selected_config:    int,
+	selected_entity:    Entity_Id,
+	status_buf:         [160]u8,
+	status_len:         int,
+	status_is_error:    bool,
+	status_conflict:    bool,
+	status_until_ns:    u64,
+	frame_history:      [120]f32,
+	frame_history_idx:  int,
+	frame_history_fill: int,
 }
 
 // Register optional entity listing and row callbacks used by the Host-owned F4 inspector.
@@ -73,17 +78,11 @@ set_inspector_entity_hooks :: proc(host: ^Host, hooks: Inspector_Entity_Hooks) {
 	}
 }
 
-// Open or close the in-game inspector panel. No-op when DEV_TOOLS_ENABLED is false.
+// Open or close the in-game F4 inspector panel. No-op when DEV_TOOLS_ENABLED is false.
 inspector_set_open :: proc(host: ^Host, open: bool) {
 	when DEV_TOOLS_ENABLED {
-		if host == nil {
-			return
-		}
-		host.inspector.open = open
-		if !open {
-			host.inspector.dragging_panel = false
-			host.inspector.active_slider_id = 0
-			host.inspector.wants_mouse = false
+		if host != nil {
+			host.inspector.open = open
 		}
 	} else {
 		_ = host
@@ -91,7 +90,7 @@ inspector_set_open :: proc(host: ^Host, open: bool) {
 	}
 }
 
-// Toggle the in-game inspector open/closed and return the new open state.
+// Toggle the in-game F4 inspector open/closed and return the new open state.
 // Always returns false when DEV_TOOLS_ENABLED is false.
 inspector_toggle :: proc(host: ^Host) -> bool {
 	when DEV_TOOLS_ENABLED {
@@ -106,7 +105,7 @@ inspector_toggle :: proc(host: ^Host) -> bool {
 	}
 }
 
-// Return whether the in-game inspector is currently open.
+// Return whether the in-game F4 inspector is currently open.
 // Always returns false when DEV_TOOLS_ENABLED is false.
 inspector_is_open :: proc(host: ^Host) -> bool {
 	when DEV_TOOLS_ENABLED {
@@ -117,15 +116,10 @@ inspector_is_open :: proc(host: ^Host) -> bool {
 	}
 }
 
-// Return whether the inspector currently owns pointer hover or an active drag/slider.
-// Game code can check this to avoid triggering world clicks while interacting with the panel.
+// Return whether Dear ImGui dev tools currently own pointer hover or an active drag/widget.
+// Game code can check this to avoid triggering world clicks while interacting with dev UI.
 inspector_wants_mouse :: proc(host: ^Host) -> bool {
-	when DEV_TOOLS_ENABLED {
-		return host != nil && host.inspector.open && host.inspector.wants_mouse
-	} else {
-		_ = host
-		return false
-	}
+	return imgui_wants_mouse(host)
 }
 
 // Programmatically select an entity in the inspector's Entity tab.
@@ -193,6 +187,16 @@ inspector_pick_entity_at :: proc(
 	}
 }
 
+// Compatibility stub: Host now automatically renders the Dear ImGui F4 inspector after game.draw.
+// Kept so existing code calling draw_inspector continues to compile cleanly.
+draw_inspector :: proc(draw: ^Draw, host: ^Host, hooks: Inspector_Entity_Hooks = {}) -> bool {
+	_ = draw
+	if hooks.list_entities != nil || hooks.inspect_rows != nil {
+		set_inspector_entity_hooks(host, hooks)
+	}
+	return true
+}
+
 // Internal helper: store a short status toast message inside Inspector_State without heap allocation.
 inspector_set_status :: proc(
 	st: ^Inspector_State,
@@ -209,16 +213,6 @@ inspector_set_status :: proc(
 	st.status_is_error = is_error
 	st.status_conflict = conflict
 	st.status_until_ns = platform_time() + duration_ns
-}
-
-// Internal helper: return whether point lies inside rect.
-inspector_pt_in_rect :: proc(pt: [2]f32, r: Rect) -> bool {
-	return pt[0] >= r.x && pt[0] <= r.x + r.w && pt[1] >= r.y && pt[1] <= r.y + r.h
-}
-
-// Internal helper: build a stable widget ID from config index, field index, and sub-element index.
-inspector_widget_id :: proc(config_idx, field_idx, sub_idx: int) -> u64 {
-	return (u64(u32(config_idx) + 1) << 32) | (u64(u16(field_idx) + 1) << 16) | u64(u16(sub_idx) + 1)
 }
 
 // Internal helper: write a scalar numeric value back into a candidate config field pointer.
@@ -250,16 +244,16 @@ inspector_write_scalar_f64 :: proc(ptr: rawptr, kind: Config_Field_Kind, size: i
 			return true
 		}
 	case .Uint:
-		clamped := max(math.round(val), f64(0))
+		clamped := max(i64(math.round(val)), i64(0))
 		switch size {
 		case 1:
-			(^u8)(ptr)^ = u8(min(clamped, f64(max(u8))))
+			(^u8)(ptr)^ = u8(clamp(clamped, i64(0), i64(max(u8))))
 			return true
 		case 2:
-			(^u16)(ptr)^ = u16(min(clamped, f64(max(u16))))
+			(^u16)(ptr)^ = u16(clamp(clamped, i64(0), i64(max(u16))))
 			return true
 		case 4:
-			(^u32)(ptr)^ = u32(min(clamped, f64(max(u32))))
+			(^u32)(ptr)^ = u32(clamp(clamped, i64(0), i64(max(u32))))
 			return true
 		case 8:
 			(^u64)(ptr)^ = u64(clamped)
@@ -323,1143 +317,562 @@ inspector_write_array_elem_f64 :: proc(ptr: rawptr, f: Config_Field_Meta, comp_i
 	}
 }
 
-// Internal helper: draw a compact clickable button in native window pixels and return true on click.
-inspector_button :: proc(
-	draw: ^Draw,
-	font: Font_Handle,
-	rect: Rect,
-	label: string,
-	mouse: Native_Mouse,
-	scale: f32,
-	clip: Maybe(Rect),
-	bg: Color,
-	bg_hover: Color,
-	border: Color,
-	fg: Color,
-) -> (
-	clicked: bool,
-	ok: bool,
-) {
-	hovered := mouse.inside && inspector_pt_in_rect(mouse.position, rect)
-	if c, has_c := clip.?; has_c && !inspector_pt_in_rect(mouse.position, c) {
-		hovered = false
+// Internal helper: read an enum field's current signed value.
+inspector_read_enum_i64 :: proc(ptr: rawptr, size: int) -> i64 {
+	switch size {
+	case 1:
+		return i64((^i8)(ptr)^)
+	case 2:
+		return i64((^i16)(ptr)^)
+	case 4:
+		return i64((^i32)(ptr)^)
+	case 8:
+		return (^i64)(ptr)^
 	}
-
-	fill := bg_hover if hovered else bg
-	if !draw_solid_rect(draw, rect, fill) || !draw_rect_outline(draw, rect, border) {
-		return false, false
-	}
-
-	text_sz := measure_text(draw.host, font, label, scale)
-	tx := rect.x + max((rect.w - text_sz[0]) * 0.5, f32(2))
-	ty := rect.y + max((rect.h - text_sz[1]) * 0.5, f32(1))
-	if !draw_text(draw, font, {tx, ty}, label, {scale = scale, color = fg}) {
-		return false, false
-	}
-
-	return hovered && mouse.left_pressed, true
+	return 0
 }
 
-// Internal helper: apply a mutated candidate buffer through config_apply_bytes and surface any error.
+// Internal helper: write an enum field's integer value.
+inspector_write_enum_i64 :: proc(ptr: rawptr, size: int, val: i64) {
+	switch size {
+	case 1:
+		(^i8)(ptr)^ = i8(val)
+	case 2:
+		(^i16)(ptr)^ = i16(val)
+	case 4:
+		(^i32)(ptr)^ = i32(val)
+	case 8:
+		(^i64)(ptr)^ = val
+	}
+}
+
+// Internal helper: validate and publish a candidate config buffer via config_apply_bytes.
 inspector_commit_candidate :: proc(host: ^Host, id: Config_Id, cand: []u8) {
 	err_msg, ok := config_apply_bytes(host, id, cand)
 	if !ok {
-		inspector_set_status(&host.inspector, err_msg, is_error = true, conflict = false)
+		inspector_set_status(&host.inspector, err_msg, true, false)
 	}
 }
 
-// Internal helper: step an enum field forward or backward by delta (+1 or -1).
-inspector_step_enum :: proc(ptr: rawptr, f: Config_Field_Meta, delta: int) -> bool {
-	ti := runtime.type_info_base(type_info_of(f.type_id))
-	enum_info, ok := ti.variant.(runtime.Type_Info_Enum)
-	if !ok || len(enum_info.values) == 0 {
-		return false
-	}
-
-	cur_val: i64
-	switch f.size {
-	case 1:
-		cur_val = i64((^i8)(ptr)^)
-	case 2:
-		cur_val = i64((^i16)(ptr)^)
-	case 4:
-		cur_val = i64((^i32)(ptr)^)
-	case 8:
-		cur_val = (^i64)(ptr)^
-	case:
-		return false
-	}
-
-	cur_idx := 0
-	for ev, i in enum_info.values {
-		if i64(ev) == cur_val {
-			cur_idx = i
-			break
-		}
-	}
-
-	n := len(enum_info.values)
-	next_idx := ((cur_idx + delta) % n + n) % n
-	next_val := i64(enum_info.values[next_idx])
-	switch f.size {
-	case 1:
-		(^i8)(ptr)^ = i8(next_val)
-	case 2:
-		(^i16)(ptr)^ = i16(next_val)
-	case 4:
-		(^i32)(ptr)^ = i32(next_val)
-	case 8:
-		(^i64)(ptr)^ = next_val
-	}
-	return true
-}
-
-// Internal helper: return display label for one Config_Reload_Policy.
-inspector_policy_label :: proc(policy: Config_Reload_Policy) -> string {
-	switch policy {
-	case .Immediate:
-		return "Immediate"
-	case .On_Spawn:
-		return "On_Spawn"
-	case .On_Reset:
-		return "On_Reset"
-	}
-	return "Immediate"
-}
-
-// Internal helper: pick a comfortable stepper increment for a numeric field without slider bounds.
-inspector_default_step :: proc(kind: Config_Field_Kind, cur: f64) -> f64 {
-	if kind == .Int || kind == .Uint || kind == .Array_Int || kind == .Array_Uint {
-		return 1
-	}
-	mag := abs(cur)
-	if mag >= 100 {
-		return 10
-	}
-	if mag >= 10 {
-		return 1
-	}
-	return 0.1
-}
-
-// Draw and update the built-in pure-Odin in-game Config & Entity Inspector panel in crisp
-// native window pixels. Compiles out to a zero-cost no-op when DEV_TOOLS_ENABLED is false
-// (default in Release builds; opt in with `-define:MONODIN_DEV_TOOLS=true` / `-DevTools`).
-//
-// Safe to call at the end of draw() after gameplay and HUD passes. Suppresses draw stats
-// automatically so dev UI never skews gameplay batch or submission counters.
-draw_inspector :: proc(
-	draw: ^Draw,
-	host: ^Host,
-	entities: Inspector_Entity_Hooks = {},
-) -> bool {
-	when !DEV_TOOLS_ENABLED {
-		_ = draw
-		_ = host
-		_ = entities
-		return true
-	} else {
-		if draw == nil || host == nil {
-			return false
+// Render reflected Dear ImGui widgets for every field of registered config id.
+// Reusable by custom ImGui tools in addition to the built-in F4 Inspector.
+inspector_draw_config_fields_imgui :: proc(host: ^Host, id: Config_Id) {
+	when DEV_TOOLS_ENABLED {
+		slot := config_store_resolve(&host.configs, id)
+		if slot == nil {
+			return
 		}
 
-		st := &host.inspector
-		if !st.open {
-			st.wants_mouse = false
-			st.dragging_panel = false
-			st.active_slider_id = 0
-			return true
-		}
+		for f, f_idx in slot.fields {
+			field_ptr := rawptr(uintptr(raw_data(slot.live_buf)) + f.offset)
+			imgui.PushIDInt(i32(f_idx))
+			defer imgui.PopID()
 
-		prev_suppress := draw.suppress_stats
-		draw.suppress_stats = true
-		defer draw.suppress_stats = prev_suppress
+			label := strings.clone_to_cstring(f.name, context.temp_allocator)
 
-		opened_pass := false
-		if draw.pass_depth == 0 {
-			if !begin_screen_pass(draw, .Native_Pixels) {
-				return false
-			}
-			opened_pass = true
-		}
-		defer if opened_pass {
-			_ = end_screen_pass(draw)
-		}
+			switch f.kind {
+			case .Float, .Int, .Uint:
+				cur_val, _ := config_read_scalar_f64(field_ptr, f.kind, f.size)
+				has_range := false
+				range_min: f64 = 0
+				range_max: f64 = 1
 
-		pass := draw_current_pass(draw)
-		win_w := f32(pass.target_size[0])
-		win_h := f32(pass.target_size[1])
-		if win_w <= 64 || win_h <= 64 {
-			return true
-		}
-
-		// Compute crisp DPI-aware UI scale (~1.5x–2x on desktop, stepping down on compact windows).
-		ui_scale: f32 = 1.5
-		if host.platform.window_size[0] > 0 {
-			dpi := f32(host.platform.window_pixels[0]) / f32(host.platform.window_size[0])
-			ui_scale = max(f32(1.5), math.round(dpi * 3) * 0.5)
-		}
-		if win_w < 820 {
-			ui_scale = 1.0
-		}
-
-		pad := f32(8) * ui_scale
-		row_h := f32(18) * ui_scale
-		title_h := f32(20) * ui_scale
-		panel_w := min(f32(310) * ui_scale, win_w - pad * 2)
-		panel_h := min(win_h - pad * 2, max(f32(280) * ui_scale, win_h * 0.84))
-
-		if !st.custom_pos || st.panel_rect.w <= 0 {
-			st.panel_rect = {
-				x = win_w - panel_w - pad,
-				y = pad,
-				w = panel_w,
-				h = panel_h,
-			}
-		} else {
-			st.panel_rect.w = panel_w
-			st.panel_rect.h = panel_h
-			st.panel_rect.x = clamp(st.panel_rect.x, 0, max(win_w - panel_w, f32(0)))
-			st.panel_rect.y = clamp(st.panel_rect.y, 0, max(win_h - panel_h, f32(0)))
-		}
-
-		mouse := host_native_mouse(host)
-		if !mouse.left_down {
-			st.dragging_panel = false
-			st.active_slider_id = 0
-		}
-
-		// Handle title-bar drag to reposition the inspector window.
-		title_rect := Rect{st.panel_rect.x, st.panel_rect.y, st.panel_rect.w, title_h}
-		close_sz := title_h - f32(4) * ui_scale
-		close_rect := Rect{
-			x = st.panel_rect.x + st.panel_rect.w - close_sz - f32(3) * ui_scale,
-			y = st.panel_rect.y + f32(2) * ui_scale,
-			w = close_sz,
-			h = close_sz,
-		}
-
-		if mouse.left_pressed &&
-		   mouse.inside &&
-		   inspector_pt_in_rect(mouse.position, title_rect) &&
-		   !inspector_pt_in_rect(mouse.position, close_rect) {
-			st.dragging_panel = true
-			st.custom_pos = true
-			st.drag_offset = {mouse.position[0] - st.panel_rect.x, mouse.position[1] - st.panel_rect.y}
-		}
-		if st.dragging_panel {
-			st.panel_rect.x = clamp(mouse.position[0] - st.drag_offset[0], 0, max(win_w - panel_w, f32(0)))
-			st.panel_rect.y = clamp(mouse.position[1] - st.drag_offset[1], 0, max(win_h - panel_h, f32(0)))
-			title_rect = {st.panel_rect.x, st.panel_rect.y, st.panel_rect.w, title_h}
-			close_rect.x = st.panel_rect.x + st.panel_rect.w - close_sz - f32(3) * ui_scale
-			close_rect.y = st.panel_rect.y + f32(2) * ui_scale
-		}
-
-		st.wants_mouse = st.dragging_panel ||
-			st.active_slider_id != 0 ||
-			(mouse.inside && inspector_pt_in_rect(mouse.position, st.panel_rect))
-
-		// Palette (One Monokai dark).
-		c_bg := Color{24, 27, 34, 238}
-		c_header := Color{34, 39, 50, 248}
-		c_border := Color{72, 82, 102, 255}
-		c_btn := Color{44, 50, 64, 255}
-		c_btn_hover := Color{60, 69, 88, 255}
-		c_accent := Color{97, 175, 239, 255}
-		c_accent_dim := Color{52, 92, 134, 255}
-		c_green := Color{152, 195, 121, 255}
-		c_green_bg := Color{42, 74, 52, 255}
-		c_green_hover := Color{54, 96, 66, 255}
-		c_red := Color{224, 108, 117, 255}
-		c_red_bg := Color{92, 38, 44, 255}
-		c_red_hover := Color{122, 48, 56, 255}
-		c_gold := Color{229, 192, 123, 255}
-		c_text := Color{226, 232, 240, 255}
-		c_muted := Color{148, 163, 184, 255}
-
-		font := host_default_font(host)
-
-		// Panel background & title bar.
-		if !draw_solid_rect(draw, st.panel_rect, c_bg) ||
-		   !draw_rect_outline(draw, st.panel_rect, c_border) ||
-		   !draw_solid_rect(draw, title_rect, c_header) ||
-		   !draw_text(
-				   draw,
-				   font,
-				   {title_rect.x + pad, title_rect.y + (title_h - f32(8) * ui_scale) * 0.5},
-				   "MONODIN INSPECTOR",
-				   {scale = ui_scale, color = c_accent},
-			   ) {
-			return false
-		}
-
-		if close_clicked, btn_ok := inspector_button(
-			draw,
-			font,
-			close_rect,
-			"X",
-			mouse,
-			ui_scale,
-			nil,
-			c_btn,
-			c_red_hover,
-			c_border,
-			c_text,
-		); !btn_ok {
-			return false
-		} else if close_clicked {
-			inspector_set_open(host, false)
-			return true
-		}
-
-		// Top-level tabs: Configs | Entities.
-		cursor_y := st.panel_rect.y + title_h + f32(4) * ui_scale
-		tab_w := (st.panel_rect.w - pad * 3) * 0.5
-		tab_h := f32(16) * ui_scale
-		cfg_tab_rect := Rect{st.panel_rect.x + pad, cursor_y, tab_w, tab_h}
-		ent_tab_rect := Rect{st.panel_rect.x + pad * 2 + tab_w, cursor_y, tab_w, tab_h}
-
-		cfg_label := fmt.tprintf("Configs (%d)", config_count(host))
-		if clicked, ok := inspector_button(
-			draw,
-			font,
-			cfg_tab_rect,
-			cfg_label,
-			mouse,
-			ui_scale,
-			nil,
-			c_accent_dim if st.tab == .Configs else c_btn,
-			c_accent_dim if st.tab == .Configs else c_btn_hover,
-			c_accent if st.tab == .Configs else c_border,
-			c_text,
-		); !ok {
-			return false
-		} else if clicked {
-			st.tab = .Configs
-			st.scroll_y = 0
-		}
-
-		if clicked, ok := inspector_button(
-			draw,
-			font,
-			ent_tab_rect,
-			"Entities",
-			mouse,
-			ui_scale,
-			nil,
-			c_accent_dim if st.tab == .Entities else c_btn,
-			c_accent_dim if st.tab == .Entities else c_btn_hover,
-			c_accent if st.tab == .Entities else c_border,
-			c_text,
-		); !ok {
-			return false
-		} else if clicked {
-			st.tab = .Entities
-			st.scroll_y = 0
-		}
-
-		cursor_y += tab_h + f32(6) * ui_scale
-
-		// Reserve bottom status bar if a toast is active.
-		now_ns := platform_time()
-		has_status := st.status_len > 0 && now_ns <= st.status_until_ns
-		status_h := f32(22) * ui_scale if has_status else f32(0)
-
-		content_rect := Rect{
-			x = st.panel_rect.x + f32(2),
-			y = cursor_y,
-			w = st.panel_rect.w - f32(4),
-			h = max(st.panel_rect.y + st.panel_rect.h - cursor_y - status_h - f32(4) * ui_scale, f32(24)),
-		}
-
-		// Mouse-wheel scrolling inside the content area.
-		if mouse.inside && inspector_pt_in_rect(mouse.position, content_rect) && mouse.wheel_y != 0 {
-			st.scroll_y -= mouse.wheel_y * f32(28) * ui_scale
-		}
-		max_scroll := max(st.scroll_content_h - content_rect.h, f32(0))
-		st.scroll_y = clamp(st.scroll_y, 0, max_scroll)
-
-		if !set_draw_clip_rect(draw, content_rect) {
-			return false
-		}
-
-		content_start_y := content_rect.y + f32(2) * ui_scale - st.scroll_y
-		y := content_start_y
-		inner_x := st.panel_rect.x + pad
-		inner_w := st.panel_rect.w - pad * 2
-
-		switch st.tab {
-		case .Configs:
-			ok: bool
-			y, ok = inspector_draw_configs_tab(
-				draw,
-				host,
-				font,
-				mouse,
-				ui_scale,
-				pad,
-				row_h,
-				inner_x,
-				inner_w,
-				y,
-				content_rect,
-				c_btn,
-				c_btn_hover,
-				c_border,
-				c_accent,
-				c_accent_dim,
-				c_green,
-				c_green_bg,
-				c_green_hover,
-				c_red,
-				c_red_bg,
-				c_red_hover,
-				c_gold,
-				c_text,
-				c_muted,
-			)
-			if !ok {
-				_ = set_draw_clip_rect(draw, nil)
-				return false
-			}
-		case .Entities:
-			ok: bool
-			y, ok = inspector_draw_entities_tab(
-				draw,
-				host,
-				font,
-				mouse,
-				entities,
-				ui_scale,
-				pad,
-				row_h,
-				inner_x,
-				inner_w,
-				y,
-				content_rect,
-				c_btn,
-				c_btn_hover,
-				c_border,
-				c_accent,
-				c_accent_dim,
-				c_gold,
-				c_text,
-				c_muted,
-			)
-			if !ok {
-				_ = set_draw_clip_rect(draw, nil)
-				return false
-			}
-		}
-
-		st.scroll_content_h = (y - content_start_y) + f32(8) * ui_scale
-		if !set_draw_clip_rect(draw, nil) {
-			return false
-		}
-
-		// Subtle scrollbar indicator when content exceeds panel height.
-		if st.scroll_content_h > content_rect.h {
-			bar_w := f32(4) * ui_scale
-			frac := clamp(content_rect.h / st.scroll_content_h, f32(0.1), f32(1))
-			thumb_h := content_rect.h * frac
-			scroll_t := st.scroll_y / max(st.scroll_content_h - content_rect.h, f32(1))
-			thumb_y := content_rect.y + scroll_t * (content_rect.h - thumb_h)
-			_ = draw_solid_rect(
-				draw,
-				{st.panel_rect.x + st.panel_rect.w - bar_w - f32(2), thumb_y, bar_w, thumb_h},
-				{110, 125, 150, 180},
-			)
-		}
-
-		// Status toast footer.
-		if has_status {
-			bar_rect := Rect{
-				x = st.panel_rect.x + pad,
-				y = st.panel_rect.y + st.panel_rect.h - status_h - f32(2) * ui_scale,
-				w = inner_w,
-				h = status_h - f32(2) * ui_scale,
-			}
-			toast_bg := c_red_bg if st.status_is_error else c_green_bg
-			toast_border := c_red if st.status_is_error else c_green
-			toast_fg := c_red if st.status_is_error else c_green
-			status_str := string(st.status_buf[:st.status_len])
-			max_chars := max(int((bar_rect.w - f32(8) * ui_scale) / (f32(8) * ui_scale)), 12)
-			if len(status_str) > max_chars {
-				status_str = status_str[:max_chars]
-			}
-
-			if !draw_solid_rect(draw, bar_rect, toast_bg) ||
-			   !draw_rect_outline(draw, bar_rect, toast_border) ||
-			   !draw_text(
-					   draw,
-					   font,
-					   {bar_rect.x + f32(4) * ui_scale, bar_rect.y + (bar_rect.h - f32(8) * ui_scale) * 0.5},
-					   status_str,
-					   {scale = ui_scale, color = toast_fg},
-				   ) {
-				return false
-			}
-		}
-
-		return true
-	}
-}
-
-// Internal helper: draw and handle interaction for the Configs tab inside draw_inspector.
-inspector_draw_configs_tab :: proc(
-	draw: ^Draw,
-	host: ^Host,
-	font: Font_Handle,
-	mouse: Native_Mouse,
-	ui_scale, pad, row_h, inner_x, inner_w, start_y: f32,
-	clip: Rect,
-	c_btn, c_btn_hover, c_border, c_accent, c_accent_dim: Color,
-	c_green, c_green_bg, c_green_hover, c_red, c_red_bg, c_red_hover, c_gold, c_text, c_muted: Color,
-) -> (
-	next_y: f32,
-	ok: bool,
-) {
-	st := &host.inspector
-	y := start_y
-	total_cfgs := config_count(host)
-	if total_cfgs == 0 {
-		if !draw_text(draw, font, {inner_x, y + f32(4) * ui_scale}, "No configs registered.", {scale = ui_scale, color = c_muted}) {
-			return y, false
-		}
-		return y + row_h, true
-	}
-
-	// Config selector strip (wrapping pills).
-	if st.selected_config < 0 || st.selected_config >= total_cfgs {
-		st.selected_config = 0
-	}
-
-	pill_x := inner_x
-	pill_h := f32(15) * ui_scale
-	pill_gap := f32(4) * ui_scale
-	for i in 0 ..< total_cfgs {
-		meta, meta_ok := config_meta_at(host, i)
-		if !meta_ok {
-			continue
-		}
-		label := fmt.tprintf("%s r%d", meta.record_name, meta.revision)
-		label_w := measure_text(host, font, label, ui_scale)[0] + f32(10) * ui_scale
-		if pill_x > inner_x && pill_x + label_w > inner_x + inner_w {
-			pill_x = inner_x
-			y += pill_h + pill_gap
-		}
-		r := Rect{pill_x, y, min(label_w, inner_w), pill_h}
-		selected := i == st.selected_config
-		bg := c_accent_dim if selected else c_btn
-		bdr := c_accent if selected else c_border
-		if len(meta.last_error) > 0 {
-			bdr = c_red
-		}
-		if clicked, b_ok := inspector_button(draw, font, r, label, mouse, ui_scale, clip, bg, c_btn_hover, bdr, c_text); !b_ok {
-			return y, false
-		} else if clicked {
-			st.selected_config = i
-			st.status_conflict = false
-		}
-		pill_x += r.w + pill_gap
-	}
-	y += pill_h + f32(6) * ui_scale
-
-	meta, meta_ok := config_meta_at(host, st.selected_config)
-	if !meta_ok {
-		return y, true
-	}
-	slot := config_store_resolve(&host.configs, meta.id)
-	if slot == nil {
-		return y, true
-	}
-
-	// File + policy summary line.
-	file_label := filepath.base(meta.path)
-	header_line := fmt.tprintf("%s | %s", file_label, inspector_policy_label(meta.policy))
-	if !draw_text(draw, font, {inner_x, y}, header_line, {scale = ui_scale, color = c_muted}) {
-		return y, false
-	}
-	y += f32(12) * ui_scale
-
-	// Action buttons: [Save] [Force?] [Reset] [Reload?]
-	act_h := f32(16) * ui_scale
-	bx := inner_x
-	save_w := f32(52) * ui_scale
-	if clicked, b_ok := inspector_button(
-		draw,
-		font,
-		{bx, y, save_w, act_h},
-		"Save",
-		mouse,
-		ui_scale,
-		clip,
-		c_green_bg,
-		c_green_hover,
-		c_green,
-		c_text,
-	); !b_ok {
-		return y, false
-	} else if clicked {
-		res := config_save_by_id(host, meta.id, .Reject_External_Changes)
-		switch res {
-		case .Saved:
-			inspector_set_status(st, fmt.tprintf("Saved %s", file_label), false, false)
-		case .External_Conflict:
-			inspector_set_status(st, "External file edit! Click Force to overwrite.", true, true, 8_000_000_000)
-		case .Invalid_Handle, .Write_Failed:
-			inspector_set_status(st, fmt.tprintf("Failed saving %s", file_label), true, false)
-		}
-	}
-	bx += save_w + f32(4) * ui_scale
-
-	if st.status_conflict {
-		force_w := f32(56) * ui_scale
-		if clicked, b_ok := inspector_button(
-			draw,
-			font,
-			{bx, y, force_w, act_h},
-			"Force",
-			mouse,
-			ui_scale,
-			clip,
-			c_red_bg,
-			c_red_hover,
-			c_red,
-			c_text,
-		); !b_ok {
-			return y, false
-		} else if clicked {
-			res := config_save_by_id(host, meta.id, .Force_Overwrite)
-			if res == .Saved {
-				inspector_set_status(st, fmt.tprintf("Force-saved %s", file_label), false, false)
-			} else {
-				inspector_set_status(st, "Force save failed.", true, false)
-			}
-		}
-		bx += force_w + f32(4) * ui_scale
-	}
-
-	reset_w := f32(54) * ui_scale
-	if clicked, b_ok := inspector_button(
-		draw,
-		font,
-		{bx, y, reset_w, act_h},
-		"Reset",
-		mouse,
-		ui_scale,
-		clip,
-		c_btn,
-		c_btn_hover,
-		c_border,
-		c_gold,
-	); !b_ok {
-		return y, false
-	} else if clicked {
-		if config_reset_defaults(host, meta.id) {
-			inspector_set_status(st, "Reset to registered defaults.", false, false)
-		}
-	}
-	bx += reset_w + f32(4) * ui_scale
-
-	when LIVE_RELOAD_ENABLED {
-		reload_w := f32(60) * ui_scale
-		if clicked, b_ok := inspector_button(
-			draw,
-			font,
-			{bx, y, reload_w, act_h},
-			"Reload",
-			mouse,
-			ui_scale,
-			clip,
-			c_btn,
-			c_btn_hover,
-			c_border,
-			c_accent,
-		); !b_ok {
-			return y, false
-		} else if clicked {
-			reload_configs_now(host)
-			inspector_set_status(st, "Queued config reload.", false, false)
-		}
-	}
-
-	y += act_h + f32(6) * ui_scale
-
-	// Inline reload error banner for this config if present.
-	if len(meta.last_error) > 0 {
-		err_h := f32(18) * ui_scale
-		err_rect := Rect{inner_x, y, inner_w, err_h}
-		max_chars := max(int((inner_w - f32(8) * ui_scale) / (f32(8) * ui_scale)), 12)
-		snippet := meta.last_error[:min(len(meta.last_error), max_chars)]
-		if !draw_solid_rect(draw, err_rect, c_red_bg) ||
-		   !draw_rect_outline(draw, err_rect, c_red) ||
-		   !draw_text(draw, font, {err_rect.x + f32(4) * ui_scale, err_rect.y + f32(5) * ui_scale}, snippet, {scale = ui_scale, color = c_red}) {
-			return y, false
-		}
-		y += err_h + f32(4) * ui_scale
-	}
-
-	// Render each reflected field.
-	for f, f_idx in meta.fields {
-		field_ptr := rawptr(uintptr(raw_data(slot.live_buf)) + f.offset)
-
-		switch f.kind {
-		case .Float, .Int, .Uint:
-			cur_val, _ := config_read_scalar_f64(field_ptr, f.kind, f.size)
-			has_range := f.hint.kind == .Slider
-			range_min := f.hint.min
-			range_max := f.hint.max
-			if !has_range {
-				if c, has_c := config_field_constraint(host, meta.id, f.name); has_c && c.has_min && c.has_max && c.max_val > c.min_val {
+				if f.hint.kind == .Slider && f.hint.max > f.hint.min {
 					has_range = true
-					range_min = c.min_val
-					range_max = c.max_val
-				}
-			}
-
-			val_str := fmt.tprintf("%.3g", cur_val) if f.kind == .Float else fmt.tprintf("%.0f", cur_val)
-			if has_range {
-				// Slider widget (label + value on top, draggable track below).
-				block_h := f32(28) * ui_scale
-				if y + block_h >= clip.y && y <= clip.y + clip.h {
-					if !draw_text(draw, font, {inner_x, y}, f.name, {scale = ui_scale, color = c_text}) ||
-					   !draw_text(draw, font, {inner_x + inner_w, y}, val_str, {scale = ui_scale, color = c_accent, align = .Right}) {
-						return y, false
-					}
-
-					track := Rect{inner_x, y + f32(11) * ui_scale, inner_w, f32(12) * ui_scale}
-					wid := inspector_widget_id(st.selected_config, f_idx, 0)
-					hovered := mouse.inside && inspector_pt_in_rect(mouse.position, track) && inspector_pt_in_rect(mouse.position, clip)
-					if hovered && mouse.left_pressed {
-						st.active_slider_id = wid
-					}
-
-					dragging := st.active_slider_id == wid && mouse.left_down
-					if dragging && track.w > 1 {
-						t := clamp(f64((mouse.position[0] - track.x) / track.w), f64(0), f64(1))
-						new_val := range_min + t * (range_max - range_min)
-						if f.kind != .Float {
-							new_val = math.round(new_val)
-						}
-						if abs(new_val - cur_val) > 1e-6 {
-							cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
-							if alloc_err == nil {
-								mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
-								cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
-								if inspector_write_scalar_f64(cand_f, f.kind, f.size, new_val) {
-									inspector_commit_candidate(host, meta.id, cand)
-									cur_val, _ = config_read_scalar_f64(field_ptr, f.kind, f.size)
-								}
-							}
-						}
-					}
-
-					t_draw := clamp(f32((cur_val - range_min) / max(range_max - range_min, 1e-9)), f32(0), f32(1))
-					fill_w := track.w * t_draw
-					thumb_w := f32(6) * ui_scale
-					thumb_x := clamp(track.x + fill_w - thumb_w * 0.5, track.x, track.x + track.w - thumb_w)
-
-					if !draw_solid_rect(draw, track, {36, 42, 54, 255}) ||
-					   !draw_solid_rect(draw, {track.x, track.y, fill_w, track.h}, c_accent_dim if !dragging else c_accent) ||
-					   !draw_rect_outline(draw, track, c_accent if (hovered || dragging) else c_border) ||
-					   !draw_solid_rect(draw, {thumb_x, track.y - f32(1), thumb_w, track.h + f32(2)}, c_text) {
-						return y, false
-					}
-				}
-				y += block_h + f32(3) * ui_scale
-			} else {
-				// Stepper widget: label | [-] value [+].
-				if y + row_h >= clip.y && y <= clip.y + clip.h {
-					btn_w := f32(16) * ui_scale
-					val_w := f32(58) * ui_scale
-					plus_r := Rect{inner_x + inner_w - btn_w, y, btn_w, row_h - f32(2) * ui_scale}
-					minus_r := Rect{plus_r.x - val_w - btn_w, y, btn_w, row_h - f32(2) * ui_scale}
-
-					if !draw_text(draw, font, {inner_x, y + f32(4) * ui_scale}, f.name, {scale = ui_scale, color = c_text}) ||
-					   !draw_text(draw, font, {minus_r.x + btn_w + val_w * 0.5, y + f32(4) * ui_scale}, val_str, {scale = ui_scale, color = c_accent, align = .Center}) {
-						return y, false
-					}
-
-					step := inspector_default_step(f.kind, cur_val)
-					delta: f64 = 0
-					if clicked, b_ok := inspector_button(draw, font, minus_r, "-", mouse, ui_scale, clip, c_btn, c_btn_hover, c_border, c_text); !b_ok {
-						return y, false
-					} else if clicked {
-						delta = -step
-					}
-					if clicked, b_ok := inspector_button(draw, font, plus_r, "+", mouse, ui_scale, clip, c_btn, c_btn_hover, c_border, c_text); !b_ok {
-						return y, false
-					} else if clicked {
-						delta = step
-					}
-
-					if delta != 0 {
-						cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
-						if alloc_err == nil {
-							mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
-							cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
-							if inspector_write_scalar_f64(cand_f, f.kind, f.size, cur_val + delta) {
-								inspector_commit_candidate(host, meta.id, cand)
-							}
+					range_min = f.hint.min
+					range_max = f.hint.max
+				} else {
+					for c in slot.constraints {
+						if c.field == f.name && c.has_min && c.has_max && c.max_val > c.min_val {
+							has_range = true
+							range_min = c.min_val
+							range_max = c.max_val
+							break
 						}
 					}
 				}
-				y += row_h + f32(2) * ui_scale
-			}
 
-		case .Bool:
-			val := (^bool)(field_ptr)^
-			if y + row_h >= clip.y && y <= clip.y + clip.h {
-				toggle_w := f32(44) * ui_scale
-				toggle_r := Rect{inner_x + inner_w - toggle_w, y, toggle_w, row_h - f32(2) * ui_scale}
-				if !draw_text(draw, font, {inner_x, y + f32(4) * ui_scale}, f.name, {scale = ui_scale, color = c_text}) {
-					return y, false
-				}
-				if clicked, b_ok := inspector_button(
-					draw,
-					font,
-					toggle_r,
-					"ON" if val else "OFF",
-					mouse,
-					ui_scale,
-					clip,
-					c_green_bg if val else c_btn,
-					c_green_hover if val else c_btn_hover,
-					c_green if val else c_border,
-					c_green if val else c_muted,
-				); !b_ok {
-					return y, false
-				} else if clicked {
-					cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
-					if alloc_err == nil {
-						mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
-						cand_f := (^bool)(uintptr(raw_data(cand)) + f.offset)
-						cand_f^ = !val
-						inspector_commit_candidate(host, meta.id, cand)
+				changed := false
+				new_val := cur_val
+				if f.kind == .Float {
+					vf := f32(cur_val)
+					if has_range {
+						changed = imgui.SliderFloat(label, &vf, f32(range_min), f32(range_max), "%.3g")
+					} else {
+						speed := max(f32(abs(cur_val)) * 0.02, f32(0.1))
+						changed = imgui.DragFloat(label, &vf, speed, 0, 0, "%.3g")
 					}
-				}
-			}
-			y += row_h + f32(2) * ui_scale
-
-		case .Enum:
-			if y + row_h >= clip.y && y <= clip.y + clip.h {
-				b_val: strings.Builder
-				strings.builder_init(&b_val, context.temp_allocator)
-				write_config_field_value(&b_val, field_ptr, f)
-				enum_str := strings.to_string(b_val)
-
-				btn_w := f32(16) * ui_scale
-				val_w := f32(96) * ui_scale
-				next_r := Rect{inner_x + inner_w - btn_w, y, btn_w, row_h - f32(2) * ui_scale}
-				prev_r := Rect{next_r.x - val_w - btn_w, y, btn_w, row_h - f32(2) * ui_scale}
-
-				if !draw_text(draw, font, {inner_x, y + f32(4) * ui_scale}, f.name, {scale = ui_scale, color = c_text}) ||
-				   !draw_text(draw, font, {prev_r.x + btn_w + val_w * 0.5, y + f32(4) * ui_scale}, enum_str, {scale = ui_scale, color = c_gold, align = .Center}) {
-					return y, false
+					new_val = f64(vf)
+				} else {
+					vi := i32(math.round(cur_val))
+					if has_range {
+						changed = imgui.SliderInt(label, &vi, i32(math.round(range_min)), i32(math.round(range_max)))
+					} else {
+						min_v := i32(0) if f.kind == .Uint else i32(0)
+						max_v := i32(0)
+						changed = imgui.DragInt(label, &vi, 0.5, min_v, max_v)
+					}
+					new_val = f64(vi)
 				}
 
-				delta := 0
-				if clicked, b_ok := inspector_button(draw, font, prev_r, "<", mouse, ui_scale, clip, c_btn, c_btn_hover, c_border, c_text); !b_ok {
-					return y, false
-				} else if clicked {
-					delta = -1
-				}
-				if clicked, b_ok := inspector_button(draw, font, next_r, ">", mouse, ui_scale, clip, c_btn, c_btn_hover, c_border, c_text); !b_ok {
-					return y, false
-				} else if clicked {
-					delta = 1
-				}
-				if delta != 0 {
+				if changed && abs(new_val - cur_val) > 1e-6 {
 					cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
 					if alloc_err == nil {
 						mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
 						cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
-						if inspector_step_enum(cand_f, f, delta) {
-							inspector_commit_candidate(host, meta.id, cand)
+						if inspector_write_scalar_f64(cand_f, f.kind, f.size, new_val) {
+							inspector_commit_candidate(host, id, cand)
 						}
 					}
 				}
-			}
-			y += row_h + f32(2) * ui_scale
 
-		case .String:
-			if y + row_h >= clip.y && y <= clip.y + clip.h {
-				s := (^string)(field_ptr)^
-				disp := fmt.tprintf("\"%s\"", s)
-				if !draw_text(draw, font, {inner_x, y + f32(4) * ui_scale}, f.name, {scale = ui_scale, color = c_text}) ||
-				   !draw_text(draw, font, {inner_x + inner_w, y + f32(4) * ui_scale}, disp, {scale = ui_scale, color = c_green, align = .Right}) {
-					return y, false
-				}
-			}
-			y += row_h + f32(2) * ui_scale
-
-		case .Array_Float, .Array_Int, .Array_Uint:
-			count := min(f.elem_count, 4)
-			is_u8_color := f.kind == .Array_Uint && f.size == 4 && count == 4
-			has_arr_slider := f.hint.kind == .Slider && f.hint.max > f.hint.min
-			arr_min := f.hint.min if has_arr_slider else f64(0)
-			arr_max := f.hint.max if has_arr_slider else f64(255)
-			use_sliders := has_arr_slider || is_u8_color
-
-			block_h := (f32(12) * ui_scale + f32(16) * ui_scale) if use_sliders else (f32(12) * ui_scale + row_h)
-			if y + block_h >= clip.y && y <= clip.y + clip.h {
-				if !draw_text(draw, font, {inner_x, y}, f.name, {scale = ui_scale, color = c_text}) {
-					return y, false
-				}
-
-				// Show a tiny RGBA color swatch preview for 4-element color arrays.
-				if f.elem_count == 4 {
-					swatch_col: Color
-					show_swatch := false
-					if is_u8_color {
-						swatch_col = (^Color)(field_ptr)^
-						show_swatch = true
-					} else if f.kind == .Array_Float && f.size == 16 {
-						raw_f := (^[4]f32)(field_ptr)^
-						swatch_col = {
-							u8(clamp(raw_f[0], 0, 1) * 255),
-							u8(clamp(raw_f[1], 0, 1) * 255),
-							u8(clamp(raw_f[2], 0, 1) * 255),
-							u8(clamp(raw_f[3], 0, 1) * 255),
-						}
-						show_swatch = true
-					}
-					if show_swatch {
-						sw := Rect{inner_x + inner_w - f32(24) * ui_scale, y, f32(24) * ui_scale, f32(9) * ui_scale}
-						_ = draw_solid_rect(draw, sw, swatch_col)
-						_ = draw_rect_outline(draw, sw, c_border)
+			case .Bool:
+				val := (^bool)(field_ptr)^
+				if imgui.Checkbox(label, &val) {
+					cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
+					if alloc_err == nil {
+						mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
+						cand_f := (^bool)(uintptr(raw_data(cand)) + f.offset)
+						cand_f^ = val
+						inspector_commit_candidate(host, id, cand)
 					}
 				}
 
-				comp_y := y + f32(11) * ui_scale
-				gap := f32(3) * ui_scale
-				cell_w := (inner_w - gap * f32(max(count - 1, 0))) / f32(max(count, 1))
-
-				if use_sliders {
-					rgba_fills := [4]Color{{205, 65, 65, 255}, {65, 190, 95, 255}, {75, 135, 235, 255}, {165, 175, 190, 255}}
-					rgba_tags := [4]string{"R", "G", "B", "A"}
-					xy_tags := [4]string{"X", "Y", "Z", "W"}
-
-					for ci in 0 ..< count {
-						cx := inner_x + f32(ci) * (cell_w + gap)
-						cv := inspector_read_array_elem_f64(field_ptr, f, ci)
-						track := Rect{cx, comp_y, cell_w, f32(14) * ui_scale}
-						wid := inspector_widget_id(st.selected_config, f_idx, ci + 1)
-
-						hovered := mouse.inside && inspector_pt_in_rect(mouse.position, track) && inspector_pt_in_rect(mouse.position, clip)
-						if hovered && mouse.left_pressed {
-							st.active_slider_id = wid
+			case .Enum:
+				ti := runtime.type_info_base(type_info_of(f.type_id))
+				if enum_info, ok := ti.variant.(runtime.Type_Info_Enum); ok && len(enum_info.values) > 0 {
+					cur_v := inspector_read_enum_i64(field_ptr, f.size)
+					preview := ""
+					for ev, idx in enum_info.values {
+						if i64(ev) == cur_v && idx < len(enum_info.names) {
+							preview = enum_info.names[idx]
+							break
 						}
-
-						dragging := st.active_slider_id == wid && mouse.left_down
-						if dragging && track.w > 1 {
-							t := clamp(f64((mouse.position[0] - track.x) / track.w), f64(0), f64(1))
-							new_val := arr_min + t * (arr_max - arr_min)
-							if f.kind != .Array_Float {
-								new_val = math.round(new_val)
+					}
+					preview_c := strings.clone_to_cstring(preview, context.temp_allocator)
+					if imgui.BeginCombo(label, preview_c) {
+						for ev, idx in enum_info.values {
+							if idx >= len(enum_info.names) {
+								continue
 							}
-							if abs(new_val - cv) > 1e-5 {
+							is_sel := i64(ev) == cur_v
+							item_c := strings.clone_to_cstring(enum_info.names[idx], context.temp_allocator)
+							if imgui.Selectable(item_c, is_sel) && !is_sel {
 								cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
 								if alloc_err == nil {
 									mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
 									cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
-									inspector_write_array_elem_f64(cand_f, f, ci, new_val)
-									inspector_commit_candidate(host, meta.id, cand)
-									cv = inspector_read_array_elem_f64(field_ptr, f, ci)
+									inspector_write_enum_i64(cand_f, f.size, i64(ev))
+									inspector_commit_candidate(host, id, cand)
 								}
 							}
+							if is_sel {
+								imgui.SetItemDefaultFocus()
+							}
 						}
+						imgui.EndCombo()
+					}
+				}
 
-						t_draw := clamp(f32((cv - arr_min) / max(arr_max - arr_min, 1e-9)), f32(0), f32(1))
-						fill_w := track.w * t_draw
-						fill_col := rgba_fills[ci] if is_u8_color else (c_accent if dragging else c_accent_dim)
-						tag := rgba_tags[ci] if is_u8_color else xy_tags[ci]
-						val_lbl := fmt.tprintf("%s:%.0f", tag, cv) if (is_u8_color || f.kind != .Array_Float || abs(cv) >= 10) else fmt.tprintf("%s:%.1f", tag, cv)
+			case .String:
+				s := (^string)(field_ptr)^
+				buf: [256]u8
+				copy_len := min(len(s), len(buf) - 1)
+				if copy_len > 0 {
+					copy(buf[:copy_len], s[:copy_len])
+				}
+				buf[copy_len] = 0
+				if imgui.InputText(label, cstring(&buf[0]), len(buf), {.EnterReturnsTrue}) {
+					new_str := string(cstring(&buf[0]))
+					cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
+					if alloc_err == nil {
+						mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
+						cand_f := (^string)(uintptr(raw_data(cand)) + f.offset)
+						cand_f^ = new_str
+						inspector_commit_candidate(host, id, cand)
+					}
+				}
 
-						if !draw_solid_rect(draw, track, {36, 42, 54, 255}) ||
-						   !draw_solid_rect(draw, {track.x, track.y, fill_w, track.h}, fill_col) ||
-						   !draw_rect_outline(draw, track, c_accent if (hovered || dragging) else c_border) ||
-						   !draw_text(draw, font, {track.x + track.w * 0.5, track.y + f32(3) * ui_scale}, val_lbl, {scale = ui_scale, color = c_text, align = .Center}) {
-							return y, false
+			case .Array_Float, .Array_Int, .Array_Uint:
+				count := min(f.elem_count, 4)
+				is_u8_color := f.kind == .Array_Uint && f.size == 4 && count == 4
+				is_f32_color := f.kind == .Array_Float && f.size == 16 && count == 4 &&
+					(strings.contains(f.name, "color") || strings.contains(f.name, "tint"))
+
+				if is_u8_color || is_f32_color {
+					col: [4]f32
+					if is_u8_color {
+						raw := (^Color)(field_ptr)^
+						col = {f32(raw[0]) / 255.0, f32(raw[1]) / 255.0, f32(raw[2]) / 255.0, f32(raw[3]) / 255.0}
+					} else {
+						col = (^[4]f32)(field_ptr)^
+					}
+
+					flags := imgui.ColorEditFlags{.PickerHueWheel, .AlphaBar, .AlphaPreviewHalf, .Uint8}
+					if imgui.ColorEdit4(label, &col, flags) {
+						cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
+						if alloc_err == nil {
+							mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
+							cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
+							if is_u8_color {
+								(^Color)(cand_f)^ = {
+									u8(clamp(math.round(col[0] * 255.0), 0, 255)),
+									u8(clamp(math.round(col[1] * 255.0), 0, 255)),
+									u8(clamp(math.round(col[2] * 255.0), 0, 255)),
+									u8(clamp(math.round(col[3] * 255.0), 0, 255)),
+								}
+							} else {
+								(^[4]f32)(cand_f)^ = col
+							}
+							inspector_commit_candidate(host, id, cand)
+						}
+					}
+				} else if f.kind == .Array_Float {
+					vals: [4]f32
+					for ci in 0 ..< count {
+						vals[ci] = f32(inspector_read_array_elem_f64(field_ptr, f, ci))
+					}
+					has_slider := f.hint.kind == .Slider && f.hint.max > f.hint.min
+					changed := false
+					switch count {
+					case 2:
+						v2 := [2]f32{vals[0], vals[1]}
+						if has_slider {
+							changed = imgui.SliderFloat2(label, &v2, f32(f.hint.min), f32(f.hint.max), "%.2f")
+						} else {
+							changed = imgui.DragFloat2(label, &v2, 0.5, 0, 0, "%.2f")
+						}
+						vals[0], vals[1] = v2[0], v2[1]
+					case 3:
+						v3 := [3]f32{vals[0], vals[1], vals[2]}
+						if has_slider {
+							changed = imgui.SliderFloat3(label, &v3, f32(f.hint.min), f32(f.hint.max), "%.2f")
+						} else {
+							changed = imgui.DragFloat3(label, &v3, 0.5, 0, 0, "%.2f")
+						}
+						vals[0], vals[1], vals[2] = v3[0], v3[1], v3[2]
+					case 4:
+						if has_slider {
+							changed = imgui.SliderFloat4(label, &vals, f32(f.hint.min), f32(f.hint.max), "%.2f")
+						} else {
+							changed = imgui.DragFloat4(label, &vals, 0.5, 0, 0, "%.2f")
+						}
+					}
+					if changed {
+						cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
+						if alloc_err == nil {
+							mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
+							cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
+							for ci in 0 ..< count {
+								inspector_write_array_elem_f64(cand_f, f, ci, f64(vals[ci]))
+							}
+							inspector_commit_candidate(host, id, cand)
 						}
 					}
 				} else {
-					btn_w := f32(12) * ui_scale
+					vals: [4]i32
 					for ci in 0 ..< count {
-						cx := inner_x + f32(ci) * (cell_w + gap)
-						cv := inspector_read_array_elem_f64(field_ptr, f, ci)
-						c_str := fmt.tprintf("%.2g", cv) if f.kind == .Array_Float else fmt.tprintf("%.0f", cv)
-
-						m_r := Rect{cx, comp_y, btn_w, row_h - f32(3) * ui_scale}
-						p_r := Rect{cx + cell_w - btn_w, comp_y, btn_w, row_h - f32(3) * ui_scale}
-
-						if !draw_text(draw, font, {cx + cell_w * 0.5, comp_y + f32(3) * ui_scale}, c_str, {scale = ui_scale, color = c_accent, align = .Center}) {
-							return y, false
+						vals[ci] = i32(math.round(inspector_read_array_elem_f64(field_ptr, f, ci)))
+					}
+					has_slider := f.hint.kind == .Slider && f.hint.max > f.hint.min
+					changed := false
+					switch count {
+					case 2:
+						v2 := [2]i32{vals[0], vals[1]}
+						if has_slider {
+							changed = imgui.SliderInt2(label, &v2, i32(f.hint.min), i32(f.hint.max))
+						} else {
+							changed = imgui.DragInt2(label, &v2, 0.5)
 						}
-
-						step := inspector_default_step(f.kind, cv)
-						delta: f64 = 0
-						if clicked, b_ok := inspector_button(draw, font, m_r, "-", mouse, ui_scale, clip, c_btn, c_btn_hover, c_border, c_text); !b_ok {
-							return y, false
-						} else if clicked {
-							delta = -step
+						vals[0], vals[1] = v2[0], v2[1]
+					case 3:
+						v3 := [3]i32{vals[0], vals[1], vals[2]}
+						if has_slider {
+							changed = imgui.SliderInt3(label, &v3, i32(f.hint.min), i32(f.hint.max))
+						} else {
+							changed = imgui.DragInt3(label, &v3, 0.5)
 						}
-						if clicked, b_ok := inspector_button(draw, font, p_r, "+", mouse, ui_scale, clip, c_btn, c_btn_hover, c_border, c_text); !b_ok {
-							return y, false
-						} else if clicked {
-							delta = step
+						vals[0], vals[1], vals[2] = v3[0], v3[1], v3[2]
+					case 4:
+						if has_slider {
+							changed = imgui.SliderInt4(label, &vals, i32(f.hint.min), i32(f.hint.max))
+						} else {
+							changed = imgui.DragInt4(label, &vals, 0.5)
 						}
-
-						if delta != 0 {
-							cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
-							if alloc_err == nil {
-								mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
-								cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
-								inspector_write_array_elem_f64(cand_f, f, ci, cv + delta)
-								inspector_commit_candidate(host, meta.id, cand)
+					}
+					if changed {
+						cand, alloc_err := mem.alloc_bytes(slot.struct_size, slot.struct_align, context.temp_allocator)
+						if alloc_err == nil {
+							mem.copy(raw_data(cand), raw_data(slot.live_buf), slot.struct_size)
+							cand_f := rawptr(uintptr(raw_data(cand)) + f.offset)
+							for ci in 0 ..< count {
+								inspector_write_array_elem_f64(cand_f, f, ci, f64(vals[ci]))
 							}
+							inspector_commit_candidate(host, id, cand)
 						}
 					}
 				}
 			}
-			y += block_h + f32(3) * ui_scale
 		}
+	} else {
+		_ = host
+		_ = id
 	}
-
-	_ = pad
-	return y, true
 }
 
-// Internal helper: draw and handle interaction for the Entities tab inside draw_inspector.
-inspector_draw_entities_tab :: proc(
-	draw: ^Draw,
-	host: ^Host,
-	font: Font_Handle,
-	mouse: Native_Mouse,
-	hooks: Inspector_Entity_Hooks,
-	ui_scale, pad, row_h, inner_x, inner_w, start_y: f32,
-	clip: Rect,
-	c_btn, c_btn_hover, c_border, c_accent, c_accent_dim, c_gold, c_text, c_muted: Color,
-) -> (
-	next_y: f32,
-	ok: bool,
-) {
-	st := &host.inspector
-	y := start_y
-
-	if hooks.list_entities == nil {
-		if !draw_text(draw, font, {inner_x, y + f32(4) * ui_scale}, "Pass Inspector_Entity_Hooks", {scale = ui_scale, color = c_muted}) ||
-		   !draw_text(draw, font, {inner_x, y + f32(16) * ui_scale}, "to inspect live entities.", {scale = ui_scale, color = c_muted}) {
-			return y, false
-		}
-		return y + f32(30) * ui_scale, true
-	}
-
-	entries := make([dynamic]Inspector_Entity_Entry, 0, 64, context.temp_allocator)
-	hooks.list_entities(hooks.user_data, &entries)
-
-	summary := fmt.tprintf("Live entities: %d", len(entries))
-	if !draw_text(draw, font, {inner_x, y}, summary, {scale = ui_scale, color = c_muted}) {
-		return y, false
-	}
-	y += f32(13) * ui_scale
-
-	// Auto-select first entity if current selection is absent or no longer listed.
-	selected_entry: Inspector_Entity_Entry
-	has_selected := false
-	for e in entries {
-		if e.id == st.selected_entity {
-			selected_entry = e
-			has_selected = true
-			break
-		}
-	}
-	if !has_selected && len(entries) > 0 {
-		st.selected_entity = entries[0].id
-		selected_entry = entries[0]
-		has_selected = true
-	}
-
-	// Selected entity detail card at the top so it is always easy to inspect without scrolling past 60 bricks.
-	if has_selected {
-		rows := make([dynamic]Inspector_Row, 0, 16, context.temp_allocator)
-		if hooks.inspect_rows != nil {
-			hooks.inspect_rows(hooks.user_data, selected_entry.id, &rows)
+// Render the built-in Dear ImGui F4 Inspector window (Configs, Entities, and Perf tabs).
+// Called automatically by imgui_backend_render_frame when host.inspector.open is true.
+inspector_draw_imgui :: proc(host: ^Host) {
+	when DEV_TOOLS_ENABLED {
+		if host == nil {
+			return
 		}
 
-		card_line_h := f32(12) * ui_scale
-		card_lines := 3 + len(rows)
-		card_h := f32(card_lines) * card_line_h + f32(10) * ui_scale
-		card_r := Rect{inner_x, y, inner_w, card_h}
+		st := &host.inspector
+		diag := host_diagnostics(host)
 
-		if y + card_h >= clip.y && y <= clip.y + clip.h {
-			if !draw_solid_rect(draw, card_r, {30, 35, 46, 255}) ||
-			   !draw_rect_outline(draw, card_r, c_accent) {
-				return y, false
+		// Record rolling frame time history for the Perf tab plot.
+		st.frame_history[st.frame_history_idx] = f32(diag.timings.frame_ms)
+		st.frame_history_idx = (st.frame_history_idx + 1) % len(st.frame_history)
+		if st.frame_history_fill < len(st.frame_history) {
+			st.frame_history_fill += 1
+		}
+
+		win_sz := host.platform.window_size
+		init_w := min(f32(390), f32(win_sz[0]) * 0.42)
+		init_h := min(f32(620), f32(win_sz[1]) * 0.88)
+		imgui.SetNextWindowPos({f32(win_sz[0]) - init_w - 14, 14}, .FirstUseEver)
+		imgui.SetNextWindowSize({init_w, init_h}, .FirstUseEver)
+
+		if !imgui.Begin("MonOdin Inspector (F4)", &st.open) {
+			imgui.End()
+			return
+		}
+		defer imgui.End()
+
+		if imgui.BeginTabBar("InspectorTabs") {
+			if imgui.BeginTabItem("Configs") {
+				st.tab = .Configs
+				inspector_draw_configs_tab_imgui(host)
+				imgui.EndTabItem()
 			}
-
-			cy := y + f32(5) * ui_scale
-			title := fmt.tprintf("#%d:%d  %s", selected_entry.id.index, selected_entry.id.generation, selected_entry.name)
-			if !draw_text(draw, font, {inner_x + f32(5) * ui_scale, cy}, title, {scale = ui_scale, color = c_accent}) {
-				return y, false
+			if imgui.BeginTabItem("Entities") {
+				st.tab = .Entities
+				inspector_draw_entities_tab_imgui(host, host.inspector_hooks)
+				imgui.EndTabItem()
 			}
-			cy += card_line_h
-
-			pos_line := fmt.tprintf("pos (%.1f, %.1f)  sz (%.0f, %.0f)", selected_entry.position[0], selected_entry.position[1], selected_entry.size[0], selected_entry.size[1])
-			if !draw_text(draw, font, {inner_x + f32(5) * ui_scale, cy}, pos_line, {scale = ui_scale, color = c_text}) {
-				return y, false
+			if imgui.BeginTabItem("Perf") {
+				st.tab = .Perf
+				inspector_draw_perf_tab_imgui(host, diag)
+				imgui.EndTabItem()
 			}
-			cy += card_line_h
+			imgui.EndTabBar()
+		}
+	} else {
+		_ = host
+	}
+}
 
-			tag_line := fmt.tprintf("tag: %s  active: %v", selected_entry.tag if len(selected_entry.tag) > 0 else "-", selected_entry.active)
-			if !draw_text(draw, font, {inner_x + f32(5) * ui_scale, cy}, tag_line, {scale = ui_scale, color = c_gold}) {
-				return y, false
+// Internal helper: draw the Configs tab inside the Dear ImGui F4 inspector.
+inspector_draw_configs_tab_imgui :: proc(host: ^Host) {
+	when DEV_TOOLS_ENABLED {
+		st := &host.inspector
+		total_cfgs := config_count(host)
+		metas := make([dynamic]Config_Meta, 0, total_cfgs, context.temp_allocator)
+		for idx in 0 ..< total_cfgs {
+			if meta, ok := config_meta_at(host, idx); ok {
+				append(&metas, meta)
 			}
-			cy += card_line_h
+		}
 
-			for r in rows {
-				col := r.color if r.color[3] > 0 else c_text
-				if !draw_text(draw, font, {inner_x + f32(5) * ui_scale, cy}, r.label, {scale = ui_scale, color = c_muted}) ||
-				   !draw_text(draw, font, {inner_x + inner_w - f32(5) * ui_scale, cy}, r.value, {scale = ui_scale, color = col, align = .Right}) {
-					return y, false
+		if len(metas) == 0 {
+			imgui.TextDisabled("No registered configs.")
+			return
+		}
+
+		if st.selected_config < 0 || st.selected_config >= len(metas) {
+			st.selected_config = 0
+		}
+		meta := metas[st.selected_config]
+
+		cur_label := fmt.ctprintf("%s (%s)", meta.record_name, filepath.base(meta.path))
+		imgui.SetNextItemWidth(-1)
+		if imgui.BeginCombo("##ConfigSelect", cur_label) {
+			for m, i in metas {
+				is_sel := i == st.selected_config
+				lbl := fmt.ctprintf("%s (%s)##cfg_%d", m.record_name, filepath.base(m.path), i)
+				if imgui.Selectable(lbl, is_sel) {
+					st.selected_config = i
+					st.status_conflict = false
+					meta = m
 				}
-				cy += card_line_h
+				if is_sel {
+					imgui.SetItemDefaultFocus()
+				}
+			}
+			imgui.EndCombo()
+		}
+
+		imgui.TextDisabled("%s | rev %d | %v", meta.path, meta.revision, meta.policy)
+
+		if imgui.Button("Save") {
+			res := config_save_by_id(host, meta.id, .Reject_External_Changes)
+			switch res {
+			case .Saved:
+				inspector_set_status(st, fmt.tprintf("Saved %s", filepath.base(meta.path)), false, false)
+			case .External_Conflict:
+				inspector_set_status(st, "File changed on disk! Click Force Save or Reload.", true, true, 8_000_000_000)
+			case .Invalid_Handle, .Write_Failed:
+				inspector_set_status(st, "Save failed (check write permissions).", true, false)
 			}
 		}
-		y += card_h + f32(6) * ui_scale
-	}
-
-	// Scrollable entity list.
-	item_h := f32(15) * ui_scale
-	for e in entries {
-		if y + item_h >= clip.y && y <= clip.y + clip.h {
-			r := Rect{inner_x, y, inner_w, item_h}
-			selected := e.id == st.selected_entity
-			hovered := mouse.inside && inspector_pt_in_rect(mouse.position, r) && inspector_pt_in_rect(mouse.position, clip)
-			bg := c_accent_dim if selected else (c_btn_hover if hovered else c_btn)
-			bdr := c_accent if selected else c_border
-
-			if !draw_solid_rect(draw, r, bg) || !draw_rect_outline(draw, r, bdr) {
-				return y, false
-			}
-
-			left_txt := fmt.tprintf("#%d %s", e.id.index, e.name)
-			right_txt := fmt.tprintf("(%.0f,%.0f)", e.position[0], e.position[1])
-			ty := r.y + (r.h - f32(8) * ui_scale) * 0.5
-			if !draw_text(draw, font, {r.x + f32(4) * ui_scale, ty}, left_txt, {scale = ui_scale, color = c_text}) ||
-			   !draw_text(draw, font, {r.x + r.w - f32(4) * ui_scale, ty}, right_txt, {scale = ui_scale, color = c_muted, align = .Right}) {
-				return y, false
-			}
-
-			if hovered && mouse.left_pressed {
-				st.selected_entity = e.id
+		if st.status_conflict {
+			imgui.SameLine()
+			if imgui.Button("Force Save") {
+				if config_save_by_id(host, meta.id, .Force_Overwrite) == .Saved {
+					inspector_set_status(st, fmt.tprintf("Force-saved %s", filepath.base(meta.path)), false, false)
+				} else {
+					inspector_set_status(st, "Force save failed.", true, false)
+				}
 			}
 		}
-		y += item_h + f32(2) * ui_scale
-	}
+		imgui.SameLine()
+		if imgui.Button("Reload") {
+			reload_configs_now(host)
+			inspector_set_status(st, "Reloaded configs from disk.", false, false)
+		}
 
-	_ = pad
-	_ = row_h
-	return y, true
+		now := platform_time()
+		if st.status_len > 0 && now < st.status_until_ns {
+			msg := strings.clone_to_cstring(string(st.status_buf[:st.status_len]), context.temp_allocator)
+			col := imgui.Vec4{1.0, 0.45, 0.45, 1.0} if st.status_is_error else imgui.Vec4{0.42, 0.92, 0.62, 1.0}
+			imgui.TextColored(col, "%s", msg)
+		}
+		if len(meta.last_error) > 0 {
+			err_c := strings.clone_to_cstring(meta.last_error, context.temp_allocator)
+			imgui.TextColored({1.0, 0.45, 0.45, 1.0}, "Error: %s", err_c)
+		}
+
+		imgui.Separator()
+		if imgui.BeginChild("ConfigFieldsScroll", {0, 0}) {
+			inspector_draw_config_fields_imgui(host, meta.id)
+		}
+		imgui.EndChild()
+	} else {
+		_ = host
+	}
+}
+
+// Internal helper: draw the Entities tab inside the Dear ImGui F4 inspector.
+inspector_draw_entities_tab_imgui :: proc(host: ^Host, hooks: Inspector_Entity_Hooks) {
+	when DEV_TOOLS_ENABLED {
+		st := &host.inspector
+		if hooks.list_entities == nil {
+			imgui.TextDisabled("No entity hooks registered.")
+			imgui.TextDisabled("Call set_inspector_entity_hooks(host, ...) in init().")
+			return
+		}
+
+		entries := make([dynamic]Inspector_Entity_Entry, 0, 64, context.temp_allocator)
+		hooks.list_entities(hooks.user_data, &entries)
+		imgui.Text("Live Entities: %d", i32(len(entries)))
+
+		list_h := max(imgui.GetContentRegionAvail().y * 0.48, f32(100))
+		if imgui.BeginChild("EntityList", {0, list_h}, {.Borders}) {
+			for e, idx in entries {
+				is_sel := e.id == st.selected_entity && entity_id_valid(st.selected_entity)
+				tag_part := fmt.tprintf(" [%s]", e.tag) if len(e.tag) > 0 else ""
+				lbl := fmt.ctprintf("%s%s  (%.0f, %.0f)##ent_%d", e.name, tag_part, e.position[0], e.position[1], idx)
+				if imgui.Selectable(lbl, is_sel) {
+					st.selected_entity = e.id
+				}
+			}
+		}
+		imgui.EndChild()
+
+		imgui.Separator()
+		if !entity_id_valid(st.selected_entity) {
+			imgui.TextDisabled("Select an entity above to inspect details.")
+			return
+		}
+
+		if hooks.inspect_rows != nil {
+			rows := make([dynamic]Inspector_Row, 0, 16, context.temp_allocator)
+			hooks.inspect_rows(hooks.user_data, st.selected_entity, &rows)
+			if imgui.BeginChild("EntityDetails", {0, 0}) {
+				for r in rows {
+					lbl_c := strings.clone_to_cstring(r.label, context.temp_allocator)
+					val_c := strings.clone_to_cstring(r.value, context.temp_allocator)
+					imgui.TextDisabled("%s:", lbl_c)
+					imgui.SameLine()
+					if r.color != (Color{}) {
+						imgui.TextColored(
+							{f32(r.color[0]) / 255.0, f32(r.color[1]) / 255.0, f32(r.color[2]) / 255.0, f32(r.color[3]) / 255.0},
+							"%s",
+							val_c,
+						)
+					} else {
+						imgui.TextUnformatted(val_c)
+					}
+				}
+			}
+			imgui.EndChild()
+		}
+	} else {
+		_ = host
+		_ = hooks
+	}
+}
+
+// Internal helper: draw the Perf tab inside the Dear ImGui F4 inspector.
+inspector_draw_perf_tab_imgui :: proc(host: ^Host, diag: Diagnostics) {
+	when DEV_TOOLS_ENABLED {
+		st := &host.inspector
+		imgui.Text("FPS: %.1f   Frame: %.2f ms", diag.timings.fps, diag.timings.frame_ms)
+		imgui.TextDisabled(
+			"CPU: %.2f ms  Upd: %.2f ms  Draw: %.2f ms  Pres: %.2f ms",
+			diag.timings.cpu_ms,
+			diag.timings.update_ms,
+			diag.timings.draw_ms,
+			diag.timings.present_ms,
+		)
+
+		if st.frame_history_fill > 1 {
+			overlay := fmt.ctprintf("%.2f ms (60Hz = 16.67ms)", diag.timings.frame_ms)
+			imgui.PlotLines(
+				"##FrameTime",
+				&st.frame_history[0],
+				i32(st.frame_history_fill),
+				i32(st.frame_history_idx % max(st.frame_history_fill, 1)),
+				overlay,
+				0,
+				33.33,
+				{-1, 72},
+			)
+		}
+
+		imgui.Separator()
+		imgui.Text("Draw: %d submissions (~%d est. batches)", i32(diag.draw.submissions), i32(diag.draw.estimated_batches))
+		imgui.TextDisabled("Sprites: %d | Primitives: %d", i32(diag.draw.sprite_draws), i32(diag.draw.primitive_draws))
+		imgui.Text("World: %d entities | %d queries (%d hits)", i32(diag.world.entity_count), i32(diag.world.collision.queries), i32(diag.world.collision.hits))
+		imgui.Separator()
+		imgui.Text(
+			"Memory: World %.1f KB | Temp %.1f KB | App %.1f KB",
+			f64(diag.memory.world_arena_used) / 1024.0,
+			f64(diag.memory.temp_used) / 1024.0,
+			f64(diag.memory.persistent_bytes) / 1024.0,
+		)
+		imgui.TextDisabled(
+			"Assets: %d tex, %d RT, %d shaders, %d mats, %d fonts, %d sfx",
+			i32(diag.resources.textures),
+			i32(diag.resources.render_targets),
+			i32(diag.resources.shaders),
+			i32(diag.resources.materials),
+			i32(diag.resources.fonts),
+			i32(diag.audio.sounds_loaded),
+		)
+	} else {
+		_ = host
+		_ = diag
+	}
 }

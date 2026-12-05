@@ -15,7 +15,7 @@
     </div>
 
     <div class="search-wrap">
-      <input id="global-search" class="search-input" type="search" placeholder="Search 640+ framework procedures, structs, enums..." autocomplete="off" />
+      <input id="global-search" class="search-input" type="search" placeholder="Search 1,000+ framework procedures, structs, enums..." autocomplete="off" />
       <span class="search-hint">/</span>
     </div>
 
@@ -38,9 +38,12 @@
         <div class="nav-group-title">Framework Manual</div>
         <button class="nav-item" data-nav="lifecycle">Lifecycle, Time &amp; Memory</button>
         <button class="nav-item" data-nav="rendering">Rendering &amp; Passes</button>
+        <button class="nav-item" data-nav="particles">Particles &amp; Creator Studio</button>
+        <button class="nav-item" data-nav="math-tween">Math, Colors &amp; Tweening</button>
         <button class="nav-item" data-nav="shaders">Shader Contract &amp; Reload</button>
         <button class="nav-item" data-nav="formats">Formats (.atlas / .cfg / .font)</button>
         <button class="nav-item" data-nav="world">Entities, Collision &amp; Audio</button>
+        <button class="nav-item" data-nav="devtools">Dev Tools &amp; Dear ImGui</button>
         <button class="nav-item" data-nav="packaging">Packaging &amp; Limitations</button>
       </div>
 
@@ -59,7 +62,7 @@
         </p>
 
         <div class="callout tip">
-          <strong>Clone &amp; Start Immediately:</strong> The root <code>game/</code> folder is a clean, bare-minimum starter template (~95 lines). All 14 focused learning examples (<code>examples/basics/</code>) and full game samples (<code>examples/games/</code>) live inside <code>examples/</code> — delete <code>examples/</code> whenever you are ready to build your own game! New to MonOdin? Start with the <a href="#getting-started">First Game Tutorial</a>.
+          <strong>Clone &amp; Start Immediately:</strong> The root <code>game/</code> folder is a clean, bare-minimum starter template (~95 lines). All 19 focused learning examples (<code>examples/basics/</code>), interactive tools (<code>examples/tools/</code>), and full game samples (<code>examples/games/</code>) live inside <code>examples/</code> — delete <code>examples/</code> whenever you are ready to build your own game! New to MonOdin? Start with the <a href="#getting-started">First Game Tutorial</a>.
         </div>
 
         <div class="card-grid">
@@ -85,12 +88,14 @@
 <pre><code class="lang-tree">MonOdin/
 ├── framework/          # Reusable 2D engine package (no game-specific code)
 ├── game/               # Bare-minimum starter template (edit this to build your game!)
+├── third_party/imgui/  # Dev-only L-4/odin-imgui bindings (stripped from Release builds)
 ├── assets/shaders/     # Shared HLSL fragment shader contract (sprite_common.hlsl)
 ├── docs/               # This local HTML manual &amp; auto-generated API reference
 ├── scripts/            # build.ps1, run.ps1, test.ps1, package.ps1, generate-docs.ps1
 ├── checks/             # Automated framework regression checks (run via test.ps1 -All)
 └── examples/           # Delete this folder anytime!
-    ├── basics/         # 18 focused single-feature examples (01_window_and_input .. 18_tweening)
+    ├── basics/         # 19 focused single-feature examples (01_window_and_input .. 19_particles)
+    ├── tools/          # Interactive dev tools (particle_creator)
     └── games/          # Playable game samples (brick_breaker, platformer)</code></pre>
 
         <h2>Architecture Overview</h2>
@@ -143,17 +148,20 @@
 <pre><code class="lang-ps1"># 1. Run the bare-minimum starter template (game/)
 .\scripts\run.ps1
 
-# 2. List all 14 basic examples, 2 game samples, and 7 acceptance checks
+# 2. List all 19 basic examples, tools, 2 game samples, and 7 acceptance checks
 .\scripts\run.ps1 -List
 
 # 3. Try focused single-feature examples (examples/basics/)
 .\scripts\run.ps1 -Target 01_window_and_input
-.\scripts\run.ps1 -Target 03_camera_and_scaling
 .\scripts\run.ps1 -Target 08_configs_and_inspector
-.\scripts\run.ps1 -Target 10_collision
 .\scripts\run.ps1 -Target 13_ldtk_tilemap
+.\scripts\run.ps1 -Target 18_tweening
+.\scripts\run.ps1 -Target 19_particles
 
-# 4. Play the full game samples (examples/games/)
+# 4. Open the interactive Particle Creator Studio (Dear ImGui + .cfg prefab export)
+.\scripts\run.ps1 -Target ParticleCreator
+
+# 5. Play the full game samples (examples/games/)
 .\scripts\run.ps1 -Target BrickBreaker
 .\scripts\run.ps1 -Target Platformer
 
@@ -326,11 +334,15 @@ _ = framework.draw_sprite(target, {
 // In shutdown():
 _ = framework.destroy_texture(host, state.player_tex)</code></pre>
 
-        <h2>Step 6 — Tune Values Live with Configs &amp; the <code>F4</code> Inspector</h2>
-        <p>Whenever you catch yourself recompiling just to tweak a speed or jump height, put those fields in a typed struct + <code>.cfg</code> file and draw the built-in inspector at the end of <code>draw()</code>:</p>
-<pre><code class="lang-odin">// End of draw() (compiles to a zero-cost no-op in pure Release builds):
-return framework.draw_inspector(target, host)</code></pre>
-        <p>Press <code>F4</code> to open the panel, drag any <code>[Slider(min, max)]</code> live while playing, and click <strong>Save</strong> to write the tuned values atomically back to disk. See <code>examples/basics/08_configs_and_inspector/</code> for a full runnable example.</p>
+        <h2>Step 6 — Tune Values Live with Configs &amp; the Dear ImGui <code>F4</code> Inspector</h2>
+        <p>Whenever you catch yourself recompiling just to tweak a speed, color, or particle curve, register a typed struct + <code>.cfg</code> file with <code>framework.register_config</code> (or <code>register_particle_config</code>). Host renders the <code>F4</code> Dear ImGui Inspector automatically in Debug builds (zero extra code in <code>draw()</code>, and stripped completely from pure Release builds):</p>
+<pre><code class="lang-odin">// Optional: attach your game's entities to the F4 Entities tab in init():
+framework.set_inspector_entity_hooks(host, {
+    user_data     = state,
+    list_entities = my_list_entities,
+    inspect_rows  = my_inspect_rows,
+})</code></pre>
+        <p>Press <code>F4</code> to open the inspector, drag or click-to-type any slider/vector, pick colors with the HSV color wheel, cycle enum dropdowns, inspect live frame-time graphs on the <strong>Perf</strong> tab, and click <strong>Save</strong> to write tuned values atomically back to disk. See <code>examples/basics/08_configs_and_inspector/</code> or the <a href="#devtools">Dev Tools &amp; Dear ImGui</a> manual.</p>
 
         <h2>Step 7 — Next Steps &amp; Shipping</h2>
         <ul>
@@ -344,7 +356,7 @@ return framework.draw_inspector(target, host)</code></pre>
       <section id="view-examples" class="section-view">
         <h1>Examples &amp; Game Samples</h1>
         <p class="lead">
-          Learn one framework feature at a time with 14 short, self-contained examples in <code>examples/basics/</code>, or study complete architecture patterns in <code>examples/games/</code>. Run <code>.\scripts\run.ps1 -List</code> anytime to see every runnable target.
+          Learn one framework feature at a time with 19 short, self-contained examples in <code>examples/basics/</code>, design particle prefabs visually in <code>examples/tools/</code>, or study complete architecture patterns in <code>examples/games/</code>. Run <code>.\scripts\run.ps1 -List</code> anytime to see every runnable target.
         </p>
 
         <h2>Focused Basic Examples (<code>examples/basics/</code>)</h2>
@@ -360,7 +372,7 @@ return framework.draw_inspector(target, host)</code></pre>
             <tr><td><code>05_animation</code></td><td><code>.\scripts\run.ps1 -Target 05_animation</code></td><td><code>Animation_Frame</code>, <code>Animation_Player</code>, looping vs one-shot playback, speed multiplier, restart &amp; completion events</td></tr>
             <tr><td><code>06_render_targets</code></td><td><code>.\scripts\run.ps1 -Target 06_render_targets</code></td><td>Offscreen <code>create_render_target</code> + <code>begin_target_pass</code> rendering a live minimap composited into the HUD</td></tr>
             <tr><td><code>07_shaders_and_materials</code></td><td><code>.\scripts\run.ps1 -Target 07_shaders_and_materials</code></td><td>Custom HLSL fragment shader (<code>wave.hlsl</code>), 16-byte uniform struct, <code>set_material_params</code>, <code>F5</code> live reload</td></tr>
-            <tr><td><code>08_configs_and_inspector</code></td><td><code>.\scripts\run.ps1 -Target 08_configs_and_inspector</code></td><td>Typed <code>.cfg</code> with <code>[Slider(min, max)]</code>, constraints, <code>F4</code> pure-Odin inspector sliders + atomic Save + Entity hooks</td></tr>
+            <tr><td><code>08_configs_and_inspector</code></td><td><code>.\scripts\run.ps1 -Target 08_configs_and_inspector</code></td><td>Typed <code>.cfg</code> with <code>[Slider(min, max)]</code>, constraints, Dear ImGui <code>F4</code> inspector sliders/color wheels + atomic Save + Entity hooks</td></tr>
             <tr><td><code>09_entities_and_memory</code></td><td><code>.\scripts\run.ps1 -Target 09_entities_and_memory</code></td><td>Generational <code>Entity_Pool</code>, stale <code>Entity_Id</code> protection, deferred <code>flush_entity_pool</code>, O(1) <code>reset_world_memory</code></td></tr>
             <tr><td><code>10_collision</code></td><td><code>.\scripts\run.ps1 -Target 10_collision</code></td><td>Interactive mouse-aimed swept Circle, Raycast, and swept AABB against Circle/AABB/Segment + linear vs <code>Spatial_Grid_Provider</code></td></tr>
             <tr><td><code>11_audio</code></td><td><code>.\scripts\run.ps1 -Target 11_audio</code></td><td>WAV loading, 32-voice pool visualizer, 8× pitch-stepped overlap bursts, <code>.SFX</code>/<code>.UI</code> volume groups, pause/resume/stop</td></tr>
@@ -371,8 +383,17 @@ return framework.draw_inspector(target, host)</code></pre>
             <tr><td><code>16_music_streaming</code></td><td><code>.\scripts\run.ps1 -Target 16_music_streaming</code></td><td>Chunked <code>.ogg</code> Vorbis &amp; <code>.wav</code> music streaming (<code>play_music</code>), dual-deck crossfade, seek, pause/resume, smooth ducking, and fade-out</td></tr>
             <tr><td><code>17_math_helpers</code></td><td><code>.\scripts\run.ps1 -Target 17_math_helpers</code></td><td>2D game math helpers (<code>damp</code>, <code>spring_step</code>, <code>move_toward</code>, shortest-arc <code>angle_move_toward</code>, <code>rect_intersection</code>, <code>color_from_hsv</code>, and random circle bursts)</td></tr>
             <tr><td><code>18_tweening</code></td><td><code>.\scripts\run.ps1 -Target 18_tweening</code></td><td>General-purpose tweening on <code>core:math/ease</code>: value-type <code>Tween(T)</code> curves, ping-pong/reverse, and managed <code>Tween_Group</code> sequences with <code>Entity_Id</code> owner cancellation</td></tr>
+            <tr><td><code>19_particles</code></td><td><code>.\scripts\run.ps1 -Target 19_particles</code></td><td>Batched 2D <code>Particle_System</code>: built-in <code>Square</code>/<code>Circle</code>/<code>Soft_Glow</code> shapes, <code>.World</code> trails vs <code>.Local</code> ring auras, 4-frame flipbook animation with random start offsets, and click-to-burst sparks</td></tr>
           </tbody>
         </table>
+
+        <h2>Interactive Dev Tools (<code>examples/tools/</code>)</h2>
+        <div class="card-grid">
+          <div class="card">
+            <h3>Particle Creator Studio (<code>-Target ParticleCreator</code>)</h3>
+            <p>Dedicated Dear ImGui workbench for authoring <code>Particle_Config</code> <code>.cfg</code> prefabs live. Includes 5 starter presets (Fire, looping Spark Burst, Local Magic Aura, Smoke, Sprite Flipbook), HSV color wheels, <code>DragFloat2</code> gravity/shape sliders, auto-orbit preview, and <strong>Save / Save As .cfg</strong> export.</p>
+          </div>
+        </div>
 
         <h2>Complete Game Samples (<code>examples/games/</code>)</h2>
         <div class="card-grid">
@@ -518,8 +539,39 @@ _ = framework.draw_text(target, font, {320, 12}, "SCORE 01200", {
     scale        = 1.5,
     color        = framework.WHITE,
     align        = .Center,
-    shadow_color = framework.Color{0, 0, 0, 200},
+    shadow_color = framework.color_with_alpha(framework.BLACK, 200),
 })</code></pre>
+
+        <h2>7. Add 2D Particles &amp; Reusable <code>.cfg</code> Prefabs</h2>
+<pre><code class="lang-odin">// In init() — allocate once on world_allocator (zero hot-path heap allocations):
+alloc := framework.host_allocators(host).world_allocator
+framework.particles_init(&amp;world.particles, alloc, 1024)
+
+// Load a prefab designed in ParticleCreator (hot-reloads in Debug!):
+spark_cfg_h, _ := framework.register_particle_config(host, "presets/spark_burst.cfg")
+
+// One-shot burst anywhere in update():
+spark_cfg, _, _ := framework.config_get(host, state.spark_cfg_h)
+framework.particles_burst(&amp;world.particles, hit_pos, spark_cfg)
+
+// Or attach a continuous / looping emitter (World trail or Local aura):
+em := framework.particles_add_emitter(&amp;world.particles, player_pos, aura_cfg)
+framework.particles_set_emitter_pos(&amp;world.particles, em, player_pos)
+framework.particles_update(&amp;world.particles, tick.dt)
+
+// Inside begin_world_pass(...) / end_world_pass(...) in draw():
+_ = framework.particles_draw(target, &amp;world.particles, frame.alpha)</code></pre>
+
+        <h2>8. Add Smooth Tweens &amp; Named Colors</h2>
+<pre><code class="lang-odin">// Zero-allocation value tween embedded directly in any struct:
+pop := framework.tween_make(f32(0.4), f32(1.0), 0.35, .Back_Out)
+scale := framework.tween_step(&amp;pop, tick.dt)
+
+// Or chain multi-step sequences tied to an Entity_Id (auto-cancelled on death):
+h := framework.tween_start_vec2(&amp;world.tweens, start_pos, peak_pos, 0.25, .Cubic_Out, owner = ent.id)
+framework.tween_then_vec2(&amp;world.tweens, h, rest_pos, 0.30, .Bounce_Out)
+framework.tween_group_update(&amp;world.tweens, tick.dt)
+if cur_pos, ok := framework.tween_vec2_value(&amp;world.tweens, h); ok { ent.pos = cur_pos }</code></pre>
       </section>
 
       <!-- ==================== LIFECYCLE ==================== -->
@@ -590,6 +642,153 @@ _ = framework.draw_text(target, font, {320, 12}, "SCORE 01200", {
 
         <h2>Offscreen Render Targets</h2>
         <p>Create targets with <code>create_render_target</code> (defaulting to <code>.Premultiplied_Alpha</code> so transparent offscreen compositing avoids dark double-alpha fringes) and wrap rendering in <code>begin_target_pass</code> / <code>end_target_pass</code>.</p>
+      </section>
+
+      <!-- ==================== PARTICLES ==================== -->
+      <section id="view-particles" class="section-view">
+        <h1>2D Particle System &amp; Creator Studio</h1>
+        <p class="lead">
+          <code>framework/particles.odin</code> provides a fixed-capacity, zero-hot-path-allocation 2D particle pool with single-call batched GPU rendering, built-in soft-glow/circle shapes, sprite flipbooks, World &amp; Local simulation spaces, and reusable <code>.cfg</code> prefabs.
+        </p>
+
+        <h2>Core Concepts</h2>
+        <div class="card-grid">
+          <div class="card">
+            <h3>Explicit Multi-Layer Pools</h3>
+            <p>Game code owns one or more <code>Particle_System</code> pools (e.g. background snow behind terrain, hit sparks in front of the player), allocated once on <code>world_allocator</code> with O(1) swap-remove cleanup.</p>
+          </div>
+          <div class="card">
+            <h3>Built-In Particle Shapes</h3>
+            <p>Host ships 3 built-in white textures — <code>.Square</code> (1×1), <code>.Circle</code> (32×32 anti-aliased disc), and <code>.Soft_Glow</code> (64×64 smooth radial falloff) — so fire, smoke, dust, and glow effects need zero PNGs.</p>
+          </div>
+          <div class="card">
+            <h3>World vs. Local Space</h3>
+            <p><code>.World</code> particles stay where spawned (trails, dust, sparks) with sub-stepped emission along fast emitter paths. <code>.Local</code> particles track their moving emitter with exact <code>frame.alpha</code> interpolation.</p>
+          </div>
+          <div class="card">
+            <h3>Batched GPU Drawing</h3>
+            <p><code>particles_draw(target, &amp;ps, frame.alpha)</code> groups active particles by <code>(texture, blend, filter)</code> into temp vertex buffers and submits one <code>SDL_RenderGeometry</code> call per unique state.</p>
+          </div>
+        </div>
+
+        <h2>Bursts, Continuous &amp; Looping Emitters</h2>
+        <p>Every <code>Particle_Config</code> works in both one-shot bursts and managed continuous/looping emitters:</p>
+        <table>
+          <thead><tr><th>Mode</th><th>Key Fields</th><th>Behavior</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>One-Shot Burst</strong></td>
+              <td><code>particles_burst(&amp;ps, pos, cfg, count)</code></td>
+              <td>Spawns <code>count</code> (or <code>cfg.burst_count</code>) particles immediately with zero emitter handle lifecycle. Ideal for jump dust, coin pickups, brick shatter.</td>
+            </tr>
+            <tr>
+              <td><strong>Continuous Stream</strong></td>
+              <td><code>emit_rate &gt; 0</code>, <code>duration: 0</code></td>
+              <td>Emits smoothly at <code>emit_rate</code> particles/sec forever (torches, smoke, trails).</td>
+            </tr>
+            <tr>
+              <td><strong>Looping Burst</strong></td>
+              <td><code>emit_rate: 0</code>, <code>burst_count &gt; 0</code>, <code>duration &gt; 0</code>, <code>loop: true</code></td>
+              <td>Fires <code>burst_count</code> at <code>t = 0</code>, waits <code>duration</code> seconds (or <code>lifetime_max</code> if <code>duration == 0</code>), and repeats automatically. Set <code>loop: false</code> for a single timed cycle and call <code>particles_restart_emitter</code> to replay.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Sprite Sheets, Random Start Frames &amp; Flipbooks</h2>
+        <p>Pass any loaded <code>Texture_Handle</code> to <code>particles_burst</code> or <code>particles_add_emitter</code> (or <code>particles_set_emitter_texture</code>) and configure slicing right inside <code>Particle_Config</code>:</p>
+        <ul>
+          <li><code>frame_count</code> &amp; <code>frame_cols</code>: slice a horizontal strip (<code>frame_cols = 0</code>) or multi-row grid. Leave <code>frame_rect</code> zeroed to divide the full texture evenly, or set <code>{x, y, w, h}</code> for a sub-region inside an atlas.</li>
+          <li><code>random_start_frame: true</code>: picks a random starting frame in <code>0 ..&lt; frame_count</code> per particle (great for random debris pieces when <code>animate_frames: false</code>, or staggered animated sparkles when <code>animate_frames: true</code>).</li>
+          <li><code>animate_frames: true</code>: cycles through frames at <code>frame_fps</code> (or plays one full cycle across each particle's lifetime when <code>frame_fps &lt;= 0</code>).</li>
+        </ul>
+
+        <h2>Authoring <code>.cfg</code> Prefabs in Particle Creator Studio</h2>
+        <p><code>Particle_Config</code> is a flat struct compatible with MonOdin's typed <code>.cfg</code> loader and Dear ImGui inspector. Launch the dedicated studio to design and export prefabs visually:</p>
+<pre><code class="lang-ps1">.\scripts\run.ps1 -Target ParticleCreator</code></pre>
+        <ul>
+          <li>Tweak Emission, Motion &amp; Gravity (<code>DragFloat2</code>), Size &amp; Color (HSV color wheels + all 31 <code>Ease</code> curves), and Visuals/Flipbook live in Dear ImGui.</li>
+          <li>Drag the emitter in the viewport or toggle <strong>Orbit</strong> to compare <code>.World</code> trails vs <code>.Local</code> attached auras; press <strong>Space</strong>/RMB to fire bursts.</li>
+          <li>Click <strong>Save Prefab</strong> to update an existing preset or use <strong>Save As .cfg</strong> to export a new prefab file (preserving all <code>[Slider(min, max)]</code> hints), then load it in any game via <code>framework.register_particle_config(host, "presets/my_effect.cfg")</code>.</li>
+        </ul>
+      </section>
+
+      <!-- ==================== MATH, COLORS & TWEENING ==================== -->
+      <section id="view-math-tween" class="section-view">
+        <h1>2D Math Helpers, Named Colors &amp; Tweening</h1>
+        <p class="lead">
+          <code>math2d.odin</code>, <code>color.odin</code>, and <code>tween.odin</code> supply zero-allocation, inlined 2D gameplay primitives tailored to Y-up World Space and Y-down Screen Space.
+        </p>
+
+        <h2>2D Math Helpers (<code>framework/math2d.odin</code>)</h2>
+        <p>Core math helpers are marked <code>#force_inline proc "contextless"</code> so small wrappers compile away with zero call overhead:</p>
+        <ul>
+          <li><strong>Vectors:</strong> <code>Vec2 :: [2]f32</code>, <code>vec2_length</code>, <code>vec2_normalize</code> (zero-safe), <code>vec2_clamp_length</code>, <code>vec2_lerp</code>, <code>vec2_move_toward</code>, <code>vec2_rotate</code>, <code>vec2_perp</code>, <code>vec2_reflect</code>, <code>vec2_project</code>.</li>
+          <li><strong>Angles (Y-up CCW radians):</strong> <code>angle_wrap</code> (<code>[-PI, PI]</code>), <code>angle_delta</code> (shortest signed arc across the ±π seam), <code>angle_lerp</code>, <code>angle_move_toward</code>, <code>vec2_from_angle</code>, <code>vec2_angle</code>.</li>
+          <li><strong>Motion &amp; Juice:</strong> frame-rate-independent exponential <code>damp(current, target, lambda, dt)</code>, damped harmonic <code>spring_step</code>, <code>move_toward</code>, <code>remap</code>, <code>smoothstep</code>.</li>
+          <li><strong>Geometry &amp; Random:</strong> <code>rect_from_center</code>, <code>rect_center</code>, <code>rect_contains</code>, <code>rect_overlaps</code>, <code>rect_intersection</code>, <code>rand_range</code>, <code>rand_point_in_circle</code>, <code>rand_unit_vec2</code>.</li>
+        </ul>
+
+        <h2>Named Color Palette (<code>framework/color.odin</code>)</h2>
+        <ul>
+          <li>Over 175 standard XNA/MonoGame/CSS3/X11 colors (<code>CORNFLOWER_BLUE</code>, <code>CRIMSON</code>, <code>GOLD</code>, <code>DARK_SLATE_GRAY</code>, <code>HOT_PINK</code>, …) plus British <code>GREY</code> aliases and modern game-dev favorites (<code>OBSIDIAN</code>, <code>CHARCOAL</code>, <code>SLATE_DARK</code>, <code>EMERALD</code>, <code>AMBER</code>, <code>ROSE</code>).</li>
+          <li>Constructors &amp; transforms: <code>color_rgb</code>, <code>color_rgba</code>, <code>color_hex(0xRRGGBB)</code>, <code>color_hex_rgba</code>, <code>color_from_hsv</code>, <code>color_lerp</code>, <code>color_with_alpha</code>, <code>color_lighten</code>, <code>color_darken</code>.</li>
+        </ul>
+
+        <h2>Tweening (<code>framework/tween.odin</code>)</h2>
+        <p>Built over Odin's 31 <code>core:math/ease</code> curves (<code>framework.Ease</code>: <code>.Linear</code>, <code>.Cubic_Out</code>, <code>.Back_Out</code>, <code>.Elastic_Out</code>, <code>.Bounce_Out</code>, etc.) for <code>f32</code>, <code>Vec2</code>, <code>Color</code>, and <code>Rect</code>:</p>
+        <ul>
+          <li><strong>Value-type <code>Tween(T)</code>:</strong> zero heap allocation — embed directly inside any entity or UI struct, create with <code>tween_make</code>, advance with <code>tween_step(&amp;tw, dt)</code>, with delay, <code>.Loop</code>, <code>.Ping_Pong</code>, and <code>tween_reverse</code>.</li>
+          <li><strong>Managed <code>Tween_Group</code>:</strong> generational handle pool supporting multi-step chains (<code>tween_start_vec2</code> -&gt; <code>tween_then_vec2</code>, up to 8 inline steps) and bulk cancellation when an entity dies via <code>tween_cancel_owner(&amp;group, entity.id)</code>.</li>
+        </ul>
+      </section>
+
+      <!-- ==================== DEV TOOLS & DEAR IMGUI ==================== -->
+      <section id="view-devtools" class="section-view">
+        <h1>Dev Tools, Overlays &amp; Dear ImGui</h1>
+        <p class="lead">
+          MonOdin splits runtime tooling cleanly: lightweight pure-Odin overlays stay available in every build (including shipping Release), while rich Dear ImGui dev tools compile in only when <code>DEV_TOOLS_ENABLED</code> is <code>true</code>.
+        </p>
+
+        <h2>Built-In Host Overlays</h2>
+        <table>
+          <thead><tr><th>Tool</th><th>Hotkey</th><th>Availability</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Diagnostics Overlay</strong></td>
+              <td><code>F3</code> (configurable)</td>
+              <td><strong>All builds</strong> (Debug &amp; Release; opt out via <code>Run_Config.disable_builtin_overlays</code>)</td>
+              <td>Pure-Odin FPS, CPU/update/draw/present timings, submission vs estimated-batch counters, arena/RAM memory, and live reload error count.</td>
+            </tr>
+            <tr>
+              <td><strong>Reload Error Banner</strong></td>
+              <td>Automatic on error</td>
+              <td><code>LIVE_RELOAD_ENABLED</code> (Debug default)</td>
+              <td>Non-intrusive top banner showing exact file/line diagnostics whenever a shader, atlas, config, or audio live reload fails while keeping the last working version.</td>
+            </tr>
+            <tr>
+              <td><strong>Dear ImGui Inspector</strong></td>
+              <td><code>F4</code> (configurable)</td>
+              <td><code>DEV_TOOLS_ENABLED</code> (Debug default; stripped from Release!)</td>
+              <td>Resizable/movable Dear ImGui panel with <strong>Configs</strong> (sliders, click-to-type drags, HSV color wheels, enum combos, string inputs, atomic Save/Force Save/Reload), <strong>Entities</strong> (live list + detail rows), and <strong>Perf</strong> (rolling <code>PlotLines</code> frame graph).</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Adding Custom Dear ImGui Windows</h2>
+        <p>Any game or editor tool can register a custom ImGui callback inside Host's ImGui frame using <code>third_party/imgui</code> (<code>L-4/odin-imgui</code> v1.93.0-docking):</p>
+<pre><code class="lang-odin">// In init():
+framework.set_imgui_draw_callback(host, state, draw_my_dev_ui)
+
+// Callback (guard with when framework.DEV_TOOLS_ENABLED so Release stays ImGui-free):
+draw_my_dev_ui :: proc(user_data: rawptr, host: ^framework.Host) {
+    when framework.DEV_TOOLS_ENABLED {
+        if imgui.Begin("My Dev Window") {
+            imgui.Text("Hello from Dear ImGui!")
+        }
+        imgui.End()
+    }
+}</code></pre>
+        <p>Host automatically forwards SDL3 events to ImGui and suppresses game mouse/keyboard input while ImGui captures focus (<code>framework.imgui_wants_mouse(host)</code> / <code>framework.imgui_wants_keyboard(host)</code>), so typing numbers or filenames never triggers gameplay hotkeys.</p>
       </section>
 
       <!-- ==================== SHADERS ==================== -->
@@ -712,13 +911,14 @@ glyph 65: 9 11 5 8 0 0 5
 # -&gt; dist\monodin-game-windows-x64\game.exe</code></pre>
         <p>Packaged executables compile with <code>-o:speed -subsystem:windows</code> so Explorer launches open cleanly without a stray terminal window, and bundle <code>SDL3.dll</code>, precompiled <code>shaders/*.dxil</code>, runtime assets/configs, <code>THIRD_PARTY_NOTICES.md</code>, and <code>licenses/</code>.</p>
         <div class="callout tip">
-          <strong>Clean Release Builds by Default:</strong> Live-reload watchers/polling (<code>LIVE_RELOAD_ENABLED :: #config(MONODIN_LIVE_RELOAD, ODIN_DEBUG)</code>) and the pure-Odin in-game inspector (<code>DEV_TOOLS_ENABLED :: #config(MONODIN_DEV_TOOLS, ODIN_DEBUG)</code>) are enabled automatically in Debug and compiled out completely in Release for zero overhead. Pass <code>-LiveReload</code> and/or <code>-DevTools</code> to <code>build.ps1</code> (or <code>-define:MONODIN_LIVE_RELOAD=true</code> / <code>-define:MONODIN_DEV_TOOLS=true</code> to <code>odin build</code>) to opt in for a Release build.
+          <strong>Clean Release Builds by Default:</strong> Live-reload watchers/polling (<code>LIVE_RELOAD_ENABLED :: #config(MONODIN_LIVE_RELOAD, ODIN_DEBUG)</code>) and Dear ImGui dev tools (<code>DEV_TOOLS_ENABLED :: #config(MONODIN_DEV_TOOLS, ODIN_DEBUG)</code>) are enabled automatically in Debug and stripped completely from Release builds (zero ImGui bytes linked in shipping <code>.exe</code>s). Pure-Odin <code>F3</code> diagnostics remain available in all builds. Pass <code>-LiveReload</code> and/or <code>-DevTools</code> to <code>build.ps1</code> to opt in for a Release build.
         </div>
 
-        <h2>In-Game Config &amp; Entity Inspector + LDtk Tilemaps</h2>
+        <h2>Dear ImGui Inspector, Particles &amp; LDtk 1.5.3 Tilemaps</h2>
         <ul>
-          <li><strong>Pure-Odin Inspector (<code>F4</code>):</strong> Call <code>framework.draw_inspector(target, host, hooks)</code> at the end of <code>draw()</code> for live <code>[Slider(min, max)]</code> drags, toggles, enum/vector steppers, atomic <strong>Save</strong> (with external-edit conflict detection), and live entity browsing with zero external C++ dependencies. Check <code>framework.inspector_wants_mouse(host)</code> before acting on world mouse clicks.</li>
-          <li><strong>LDtk 1.5.x Importer:</strong> Call <code>framework.load_ldtk_map(host, "assets/levels/world.ldtk")</code> to load embedded or external (<code>.ldtkl</code>) levels, deduplicated tileset textures, batched <code>draw_ldtk_level</code> rendering, typed entity custom fields, and greedy rectangle-merged collision AABBs via <code>ldtk_build_merged_aabbs</code> / <code>ldtk_append_colliders</code>. See <code>examples/games/platformer/</code> and <code>examples/basics/13_ldtk_tilemap/</code> for runnable examples.</li>
+          <li><strong>Dear ImGui Inspector (<code>F4</code>) &amp; Custom Tools:</strong> Host automatically renders the Dear ImGui <code>F4</code> Inspector (Configs with sliders, HSV color wheels, enum combos, atomic Save; Entities; Perf frame-time graph) in Debug builds. Register custom tool windows with <code>framework.set_imgui_draw_callback</code> (see <code>examples/tools/particle_creator/</code>).</li>
+          <li><strong>2D Particles &amp; <code>.cfg</code> Prefabs:</strong> Fixed-capacity batched <code>Particle_System</code> with built-in <code>Square</code>/<code>Circle</code>/<code>Soft_Glow</code> shapes, <code>.World</code> &amp; <code>.Local</code> space, sprite flipbooks, and live-editable <code>.cfg</code> prefabs authored in <code>ParticleCreator</code>.</li>
+          <li><strong>LDtk 1.5.x Importer:</strong> Call <code>framework.load_ldtk_map(host, "assets/levels/world.ldtk")</code> to load embedded or external (<code>.ldtkl</code>) levels, deduplicated tileset textures, batched <code>draw_ldtk_level</code> rendering, typed entity custom fields, and greedy rectangle-merged collision AABBs via <code>ldtk_build_merged_aabbs</code> / <code>ldtk_append_colliders</code>.</li>
         </ul>
 
         <h2>Toolchain Resilience</h2>
@@ -745,9 +945,9 @@ glyph 65: 9 11 5 8 0 0 5
         <h2>Current Scope &amp; Deferred Work</h2>
         <ul>
           <li><strong>Platform:</strong> Windows x64 + Direct3D 12 (Linux/macOS/Web backends are deferred).</li>
-          <li><strong>Audio:</strong> Uncompressed WAV playback via <code>SDL_AudioStream</code>; streaming OGG/MP3 music and audio hot-reload are deferred.</li>
-          <li><strong>Collision:</strong> Linear candidate scan separated from narrow-phase math; a spatial grid/quadtree can be swapped behind <code>collect_candidates</code> if a future game exceeds linear budgets.</li>
-          <li><strong>UI &amp; Tooling:</strong> In-game Dear ImGui config/entity inspector, saving edited <code>.cfg</code> files from UI, and DLL code hot-reload are planned follow-ups.</li>
+          <li><strong>Audio:</strong> WAV SFX voice pool (32 voices) + dual-deck chunked OGG Vorbis &amp; WAV streaming music with crossfade, seek, ducking, and live WAV reload; MP3/FLAC decoders are deferred.</li>
+          <li><strong>Collision:</strong> Both linear scan (<code>Linear_Collider_Provider</code>) and uniform spatial hash grid (<code>Spatial_Grid_Provider</code>) are included behind <code>Collider_Source</code>.</li>
+          <li><strong>Code Hot Reload:</strong> Host/game separation is in place; runtime game DLL hot-reloading is deferred.</li>
         </ul>
       </section>
 

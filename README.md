@@ -10,17 +10,19 @@ When you clone this repository, [`game/`](game/) gives you a clean, bare-minimum
 
 ```text
 MonOdin/
-├── framework/          # Reusable 2D engine package (rendering, materials, assets, config, entities, collision, audio, fonts, LDtk, inspector, diagnostics)
+├── framework/          # Reusable 2D engine package (rendering, particles, math/tweens, materials, assets, config, entities, collision, audio, fonts, LDtk, Dear ImGui inspector, diagnostics)
 ├── game/               # Bare-minimum starter template (~95 lines — edit this to make your game!)
+├── third_party/imgui/  # Dev-only L-4/odin-imgui bindings (stripped from Release builds)
 ├── assets/shaders/     # Shared HLSL fragment shader contract (sprite_common.hlsl, default_sprite.hlsl)
 ├── docs/               # Local HTML documentation hub & auto-generated Doxygen-style API reference
 ├── scripts/            # build.ps1, run.ps1, test.ps1, shader-build.ps1, package.ps1, generate-docs.ps1
 ├── checks/             # Automated standalone framework regression checks (invoked by scripts/test.ps1 -All)
 └── examples/           # Delete this folder anytime!
-    ├── basics/         # 18 short, single-topic examples (01_window_and_input .. 18_tweening)
+    ├── basics/         # 19 short, single-topic examples (01_window_and_input .. 19_particles)
+    ├── tools/          # Interactive dev tools (particle_creator)
     └── games/          # Complete playable game samples
-        ├── brick_breaker/  # Arcade brick breaker (swept circles, fog shader, audio, configs, inspector)
-        └── platformer/     # Side-scroller (LDtk map, merged AABBs, swept controller, one-way platforms, inspector)
+        ├── brick_breaker/  # Arcade brick breaker (swept circles, particles, fog shader, audio, configs, inspector)
+        └── platformer/     # Side-scroller (LDtk map, merged AABBs, particles, swept controller, one-way platforms, inspector)
 ```
 
 ## Prerequisites
@@ -50,6 +52,9 @@ From the repository root in PowerShell:
 .\scripts\run.ps1 -Target 08_configs_and_inspector
 .\scripts\run.ps1 -Target 13_ldtk_tilemap
 
+# Run the interactive Particle Creator Studio (Dear ImGui + .cfg prefab export)
+.\scripts\run.ps1 -Target ParticleCreator
+
 # Play the complete game samples (examples/games/)
 .\scripts\run.ps1 -Target BrickBreaker
 .\scripts\run.ps1 -Target Platformer
@@ -67,7 +72,7 @@ Brick Breaker showcase controls (`-Target BrickBreaker`):
 - `F`: toggle the optional custom-material fog decoration (`fog.hlsl` + `effects.cfg`).
 - `M` / `I` / `F11`: toggle `.Direct`/`.Canvas` render mode, integer scaling, and borderless fullscreen.
 - `F3`: toggle the live diagnostics overlay (FPS, CPU/update/draw/present timings, submissions vs estimated batches, RAM/arena/temp usage, audio voice counts, entity/collision counters, and reload errors).
-- `F4`: toggle the pure-Odin in-game Config & Entity Inspector (live sliders, toggles, atomic **Save**, entity browser; enabled by default in Debug, compiled out in pure Release unless built with `-DevTools`).
+- `F4`: toggle the Dear ImGui in-game Config, Entity & Perf Inspector (live sliders, HSV color wheels, enum dropdowns, atomic **Save**, entity browser, frame-time graph; enabled by default in Debug, stripped from pure Release unless built with `-DevTools`).
 - `F5`: trigger an immediate live reload of watched textures, atlases, shaders, configs, and sounds in Debug builds (or Release builds compiled with `-LiveReload`; pure Release builds strip all file watching and reload polling).
 - `Escape`: quit.
 
@@ -100,6 +105,7 @@ Platformer showcase controls (`-Target Platformer`):
 .\scripts\run.ps1 -Target 16_music_streaming
 .\scripts\run.ps1 -Target 17_math_helpers
 .\scripts\run.ps1 -Target 18_tweening
+.\scripts\run.ps1 -Target 19_particles
 
 # Run M0 renderer pixel check, or -All for every standalone acceptance check (M0, M2–M8)
 .\scripts\test.ps1

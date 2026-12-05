@@ -409,7 +409,7 @@ platform_finish_draw :: proc(platform: ^Platform) -> bool {
 // Poll platform events in order and apply them to input. Detects Win32 modal
 // move/resize/menu stalls inside PollEvent and keeps viewport and pointer state
 // synchronized with the current window size and DPI.
-platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Events, bool) {
+platform_poll :: proc(platform: ^Platform, input: ^Input_State, im: ^ImGui_State = nil) -> (Platform_Events, bool) {
 	result: Platform_Events
 	window_id := sdl.GetWindowID(platform.window)
 	metrics_dirty := false
@@ -430,6 +430,8 @@ platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Eve
 
 	event: sdl.Event
 	for sdl.PollEvent(&event) {
+		imgui_backend_process_event(im, &event)
+
 		#partial switch event.type {
 		case .QUIT:
 			result.quit = true
@@ -460,43 +462,55 @@ platform_poll :: proc(platform: ^Platform, input: ^Input_State) -> (Platform_Eve
 
 		case .KEY_DOWN, .KEY_UP:
 			if platform.focused && event.key.windowID == window_id && !event.key.repeat {
-				if control, known := key_control(event.key.scancode); known {
-					input_set_control(input, control, 1 if event.key.down else 0)
+				blocked := false
+				if im != nil && event.key.down && im.wants_keyboard {
+					is_overlay_key := event.key.scancode == .F3 || event.key.scancode == .F4
+					if im.wants_text_input || !is_overlay_key {
+						blocked = true
+					}
+				}
+				if !blocked {
+					if control, known := key_control(event.key.scancode); known {
+						input_set_control(input, control, 1 if event.key.down else 0)
+					}
 				}
 			}
 		case .MOUSE_BUTTON_DOWN, .MOUSE_BUTTON_UP:
 			if platform.focused && event.button.windowID == window_id {
-				if control, known := mouse_control(event.button.button); known {
-					input_set_control(input, control, 1 if event.button.down else 0)
-					if control == .Mouse_Left {
-						if event.button.down {
-							if !input.native_mouse.left_down {
-								input.native_mouse.left_pressed = true
+				blocked := im != nil && event.button.down && im.wants_mouse
+				if !blocked {
+					if control, known := mouse_control(event.button.button); known {
+						input_set_control(input, control, 1 if event.button.down else 0)
+						if control == .Mouse_Left {
+							if event.button.down {
+								if !input.native_mouse.left_down {
+									input.native_mouse.left_pressed = true
+								}
+								input.native_mouse.left_down = true
+							} else {
+								if input.native_mouse.left_down {
+									input.native_mouse.left_released = true
+								}
+								input.native_mouse.left_down = false
 							}
-							input.native_mouse.left_down = true
-						} else {
-							if input.native_mouse.left_down {
-								input.native_mouse.left_released = true
+						} else if control == .Mouse_Right {
+							if event.button.down {
+								if !input.native_mouse.right_down {
+									input.native_mouse.right_pressed = true
+								}
+								input.native_mouse.right_down = true
+							} else {
+								if input.native_mouse.right_down {
+									input.native_mouse.right_released = true
+								}
+								input.native_mouse.right_down = false
 							}
-							input.native_mouse.left_down = false
-						}
-					} else if control == .Mouse_Right {
-						if event.button.down {
-							if !input.native_mouse.right_down {
-								input.native_mouse.right_pressed = true
-							}
-							input.native_mouse.right_down = true
-						} else {
-							if input.native_mouse.right_down {
-								input.native_mouse.right_released = true
-							}
-							input.native_mouse.right_down = false
 						}
 					}
 				}
 			}
 		case .MOUSE_WHEEL:
-			if platform.focused && event.wheel.windowID == window_id {
+			if platform.focused && event.wheel.windowID == window_id && (im == nil || !im.wants_mouse) {
 				delta_y := event.wheel.y
 				if event.wheel.direction == .FLIPPED {
 					delta_y = -delta_y

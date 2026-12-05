@@ -672,14 +672,6 @@ host_draw_builtin_overlays :: proc(host: ^Host, draw: ^Draw) -> bool {
 		}
 	}
 
-	when DEV_TOOLS_ENABLED {
-		if host.inspector.open {
-			if !draw_inspector(draw, host, host.inspector_hooks) {
-				return false
-			}
-		}
-	}
-
 	return true
 }
 
